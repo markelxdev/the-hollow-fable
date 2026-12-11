@@ -5,14 +5,13 @@ using UnityEngine;
 
 namespace HollowFable.World
 {
-    /// <summary>Reliquia: se recoge una vez (se guarda como flag). Da Ecos y/o Lucidez y un fragmento de lore.</summary>
+    /// <summary>Reliquia: se recoge una vez (se guarda como flag). Da Ecos y un fragmento de lore.</summary>
     public sealed class Relic : Interactable
     {
         public string relicId = "relic";
         public string displayName = "Reliquia";
         [TextArea] public string lore;
         public int echoes = 150;
-        public float lucidity = 5f;
 
         Vector3 _base;
 
@@ -37,7 +36,6 @@ namespace HollowFable.World
             {
                 s.SetFlag(relicId);
                 s.AddEchoes(echoes);
-                s.AddLucidity(lucidity);
                 s.Save();
             }
             AudioService.Play(Sfx.Pickup);

@@ -22,7 +22,6 @@ namespace HollowFable.Combat
         public float radius = 0.8f;
         [Tooltip("Avance durante el golpe (m).")]
         public float lunge = 0.6f;
-        public float lucidityDrain;
 
         public float Total => windup + active + recovery;
     }

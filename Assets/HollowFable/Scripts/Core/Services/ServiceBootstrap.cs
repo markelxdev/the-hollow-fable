@@ -7,7 +7,7 @@ namespace HollowFable.Core
     /// <summary>
     /// Crea los servicios centrales persistentes antes de cargar la primera escena:
     /// GameSession, AudioService, SceneTransition, InputRouter + InputDeviceTracker,
-    /// LucidityDirector y el HUD. Funciona con cualquier escena como punto de entrada.
+    /// el HUD y los menús. Funciona con cualquier escena como punto de entrada.
     /// </summary>
     public static class ServiceBootstrap
     {
@@ -29,7 +29,6 @@ namespace HollowFable.Core
             Root.AddComponent<InputDeviceTracker>();
             Root.AddComponent<AudioService>();
             Root.AddComponent<SceneTransition>();
-            Root.AddComponent<LucidityDirector>();
             Root.AddComponent<PlayerHUD>();
             Root.AddComponent<ShrineMenu>();
             Root.AddComponent<ShopMenu>();

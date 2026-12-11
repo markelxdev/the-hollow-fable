@@ -7,15 +7,14 @@ using UnityEngine;
 namespace HollowFable.UI
 {
     /// <summary>
-    /// Menú del santuario: "Invertir Ecos → Alterar Lucidez" (bucle del GDD).
-    ///   - Aferrarse a la vigilia: Ecos → +Lucidez.
-    ///   - Entregarse al sueño: −Lucidez gratis (revela entradas imposibles y secretos).
+    /// Menú del santuario (provisional hasta los cuatro atributos del canon V3):
     ///   - Avivar el frasco: Ecos → +1 frasco máximo.
+    ///   - Levantarse.
     /// </summary>
     public sealed class ShrineMenu : MonoBehaviour
     {
         public static bool IsOpen { get; private set; }
-        public const float PanelHeight = 132f;
+        public const float PanelHeight = 100f;
 
         static ShrineMenu _instance;
         Shrine _shrine;
@@ -24,9 +23,6 @@ namespace HollowFable.UI
         GUIStyle _glyphLight, _glyphDark;
         float _glyphScale;
 
-        const int WakeCost = 120;
-        const float WakeAmount = 12f;
-        const float DreamAmount = 15f;
         const int MaxFlasksCap = 6;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -64,26 +60,13 @@ namespace HollowFable.UI
             if (s == null || _shrine == null) { Close(); return; }
             if (Time.unscaledTime - _openedAt < 0.2f) return; // evita que el mismo botón active una opción
 
-            _nav.Tick(4);
+            _nav.Tick(2);
             if (InputRouter.Cancel.WasPressedThisFrame()) { AudioService.Play(Sfx.UISelect); Close(); return; }
             if (!InputRouter.Submit.WasPressedThisFrame()) return;
 
             switch (_nav.Index)
             {
                 case 0:
-                    if (s.Lucidity >= GameSession.MaxLucidity) { HUDMessages.Show("Tu mente ya está despierta."); break; }
-                    if (!s.TrySpendEchoes(WakeCost)) { HUDMessages.Show("No tienes ecos suficientes."); break; }
-                    s.AddLucidity(WakeAmount);
-                    s.Save();
-                    AudioService.Play(Sfx.Heal);
-                    break;
-                case 1:
-                    s.AddLucidity(-DreamAmount);
-                    s.Save();
-                    AudioService.Play(Sfx.Whisper);
-                    HUDMessages.Show("El mundo se pliega sobre sí mismo.");
-                    break;
-                case 2:
                     if (s.MaxFlasks >= MaxFlasksCap) { HUDMessages.Show("El frasco no admite más."); break; }
                     if (!s.TrySpendEchoes(FlaskCost(s))) { HUDMessages.Show("No tienes ecos suficientes."); break; }
                     s.AddMaxFlask();
@@ -111,13 +94,11 @@ namespace HollowFable.UI
 
             GUI.DrawTexture(RetroGUI.R(x, y, w, h), ControlGlyphs.GetPanelTexture((int)w, (int)h));
             RetroGUI.Text(new Rect(x, y + 6, w, 14), _shrine.displayName.ToUpperInvariant(), 10, RetroPalette.AgedGold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            RetroGUI.Text(new Rect(x, y + 19, w, 10), "Lucidez " + Mathf.CeilToInt(s.Lucidity) + " · " + GameSession.TierName(s.Tier) + " · Ecos " + s.Echoes,
+            RetroGUI.Text(new Rect(x, y + 19, w, 10), "Ecos " + s.Echoes + " · Frascos " + s.Flasks + "/" + s.MaxFlasks,
                           7, ControlGlyphs.Bone * 0.8f, TextAnchor.MiddleCenter);
 
             string[] labels =
             {
-                "Aferrarse a la vigilia  (+" + WakeAmount + " Lucidez · " + WakeCost + " ecos)",
-                "Entregarse al sueño  (−" + DreamAmount + " Lucidez)",
                 s.MaxFlasks >= MaxFlasksCap ? "Avivar el frasco  (máximo)" : "Avivar el frasco  (+1 frasco · " + FlaskCost(s) + " ecos)",
                 "Levantarse",
             };

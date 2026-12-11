@@ -8,14 +8,13 @@ using UnityEngine;
 namespace HollowFable.UI
 {
     /// <summary>
-    /// HUD de juego: vida, estamina y frascos (arriba izq.), Lucidez y su tramo (arriba der.),
+    /// HUD de juego: vida, estamina y frascos (arriba izq.),
     /// Ecos (abajo der.), prompt de interacción con el glifo del dispositivo activo
     /// (p. ej. △ Descansar), marcador de fijado, barras de enemigos y pantalla de muerte.
     /// </summary>
     public sealed class PlayerHUD : MonoBehaviour
     {
         float _hpGhost = 1f;
-        float _lucDisplay = -1f;
         GUIStyle _glyphLight, _glyphDark;
         float _glyphScale;
 
@@ -41,7 +40,6 @@ namespace HollowFable.UI
             EnsureGlyphStyles();
 
             DrawVitals(p);
-            DrawLucidity(vw);
             DrawEchoes(vw, vh);
             DrawWorldMarkers(p);
             DrawPrompt(p, vw, vh);
@@ -79,38 +77,6 @@ namespace HollowFable.UI
                 RetroGUI.Frame(r, new Color32(120, 110, 95, 255));
                 if (i < s.Flasks) RetroGUI.Fill(new Rect(r.x + 2, r.y + 3, 3, 5), RetroPalette.AgedGold);
             }
-        }
-
-        // ------------------------------------------------------------ Lucidez
-
-        void DrawLucidity(float vw)
-        {
-            var s = GameSession.Instance;
-            if (s == null) return;
-            if (_lucDisplay < 0f) _lucDisplay = s.Lucidity;
-            _lucDisplay = Mathf.MoveTowards(_lucDisplay, s.Lucidity, Time.unscaledDeltaTime * 25f);
-
-            float w = 96f, x = vw - 10f - w, y = 10f;
-            float l01 = _lucDisplay / GameSession.MaxLucidity;
-            Color c = l01 > 0.5f
-                ? Color.Lerp(RetroPalette.RitualViolet * 1.6f, RetroPalette.SpectralWhite, (l01 - 0.5f) * 2f)
-                : Color.Lerp(LucidityDirector.DreamBlue * 1.4f, RetroPalette.RitualViolet * 1.6f, l01 * 2f);
-            c.a = 1f;
-
-            RetroGUI.Text(new Rect(x, y - 1, w, 9), "LUCIDEZ", 7, ControlGlyphs.Bone * 0.85f);
-            RetroGUI.Text(new Rect(x, y - 1, w, 9), Mathf.CeilToInt(_lucDisplay).ToString(), 7, ControlGlyphs.Bone, TextAnchor.MiddleRight);
-            RetroGUI.Bar(new Rect(x, y + 9, w, 6), l01, c);
-
-            // Marcas de los umbrales del GDD (75 / 40 / 15).
-            foreach (float mark in new[] { 0.75f, 0.4f, 0.15f })
-                RetroGUI.Fill(new Rect(x + 1 + Mathf.Round((w - 2) * mark), y + 9, 1, 6), new Color(0f, 0f, 0f, 0.8f));
-
-            var tier = GameSession.TierFor(_lucDisplay);
-            Color tc = tier == LucidityTier.DreamThreshold
-                ? Color.Lerp(RetroPalette.SpectralWhite, RetroPalette.BloodRed * 1.6f, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f))
-                : RetroPalette.SpectralWhite * 0.9f;
-            tc.a = 1f;
-            RetroGUI.Text(new Rect(x, y + 16, w, 9), GameSession.TierName(tier), 7, tc, TextAnchor.MiddleRight, FontStyle.Italic);
         }
 
         // --------------------------------------------------------------- Ecos

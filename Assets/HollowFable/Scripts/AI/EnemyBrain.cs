@@ -117,7 +117,7 @@ namespace HollowFable.AI
             _cooldown -= dt;
 
             var player = PlayerTarget;
-            float speedMult = Mathf.Lerp(1f, 1.2f, Mathf.InverseLerp(1f, 1.55f, Perception.TierMultiplier));
+            const float speedMult = 1f;
 
             switch (_state)
             {
@@ -202,7 +202,6 @@ namespace HollowFable.AI
         void TickAttack(float speedMult)
         {
             var a = _attack;
-            // A menor Lucidez, telegrafían menos.
             float windup = a.windup / speedMult;
             float t = _stateTime;
 

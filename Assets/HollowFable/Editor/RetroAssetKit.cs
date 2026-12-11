@@ -8,8 +8,8 @@ namespace HollowFable.EditorTools
 {
     /// <summary>
     /// Genera los assets base según la Guía de Dirección Artística:
-    /// texturas pintadas por código (32/64 px, ruido de píxel, filtrado Point),
-    /// materiales con el shader HollowFable/Retro y mallas low-poly facetadas.
+    /// texturas pintadas por código (64–128 px, filtrado trilineal),
+    /// materiales URP/Simple Lit (Blinn-Phong) y mallas low-poly facetadas.
     /// </summary>
     public sealed class RetroAssetKit
     {
@@ -39,55 +39,86 @@ namespace HollowFable.EditorTools
             EnsureFolder(MatDir);
             EnsureFolder(MeshDir);
 
-            var stone = SaveTexture("T_StoneBlocks", 64, StoneBlocks);
-            var floor = SaveTexture("T_Flagstones", 64, Flagstones);
-            var iron = SaveTexture("T_Iron", 32, Iron);
-            var gold = SaveTexture("T_AgedGold", 32, Gold);
-            var cloth = SaveTexture("T_Cloth", 32, Cloth);
-            var bone = SaveTexture("T_Bone", 32, Bone);
-            var wood = SaveTexture("T_Wood", 32, Wood);
-            var skin = SaveTexture("T_HollowSkin", 32, Skin);
-            var white = SaveTexture("T_White", 8, (x, y) => Color.white);
+            // Patrones pintados a 32/64 px y ampliados ×2 con interpolación + grano fino:
+            // texturas de 64–128 px, filtrado trilineal (sin Point), aspecto N64 liso.
+            var stone = SaveTexture("T_StoneBlocks", 64, StoneBlocks, 2, aniso: 4);
+            var floor = SaveTexture("T_Flagstones", 64, Flagstones, 2, aniso: 8);
+            var iron = SaveTexture("T_Iron", 32, Iron, 2);
+            var gold = SaveTexture("T_AgedGold", 32, Gold, 2);
+            var cloth = SaveTexture("T_Cloth", 32, Cloth, 2);
+            var bone = SaveTexture("T_Bone", 32, Bone, 2);
+            var wood = SaveTexture("T_Wood", 32, Wood, 2);
+            var skin = SaveTexture("T_HollowSkin", 32, Skin, 2);
+            var white = SaveTexture("T_White", 8, (x, y) => Color.white, 1);
+            var clouds = SaveTexture("T_Clouds", 64, Clouds, 2);
+            var glow = SaveTexture("T_GlowSoft", 64, GlowRadial, 1, clamp: true);
 
-            var shader = Shader.Find("HollowFable/Retro");
-            if (shader == null) throw new Exception("No se encuentra el shader HollowFable/Retro");
-
-            Mat("Stone", shader, stone, new Color(0.78f, 0.74f, 0.86f));
-            Mat("StoneDark", shader, stone, new Color(0.45f, 0.42f, 0.52f));
-            Mat("Floor", shader, floor, new Color(0.8f, 0.78f, 0.84f));
-            Mat("Iron", shader, iron, new Color(0.85f, 0.85f, 0.92f));
-            Mat("IronDark", shader, iron, new Color(0.45f, 0.45f, 0.52f));
-            Mat("Gold", shader, gold, Color.white);
-            Mat("ClothRed", shader, cloth, new Color(0.55f, 0.12f, 0.14f));
-            Mat("ClothViolet", shader, cloth, new Color(0.3f, 0.14f, 0.45f));
-            Mat("ClothRag", shader, cloth, new Color(0.32f, 0.3f, 0.28f));
-            Mat("Bone", shader, bone, Color.white);
-            Mat("Wood", shader, wood, Color.white);
-            Mat("Hollow", shader, skin, Color.white);
-            Mat("Abyss", shader, white, new Color(0.03f, 0.027f, 0.043f));
-            Mat("Flame", shader, white, new Color(0.2f, 0.12f, 0.05f), new Color(0.95f, 0.65f, 0.28f));
-            Mat("Spectral", shader, white, new Color(0.3f, 0.4f, 0.45f), new Color(0.6f, 0.82f, 0.95f));
-            Mat("Rift", shader, white, new Color(0.1f, 0.05f, 0.2f), new Color(0.45f, 0.2f, 0.85f), cullOff: true);
-            Mat("Eyes", shader, white, Color.black, new Color(1f, 0.15f, 0.12f));
-            Mat("DreamPool", shader, floor, new Color(0.15f, 0.12f, 0.35f), new Color(0.12f, 0.08f, 0.3f));
-            Mat("WoodDark", shader, wood, new Color(0.5f, 0.42f, 0.4f));
-            Mat("PotionAmber", shader, white, new Color(0.35f, 0.18f, 0.05f), new Color(0.95f, 0.6f, 0.15f));
-            Mat("PotionGreen", shader, white, new Color(0.1f, 0.25f, 0.08f), new Color(0.45f, 0.85f, 0.3f));
-            Mat("PotionCrimson", shader, white, new Color(0.3f, 0.04f, 0.06f), new Color(0.8f, 0.12f, 0.18f));
+            //   nombre, textura, color, brillo especular (0 mate … 1 metal pulido), emisión
+            Mat("Stone", stone, new Color(0.78f, 0.74f, 0.86f), 0.06f);
+            Mat("StoneDark", stone, new Color(0.45f, 0.42f, 0.52f), 0.06f);
+            Mat("Floor", floor, new Color(0.8f, 0.78f, 0.84f), 0.08f);
+            Mat("Iron", iron, new Color(0.85f, 0.85f, 0.92f), 0.45f);
+            Mat("IronDark", iron, new Color(0.45f, 0.45f, 0.52f), 0.35f);
+            Mat("Gold", gold, Color.white, 0.55f);
+            Mat("ClothRed", cloth, new Color(0.55f, 0.12f, 0.14f), 0f);
+            Mat("ClothViolet", cloth, new Color(0.3f, 0.14f, 0.45f), 0f);
+            Mat("ClothRag", cloth, new Color(0.32f, 0.3f, 0.28f), 0f);
+            Mat("Bone", bone, Color.white, 0.12f);
+            Mat("Wood", wood, Color.white, 0.04f);
+            Mat("WoodDark", wood, new Color(0.5f, 0.42f, 0.4f), 0.04f);
+            Mat("Hollow", skin, Color.white, 0.2f);
+            Mat("Abyss", white, new Color(0.03f, 0.027f, 0.043f), 0.3f);
+            Mat("Flame", white, new Color(0.2f, 0.12f, 0.05f), 0f, new Color(1f, 0.62f, 0.22f));
+            Mat("Spectral", white, new Color(0.3f, 0.4f, 0.45f), 0.3f, new Color(0.55f, 0.8f, 0.95f));
+            Mat("Rift", white, new Color(0.1f, 0.05f, 0.2f), 0f, new Color(0.5f, 0.22f, 0.95f), cullOff: true);
+            Mat("Eyes", white, Color.black, 0f, new Color(1f, 0.15f, 0.12f));
+            Mat("PoolViolet", floor, new Color(0.15f, 0.12f, 0.35f), 0.6f, new Color(0.1f, 0.06f, 0.26f));
+            Mat("PotionAmber", white, new Color(0.35f, 0.18f, 0.05f), 0.6f, new Color(0.95f, 0.6f, 0.15f));
+            Mat("PotionGreen", white, new Color(0.1f, 0.25f, 0.08f), 0.6f, new Color(0.45f, 0.85f, 0.3f));
+            Mat("PotionCrimson", white, new Color(0.3f, 0.04f, 0.06f), 0.6f, new Color(0.8f, 0.12f, 0.18f));
 
             var blobShader = Shader.Find("HollowFable/BlobShadow");
             BlobShadow = LoadOrCreate<Material>(MatDir + "/M_BlobShadow.mat", () => new Material(blobShader));
             BlobShadow.shader = blobShader;
             EditorUtility.SetDirty(BlobShadow);
+
+            var skyShader = Shader.Find("HollowFable/Sky");
+            Sky = LoadOrCreate<Material>(MatDir + "/M_Sky.mat", () => new Material(skyShader));
+            Sky.shader = skyShader;
+            Sky.SetTexture("_CloudTex", clouds);
+            EditorUtility.SetDirty(Sky);
+
+            _glowTex = glow;
+            GlowMat("GlowFire", new Color(1f, 0.55f, 0.18f), 1.1f);
+            GlowMat("GlowSpectral", new Color(0.5f, 0.75f, 1f), 0.9f);
+            GlowMat("GlowRift", new Color(0.6f, 0.25f, 1f), 1.2f);
+            GlowMat("GlowGreen", new Color(0.45f, 0.95f, 0.35f), 0.8f);
         }
 
         public Material M(string name) => _materials[name];
+        public Material Sky { get; private set; }
+        Texture2D _glowTex;
+
+        /// <summary>Quad 1×1 centrado para destellos billboard.</summary>
+        public Mesh GlowQuad()
+        {
+            const string key = "glow_quad";
+            if (_meshes.TryGetValue(key, out var cached)) return cached;
+            var m = new Mesh
+            {
+                vertices = new[] { new Vector3(-0.5f, -0.5f, 0), new Vector3(0.5f, -0.5f, 0), new Vector3(0.5f, 0.5f, 0), new Vector3(-0.5f, 0.5f, 0) },
+                uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) },
+                triangles = new[] { 0, 2, 1, 0, 3, 2 },
+            };
+            m.bounds = new Bounds(Vector3.zero, Vector3.one * 2f);
+            return SaveMesh(key, m);
+        }
 
         /// <summary>
-        /// Material retro con una textura externa (modelos convertidos): filtrado Point, sin mipmaps.
+        /// Material de mundo/personaje con una textura externa (modelos convertidos): filtrado trilineal.
         /// Devuelve null si la textura no existe.
         /// </summary>
-        public Material TexturedMaterial(string name, string texturePath, float brightness = 1f)
+        public Material TexturedMaterial(string name, string texturePath, float brightness = 1f, float specular = 0.3f)
         {
             if (!File.Exists(texturePath)) return null;
             AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceUpdate);
@@ -95,26 +126,69 @@ namespace HollowFable.EditorTools
             if (imp != null)
             {
                 imp.textureType = TextureImporterType.Default;
-                imp.filterMode = FilterMode.Point;
-                imp.mipmapEnabled = false;
+                imp.filterMode = FilterMode.Trilinear;
+                imp.mipmapEnabled = true;
+                imp.anisoLevel = 2;
                 imp.wrapMode = TextureWrapMode.Clamp;
                 imp.npotScale = TextureImporterNPOTScale.None;
                 imp.textureCompression = TextureImporterCompression.Uncompressed;
                 imp.SaveAndReimport();
             }
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
-            Mat(name, Shader.Find("HollowFable/Retro"), tex, new Color(brightness, brightness, brightness, 1f));
+            Mat(name, tex, new Color(brightness, brightness, brightness, 1f), specular);
             return _materials[name];
         }
 
-        void Mat(string name, Shader shader, Texture2D tex, Color color, Color? emission = null, bool cullOff = false)
+        /// <summary>
+        /// URP/Simple Lit (Blinn-Phong): difuso + especular suave, sin PBR ni normal maps.
+        /// </summary>
+        void Mat(string name, Texture2D tex, Color color, float specular, Color? emission = null, bool cullOff = false)
         {
+            var shader = Shader.Find("Universal Render Pipeline/Simple Lit");
+            if (shader == null) throw new Exception("No se encuentra URP/Simple Lit");
             var m = LoadOrCreate<Material>(MatDir + "/M_" + name + ".mat", () => new Material(shader));
             m.shader = shader;
-            m.SetTexture("_MainTex", tex);
-            m.SetColor("_Color", color);
-            m.SetColor("_Emission", emission ?? Color.black);
+            m.shaderKeywords = new string[0];
+            m.SetTexture("_BaseMap", tex);
+            m.SetColor("_BaseColor", color);
+            m.SetFloat("_Surface", 0f);
             m.SetFloat("_Cull", cullOff ? 0f : 2f);
+            m.SetFloat("_ReceiveShadows", 0f);
+            m.EnableKeyword("_RECEIVE_SHADOWS_OFF");
+            if (specular > 0f)
+            {
+                m.EnableKeyword("_SPECULAR_COLOR");
+                m.SetFloat("_SpecularHighlights", 1f);
+                float k = Mathf.Lerp(0.08f, 0.55f, specular);
+                m.SetColor("_SpecColor", new Color(k, k, k * 1.08f, 1f));
+                m.SetFloat("_Smoothness", Mathf.Lerp(0.15f, 0.6f, specular));
+            }
+            else
+            {
+                m.SetFloat("_SpecularHighlights", 0f);
+                m.SetColor("_SpecColor", Color.black);
+                m.SetFloat("_Smoothness", 0f);
+            }
+            if (emission.HasValue)
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", emission.Value);
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            }
+            else m.SetColor("_EmissionColor", Color.black);
+            EditorUtility.SetDirty(m);
+            _materials[name] = m;
+        }
+
+        void GlowMat(string name, Color color, float intensity)
+        {
+            var shader = Shader.Find("HollowFable/Glow");
+            var m = LoadOrCreate<Material>(MatDir + "/M_" + name + ".mat", () => new Material(shader));
+            m.shader = shader;
+            m.SetTexture("_MainTex", _glowTex);
+            m.SetColor("_Color", color);
+            m.SetFloat("_Intensity", intensity);
+            m.renderQueue = 3000;
             EditorUtility.SetDirty(m);
             _materials[name] = m;
         }
@@ -128,12 +202,39 @@ namespace HollowFable.EditorTools
             return obj;
         }
 
-        static Texture2D SaveTexture(string name, int size, Func<int, int, Color> pixel)
+        /// <summary>
+        /// Pinta un patrón de <paramref name="size"/> px y lo guarda ampliado ×<paramref name="upscale"/>
+        /// (interpolación bilineal tileable + grano fino), con filtrado trilineal y mipmaps.
+        /// </summary>
+        static Texture2D SaveTexture(string name, int size, Func<int, int, Color> pixel, int upscale, int aniso = 2, bool clamp = false)
         {
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var src = new Color[size * size];
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
-                tex.SetPixel(x, y, pixel(x, y));
+                src[y * size + x] = pixel(x, y);
+
+            int n = size * upscale;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float fx = (x + 0.5f) / upscale - 0.5f, fy = (y + 0.5f) / upscale - 0.5f;
+                int x0 = Mathf.FloorToInt(fx), y0 = Mathf.FloorToInt(fy);
+                float tx = fx - x0, ty = fy - y0;
+                Color S(int px, int py)
+                {
+                    if (clamp) { px = Mathf.Clamp(px, 0, size - 1); py = Mathf.Clamp(py, 0, size - 1); }
+                    else { px = ((px % size) + size) % size; py = ((py % size) + size) % size; }
+                    return src[py * size + px];
+                }
+                var c = Color.Lerp(Color.Lerp(S(x0, y0), S(x0 + 1, y0), tx), Color.Lerp(S(x0, y0 + 1), S(x0 + 1, y0 + 1), tx), ty);
+                if (upscale > 1)
+                {
+                    float g = 1f + (Hash(x, y, name.Length * 31) - 0.5f) * 0.06f;
+                    c = new Color(c.r * g, c.g * g, c.b * g, c.a);
+                }
+                tex.SetPixel(x, y, c);
+            }
             tex.Apply();
             string path = TexDir + "/" + name + ".png";
             File.WriteAllBytes(path, tex.EncodeToPNG());
@@ -142,12 +243,29 @@ namespace HollowFable.EditorTools
 
             var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             imp.textureType = TextureImporterType.Default;
-            imp.filterMode = FilterMode.Point;
-            imp.mipmapEnabled = false;
-            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.filterMode = FilterMode.Trilinear;
+            imp.mipmapEnabled = true;
+            imp.anisoLevel = aniso;
+            imp.wrapMode = clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             imp.textureCompression = TextureImporterCompression.Uncompressed;
             imp.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static Color Clouds(int x, int y)
+        {
+            float v = Fbm(x, y, 64, 91);
+            return new Color(v, v, v, 1f);
+        }
+
+        static Color GlowRadial(int x, int y)
+        {
+            float dx = (x + 0.5f) / 32f - 1f, dy = (y + 0.5f) / 32f - 1f;
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            float a = Mathf.Clamp01(1f - r);
+            a = a * a * (3f - 2f * a);
+            a *= a;
+            return new Color(a, a, a, 1f);
         }
 
         // Ruido determinista y tileable.

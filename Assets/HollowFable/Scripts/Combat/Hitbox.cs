@@ -62,7 +62,6 @@ namespace HollowFable.Combat
                 {
                     Amount = _attack.damage,
                     PoiseDamage = _attack.poiseDamage,
-                    LucidityDrain = _attack.lucidityDrain,
                     Heavy = _heavy,
                     Attacker = _owner,
                     HitPoint = target.Center,

@@ -126,9 +126,24 @@ namespace HollowFable.EditorTools
                 asset = UniversalRenderPipelineAsset.Create(renderer);
                 AssetDatabase.CreateAsset(asset, assetPath);
             }
-            asset.msaaSampleCount = 1;   // sin antialiasing: bordes duros de los 90
+            // Render limpio a resolución nativa: bordes poligonales suavizados (MSAA 4x), sin HDR ni
+            // post-procesado. Sin shadow maps (sombras "blob"). Forward+ con luces adicionales por píxel:
+            // los suelos son quads grandes y las antorchas deben iluminarlos sin límite de 4 luces por objeto.
+            asset.msaaSampleCount = 4;
             asset.supportsHDR = false;
-            asset.shadowDistance = 0f;   // sin shadow maps (sombras "blob")
+            asset.renderScale = 1f;
+            asset.shadowDistance = 0f;
+            var aso = new SerializedObject(asset);
+            SetSerialized(aso, "m_MainLightShadowsSupported", 0);
+            SetSerialized(aso, "m_AdditionalLightShadowsSupported", 0);
+            SetSerialized(aso, "m_AdditionalLightsRenderingMode", 1); // PerPixel
+            SetSerialized(aso, "m_AdditionalLightsPerObjectLimit", 8);
+            SetSerialized(aso, "m_UpscalingFilter", 0);
+            aso.ApplyModifiedPropertiesWithoutUndo();
+            var rso = new SerializedObject(renderer);
+            SetSerialized(rso, "m_RenderingMode", 2); // Forward+
+            rso.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(renderer);
             EditorUtility.SetDirty(asset);
 
             GraphicsSettings.defaultRenderPipeline = asset;
@@ -152,12 +167,12 @@ namespace HollowFable.EditorTools
                 new AttackData { damage = 46, poiseDamage = 32, staminaCost = 30, windup = 0.55f, active = 0.18f, recovery = 0.55f, cancelAt = 0.5f, reach = 1.8f, radius = 0.95f, lunge = 0.9f });
 
             _claw = Weapon("GarraHueca", "Garra hueca", "Uñas de cera endurecida.",
-                new AttackData { damage = 16, poiseDamage = 14, staminaCost = 0, windup = 0.55f, active = 0.14f, recovery = 0.65f, reach = 1.3f, radius = 0.7f, lunge = 0.5f, lucidityDrain = 1.5f },
-                new AttackData { damage = 28, poiseDamage = 30, staminaCost = 0, windup = 0.95f, active = 0.18f, recovery = 0.9f, reach = 1.5f, radius = 0.9f, lunge = 1.1f, lucidityDrain = 3f });
+                new AttackData { damage = 16, poiseDamage = 14, staminaCost = 0, windup = 0.55f, active = 0.14f, recovery = 0.65f, reach = 1.3f, radius = 0.7f, lunge = 0.5f },
+                new AttackData { damage = 28, poiseDamage = 30, staminaCost = 0, windup = 0.95f, active = 0.18f, recovery = 0.9f, reach = 1.5f, radius = 0.9f, lunge = 1.1f });
 
             _bruteClaw = Weapon("GarraDesfigurada", "Garra desfigurada", "Ya no recuerda haber sido una mano.",
-                new AttackData { damage = 30, poiseDamage = 30, staminaCost = 0, windup = 0.75f, active = 0.18f, recovery = 0.8f, reach = 1.9f, radius = 1.0f, lunge = 0.8f, lucidityDrain = 4f },
-                new AttackData { damage = 52, poiseDamage = 60, staminaCost = 0, windup = 1.2f, active = 0.22f, recovery = 1.1f, reach = 2.2f, radius = 1.3f, lunge = 1.4f, lucidityDrain = 7f });
+                new AttackData { damage = 30, poiseDamage = 30, staminaCost = 0, windup = 0.75f, active = 0.18f, recovery = 0.8f, reach = 1.9f, radius = 1.0f, lunge = 0.8f },
+                new AttackData { damage = 52, poiseDamage = 60, staminaCost = 0, windup = 1.2f, active = 0.22f, recovery = 1.1f, reach = 2.2f, radius = 1.3f, lunge = 1.4f });
         }
 
         static WeaponData Weapon(string file, string name, string desc, AttackData light, AttackData heavy)
@@ -177,7 +192,44 @@ namespace HollowFable.EditorTools
             return w;
         }
 
+        static void SetSerialized(SerializedObject so, string prop, int value)
+        {
+            var p = so.FindProperty(prop);
+            if (p == null) { Debug.LogWarning("[HollowFable] Propiedad URP no encontrada: " + prop); return; }
+            if (p.propertyType == SerializedPropertyType.Boolean) p.boolValue = value != 0;
+            else p.intValue = value;
+        }
+
         // ================================================================ helpers
+
+        /// <summary>Luz puntual cálida (o del color dado) con destello aditivo y parpadeo opcional.</summary>
+        static GameObject PointGlow(Transform parent, Vector3 pos, Color color, float range, float intensity,
+                                    string glowMat, float glowSize, float flicker)
+        {
+            var go = Node("Luz", parent, pos);
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = color;
+            light.range = range;
+            light.intensity = intensity;
+            light.shadows = LightShadows.None;
+            light.renderMode = LightRenderMode.Auto;
+            var glow = Node("Destello", go.transform, Vector3.zero);
+            glow.transform.localScale = Vector3.one * glowSize;
+            glow.AddComponent<MeshFilter>().sharedMesh = K.GlowQuad();
+            var mr = glow.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = K.M(glowMat);
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            if (flicker > 0f)
+            {
+                var f = go.AddComponent<LightFlicker>();
+                f.target = light;
+                f.glow = glow.transform;
+                f.amount = flicker;
+            }
+            return go;
+        }
 
         static GameObject Node(string name, Transform parent, Vector3 pos, Vector3 euler = default)
         {
@@ -235,8 +287,8 @@ namespace HollowFable.EditorTools
             string meshDir = Root + "/Art/Meshes/Modelos";
             _knightModel = SegmentedModel.Load(Path.Combine(proj, "ArtSource/caballero.hfmodel.json"), "Caballero", meshDir);
             _goblinModel = SegmentedModel.Load(Path.Combine(proj, "ArtSource/duende.hfmodel.json"), "Duende", meshDir);
-            _mKnight = K.TexturedMaterial("Caballero", Root + "/Art/Textures/T_Caballero.png", 1.7f);
-            _mGoblin = K.TexturedMaterial("Duende", Root + "/Art/Textures/T_Duende.png", 1.35f);
+            _mKnight = K.TexturedMaterial("Caballero", Root + "/Art/Textures/T_Caballero.png", 1.3f, 0.45f);
+            _mGoblin = K.TexturedMaterial("Duende", Root + "/Art/Textures/T_Duende.png", 1.1f, 0.2f);
             if (_knightModel == null || _mKnight == null) Debug.LogWarning("[HollowFable] Sin modelo del caballero: se usa el procedural.");
             if (_goblinModel == null || _mGoblin == null) Debug.LogWarning("[HollowFable] Sin modelo del duende: la caseta no tendrá mercader.");
         }
@@ -471,6 +523,8 @@ namespace HollowFable.EditorTools
             Part("Cadena", t, B(0.03f, 0.3f, 0.03f), "IronDark", new Vector3(-1.25f, 2.6f, 0.95f));
             Part("Farol", t, B(0.16f, 0.2f, 0.16f), "Flame", new Vector3(-1.25f, 2.36f, 0.95f));
             Part("FarolTapa", t, K.Prism(4, 0.13f, 0f, 0.1f, 2f), "IronDark", new Vector3(-1.25f, 2.46f, 0.95f));
+            PointGlow(t, new Vector3(-1.25f, 2.3f, 0.95f), new Color(1f, 0.6f, 0.28f), 6f, 2f, "GlowFire", 0.9f, 0.15f);
+            PointGlow(t, new Vector3(1.05f, 0.7f, -0.95f), new Color(0.45f, 0.95f, 0.35f), 3f, 1.2f, "GlowGreen", 0.9f, 0.1f);
 
             // Cajas y barril fuera.
             Solid("Caja", t, B(0.6f, 0.6f, 0.6f, 1.5f), "Wood", new Vector3(2.25f, 0.3f, 0.35f), new Vector3(0, 15, 0));
@@ -530,6 +584,7 @@ namespace HollowFable.EditorTools
             }
             var shrine = root.AddComponent<Shrine>();
             shrine.flame = flame.transform;
+            PointGlow(root.transform, new Vector3(0, 2.1f, 0), new Color(1f, 0.6f, 0.3f), 9f, 2.6f, "GlowFire", 2.2f, 0.12f);
             shrine.radius = 2.4f;
             return root;
         }
@@ -557,6 +612,7 @@ namespace HollowFable.EditorTools
             var root = new GameObject("Reliquia");
             Part("Arriba", root.transform, K.Prism(4, 0.16f, 0f, 0.24f, 2f), "Spectral", Vector3.zero);
             Part("Abajo", root.transform, K.Prism(4, 0.16f, 0f, 0.24f, 2f), "Spectral", Vector3.zero, new Vector3(180, 0, 0));
+            PointGlow(root.transform, Vector3.zero, new Color(0.55f, 0.8f, 1f), 3.5f, 1.2f, "GlowSpectral", 1.1f, 0.08f);
             var r = root.AddComponent<Relic>();
             r.radius = 1.8f;
             return root;
@@ -593,6 +649,7 @@ namespace HollowFable.EditorTools
                 Part("Esquirla" + i, root.transform, B(0.14f, 0.3f, 0.06f), "Rift",
                      new Vector3(Mathf.Sin(a) * 1.0f, 0.8f + i * 0.45f, Mathf.Cos(a) * 0.4f), new Vector3(i * 37, i * 61, i * 23));
             }
+            PointGlow(root.transform, new Vector3(0, 1.8f, 0.3f), new Color(0.6f, 0.3f, 1f), 7f, 2.2f, "GlowRift", 3.2f, 0.15f);
             var door = root.AddComponent<SceneDoor>();
             door.verb = "Entrar en la grieta";
             door.radius = 2.2f;
@@ -631,6 +688,7 @@ namespace HollowFable.EditorTools
             Solid("Poste", root.transform, K.Prism(6, 0.18f, 0.12f, 1.2f, 1f), "IronDark", Vector3.zero, default, false);
             Part("Cuenco", root.transform, K.Prism(6, 0.22f, 0.38f, 0.25f, 1f), "Iron", new Vector3(0, 1.2f, 0));
             Part("Fuego", root.transform, K.Prism(4, 0.22f, 0f, 0.55f, 1f), "Flame", new Vector3(0, 1.42f, 0), new Vector3(0, 45, 0));
+            PointGlow(root.transform, new Vector3(0, 1.7f, 0), new Color(1f, 0.55f, 0.22f), 8f, 2.4f, "GlowFire", 1.6f, 0.2f);
             return root;
         }
 
@@ -650,12 +708,28 @@ namespace HollowFable.EditorTools
             return path;
         }
 
-        static RetroSceneSettings Settings(Color fog, float start, float end, Vector3 lightDir, Color light, Color ambient)
+        /// <summary>
+        /// Noche N64: niebla coloreada, ambiente en degradado, cielo pintado y luz de luna real.
+        /// Se aplica también a RenderSettings de la escena en el editor (así el build conserva las variantes de niebla).
+        /// </summary>
+        static SceneAtmosphere Atmosphere(Color fog, float start, float end, Color ambientSky, Color ambientEquator, Color ambientGround,
+                                          Color zenith, Color clouds, Vector3 moonDir, Color moonLight, float moonIntensity)
         {
-            var s = new GameObject("RetroSceneSettings").AddComponent<RetroSceneSettings>();
-            s.fogColor = fog; s.fogStart = start; s.fogEnd = end;
-            s.lightDirection = lightDir; s.lightColor = light; s.ambient = ambient;
-            return s;
+            var a = new GameObject("Atmosfera").AddComponent<SceneAtmosphere>();
+            a.fogColor = fog; a.fogStart = start; a.fogEnd = end;
+            a.ambientSky = ambientSky; a.ambientEquator = ambientEquator; a.ambientGround = ambientGround;
+            a.skyZenith = zenith; a.cloudColor = clouds; a.moonDirection = moonDir.normalized;
+            a.Apply();
+            RenderSettings.skybox = K.Sky;
+
+            var moon = new GameObject("Luna").AddComponent<Light>();
+            moon.type = LightType.Directional;
+            moon.color = moonLight;
+            moon.intensity = moonIntensity;
+            moon.shadows = LightShadows.None;
+            moon.transform.rotation = Quaternion.LookRotation(-moonDir.normalized);
+            RenderSettings.sun = moon;
+            return a;
         }
 
         static Camera MakeCamera(Transform parent, Vector3 pos, Vector3 euler)
@@ -666,10 +740,11 @@ namespace HollowFable.EditorTools
             cam.fieldOfView = 60f;
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 90f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.clearFlags = CameraClearFlags.Skybox;
             cam.backgroundColor = RetroPalette.RitualViolet;
+            cam.allowMSAA = true;
+            cam.allowHDR = false;
             go.AddComponent<AudioListener>();
-            go.AddComponent<RetroCamera>();
             return cam;
         }
 
@@ -734,8 +809,10 @@ namespace HollowFable.EditorTools
         static string BuildBootstrap()
         {
             var scene = NewScene("Titulo", out var world);
-            Settings(new Color32(0x22, 0x10, 0x46, 255), 5f, 26f, new Vector3(-0.3f, -1f, 0.6f),
-                     new Color(0.9f, 0.75f, 0.55f), new Color(0.2f, 0.15f, 0.3f));
+            Atmosphere(new Color(0.13f, 0.08f, 0.3f), 8f, 34f,
+                       new Color(0.32f, 0.26f, 0.62f), new Color(0.2f, 0.14f, 0.36f), new Color(0.07f, 0.06f, 0.11f),
+                       new Color(0.03f, 0.03f, 0.2f), new Color(0.34f, 0.24f, 0.7f), new Vector3(0.3f, 0.45f, 0.85f),
+                       new Color(0.62f, 0.68f, 1f), 0.75f);
 
             Solid("Suelo", world, K.Box(new Vector3(40, 1, 40), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
             Place(_pShrine, world, Vector3.zero, 200f).GetComponent<Shrine>().shrineId = "title_shrine";
@@ -762,8 +839,10 @@ namespace HollowFable.EditorTools
         static string BuildArena()
         {
             var scene = NewScene("PatioDeLasVoces", out var world);
-            Settings(RetroPalette.RitualViolet, 10f, 48f, new Vector3(-0.5f, -1f, 0.35f),
-                     new Color(0.95f, 0.85f, 0.72f), new Color(0.3f, 0.24f, 0.4f));
+            Atmosphere(new Color(0.16f, 0.12f, 0.42f), 16f, 64f,
+                       new Color(0.42f, 0.36f, 0.8f), new Color(0.3f, 0.22f, 0.5f), new Color(0.12f, 0.1f, 0.18f),
+                       new Color(0.02f, 0.04f, 0.22f), new Color(0.3f, 0.25f, 0.68f), new Vector3(-0.45f, 0.5f, 0.75f),
+                       new Color(0.6f, 0.68f, 1f), 0.85f);
 
             // Suelo y murallas exteriores (con almenas).
             Solid("Suelo", world, K.Box(new Vector3(64, 1, 64), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
@@ -814,6 +893,8 @@ namespace HollowFable.EditorTools
                 float a = i / 8f * Mathf.PI * 2f + 0.2f;
                 Pillar(plaza, new Vector3(Mathf.Sin(a) * 10f, 0, 6 + Mathf.Cos(a) * 10f), i % 3 == 1 ? 2.2f : 5f, i % 3 == 1, i);
             }
+            foreach (var bp in new[] { new Vector3(-5, 0, 0), new Vector3(5, 0, 0), new Vector3(-5, 0, 12), new Vector3(5, 0, 12), new Vector3(-20, 0, 17), new Vector3(20, 0, 17), new Vector3(-20, 0, -8), new Vector3(20, 0, -8) })
+                Place(_pBrazier, plaza, bp);
 
             // Estatuas que observan (Percepción alterada).
             Place(_pStatue, world, new Vector3(-14, 0, -4), 60f);
@@ -825,12 +906,9 @@ namespace HollowFable.EditorTools
             foreach (var p in new[] { new Vector3(6, 0, 2), new Vector3(-7, 0, 8), new Vector3(3, 0, 14), new Vector3(14, 0, -7), new Vector3(-22, 0, -4) })
                 Place(_pHollow, enemies, p, Random.Range(0f, 360f));
 
-            // Desfiguración (≤ 39): enemigo extraño y entrada imposible.
-            var strange = Node("Desfiguracion_Lucidez0-39", world, Vector3.zero);
-            var gateStrange = strange.AddComponent<LucidityGate>();
-            gateStrange.minLucidity = 0f; gateStrange.maxLucidity = 39f;
-            Place(_pBrute, strange.transform, new Vector3(0, 0, 6), 180f);
-            var rift = Place(_pRift, strange.transform, new Vector3(24, 0, 22), -45f);
+            // Hueco desfigurado en la plaza y grieta hacia la cripta de la capilla (ruta interna del prototipo).
+            Place(_pBrute, enemies, new Vector3(0, 0, 6), 180f);
+            var rift = Place(_pRift, world, new Vector3(24, 0, 22), -45f);
             var riftDoor = rift.GetComponent<SceneDoor>();
             riftDoor.targetScene = "SilentChapel";
             riftDoor.targetSpawnId = "rift";
@@ -842,13 +920,9 @@ namespace HollowFable.EditorTools
             relic.displayName = "Diente de la Santa Muda";
             relic.lore = "Nunca pronunció una oración. Dicen que por eso todas las suyas fueron escuchadas.";
             relic.echoes = 200;
-            relic.lucidity = 6f;
 
-            // Charca onírica: erosiona la Lucidez.
-            Part("CharcaOnirica", world, K.Box(new Vector3(7, 0.06f, 7), 0.25f), "DreamPool", new Vector3(18, 0.03f, 13));
-            var zone = Node("ZonaOnirica", world, new Vector3(18, 1.5f, 13));
-            zone.AddComponent<BoxCollider>().size = new Vector3(7, 3, 7);
-            zone.AddComponent<DreamZone>().drainPerSecond = 3f;
+            // Charca violeta (decorado): refleja la luna.
+            Part("CharcaVioleta", world, K.Box(new Vector3(7, 0.06f, 7), 0.25f), "PoolViolet", new Vector3(18, 0.03f, 13));
 
             Place(_pRemnant, world, Vector3.zero);
             PlayerAndCamera(world, new Vector3(0, 0, -26), 0f);
@@ -860,8 +934,10 @@ namespace HollowFable.EditorTools
         static string BuildChapel()
         {
             var scene = NewScene("CapillaSilenciosa", out var world);
-            Settings(new Color32(0x15, 0x10, 0x24, 255), 6f, 34f, new Vector3(0.3f, -1f, 0.5f),
-                     new Color(0.75f, 0.76f, 0.9f), new Color(0.28f, 0.23f, 0.36f));
+            Atmosphere(new Color(0.2f, 0.1f, 0.34f), 12f, 44f,
+                       new Color(0.4f, 0.3f, 0.62f), new Color(0.3f, 0.2f, 0.44f), new Color(0.12f, 0.09f, 0.16f),
+                       new Color(0.03f, 0.02f, 0.14f), new Color(0.25f, 0.16f, 0.45f), new Vector3(0.3f, 0.6f, 0.7f),
+                       new Color(0.55f, 0.6f, 0.95f), 0.45f);
 
             Solid("Suelo", world, K.Box(new Vector3(24, 1, 48), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
             Solid("Techo", world, K.Box(new Vector3(26, 1, 50), 0.25f), "StoneDark", new Vector3(0, 9.5f, 0));
@@ -891,6 +967,15 @@ namespace HollowFable.EditorTools
                 float z = -14f + i * 6.5f;
                 Solid("ColumnaO", world, K.Prism(8, 0.5f, 0.45f, 9f, 0.5f), "Stone", new Vector3(-5, 0, z), default, false);
                 Solid("ColumnaE", world, K.Prism(8, 0.5f, 0.45f, 9f, 0.5f), "Stone", new Vector3(5, 0, z), default, false);
+                if (i % 2 == 0)
+                    foreach (float sx in new[] { -1f, 1f })
+                    {
+                        // Antorcha de pared en la cara interior de la columna.
+                        var sc = Node("Antorcha", world, new Vector3(sx * 4.45f, 2.6f, z)).transform;
+                        Part("Soporte", sc, B(0.12f, 0.5f, 0.12f), "IronDark", Vector3.zero, new Vector3(0, 0, -sx * 25f));
+                        Part("Fuego", sc, K.Prism(4, 0.1f, 0f, 0.3f, 1f), "Flame", new Vector3(-sx * 0.12f, 0.3f, 0), new Vector3(0, 45, 0));
+                        PointGlow(sc, new Vector3(-sx * 0.6f, 0.4f, 0), new Color(1f, 0.55f, 0.25f), 9f, 1.5f, "GlowFire", 0.9f, 0.2f);
+                    }
             }
             for (int i = 0; i < 7; i++)
             {
@@ -911,6 +996,7 @@ namespace HollowFable.EditorTools
                 Part("Vela" + i, world, K.Box(new Vector3(0.07f, h, 0.07f), 2f), "Bone", new Vector3(x, 1.65f + h * 0.5f, 13.4f));
                 Part("Llama" + i, world, K.Box(new Vector3(0.05f, 0.08f, 0.05f), 2f), "Flame", new Vector3(x, 1.65f + h + 0.04f, 13.4f));
             }
+            PointGlow(world, new Vector3(0, 2.1f, 13.1f), new Color(1f, 0.7f, 0.4f), 7f, 2f, "GlowFire", 0.6f, 0.1f);
             var big = Place(_pStatue, world, new Vector3(0, 0, 16.2f), 180f);
             big.transform.localScale = Vector3.one * 1.8f;
 
@@ -929,7 +1015,6 @@ namespace HollowFable.EditorTools
             relic.displayName = "Párpado de Cera";
             relic.lore = "Quien lo lleva no puede cerrar los ojos. Tampoco puede dejar de soñar.";
             relic.echoes = 400;
-            relic.lucidity = 15f;
             Place(_pBrazier, world, new Vector3(-10, 0, 23));
 
             // Huecos entre los bancos.
@@ -937,10 +1022,7 @@ namespace HollowFable.EditorTools
             foreach (var p in new[] { new Vector3(-8, 0, -5.5f), new Vector3(8, 0, 0.5f), new Vector3(0, 0, 4), new Vector3(-2.5f, 0, 10) })
                 Place(_pHollow, enemies, p, 180f);
 
-            var strange = Node("Desfiguracion_Lucidez0-39", world, Vector3.zero);
-            var lg = strange.AddComponent<LucidityGate>();
-            lg.minLucidity = 0f; lg.maxLucidity = 39f;
-            Place(_pBrute, strange.transform, new Vector3(5.5f, 0, 9f), 200f);
+            Place(_pBrute, enemies, new Vector3(5.5f, 0, 9f), 200f);
 
             Place(_pRemnant, world, Vector3.zero);
             PlayerAndCamera(world, new Vector3(0, 0, -20.5f), 0f);

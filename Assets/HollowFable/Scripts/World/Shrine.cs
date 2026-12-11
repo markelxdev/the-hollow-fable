@@ -8,7 +8,7 @@ namespace HollowFable.World
 {
     /// <summary>
     /// Santuario: descansar restaura vida, estamina y frascos, guarda la partida,
-    /// hace reaparecer a los enemigos y abre el menú para invertir Ecos / alterar la Lucidez.
+    /// hace reaparecer a los enemigos y abre el menú del santuario.
     /// Necesita un SpawnPoint con el mismo id delante.
     /// </summary>
     public sealed class Shrine : Interactable

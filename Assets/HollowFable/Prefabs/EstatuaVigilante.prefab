@@ -163,7 +163,9 @@ MonoBehaviour:
   head: {fileID: 4107870235786331439}
   eyes: {fileID: 7496579422245235858}
   range: 16
+  eyesRange: 6
   maxYaw: 85
+  turnSpeed: 70
 --- !u!1 &4088484843569099101
 GameObject:
   m_ObjectHideFlags: 0

@@ -10,13 +10,12 @@ namespace HollowFable.UI
     /// <summary>
     /// Tienda de pociones del duende (caseta del mercader). Se paga con Ecos.
     ///   - Poción de Ámbar: rellena un frasco ahora (sin descansar).
-    ///   - Tónico de Vigilia: +Lucidez.
     ///   - Brebaje Turbio: restaura vida y estamina al momento.
     /// </summary>
     public sealed class ShopMenu : MonoBehaviour
     {
         public static bool IsOpen { get; private set; }
-        public const float PanelHeight = 164f;
+        public const float PanelHeight = 148f;
 
         static ShopMenu _instance;
         Merchant _merchant;
@@ -35,11 +34,8 @@ namespace HollowFable.UI
         static readonly Item[] Items =
         {
             new Item { Name = "Poción de Ámbar", Desc = "Rellena un frasco sin tener que descansar.", Cost = 60 },
-            new Item { Name = "Tónico de Vigilia", Desc = "Amargo y despierto: +10 Lucidez.", Cost = 110 },
             new Item { Name = "Brebaje Turbio", Desc = "Cierra las heridas y devuelve el aliento.", Cost = 90 },
         };
-
-        const float TonicLucidity = 10f;
 
         static readonly string[] BuyLines =
         {
@@ -99,10 +95,7 @@ namespace HollowFable.UI
                 case 0 when s.Flasks >= s.MaxFlasks:
                     Say("Tus frascos ya rebosan, caballero.");
                     return;
-                case 1 when s.Lucidity >= GameSession.MaxLucidity:
-                    Say("Más despierto no se puede estar. Ni yo.");
-                    return;
-                case 2 when player != null && player.Vitals.Health01 >= 0.999f && player.Stamina.Value01 >= 0.999f:
+                case 1 when player != null && player.Vitals.Health01 >= 0.999f && player.Stamina.Value01 >= 0.999f:
                     Say("Estás entero. Guárdate los ecos… o no.");
                     return;
             }
@@ -116,8 +109,7 @@ namespace HollowFable.UI
             switch (_nav.Index)
             {
                 case 0: s.AddFlask(); break;
-                case 1: s.AddLucidity(TonicLucidity); break;
-                case 2: if (player != null) { player.Vitals.Heal(player.Vitals.maxHealth); player.Stamina.Refill(); } break;
+                case 1: if (player != null) { player.Vitals.Heal(player.Vitals.maxHealth); player.Stamina.Refill(); } break;
             }
             s.Save();
             AudioService.Play(Sfx.Coins);
@@ -151,7 +143,7 @@ namespace HollowFable.UI
 
             GUI.DrawTexture(RetroGUI.R(x, y, w, h), ControlGlyphs.GetPanelTexture((int)w, (int)h));
             RetroGUI.Text(new Rect(x, y + 6, w, 14), _merchant.displayName.ToUpperInvariant(), 10, RetroPalette.AgedGold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            RetroGUI.Text(new Rect(x, y + 19, w, 10), "Ecos " + s.Echoes + " · Frascos " + s.Flasks + "/" + s.MaxFlasks + " · Lucidez " + Mathf.CeilToInt(s.Lucidity),
+            RetroGUI.Text(new Rect(x, y + 19, w, 10), "Ecos " + s.Echoes + " · Frascos " + s.Flasks + "/" + s.MaxFlasks,
                           7, ControlGlyphs.Bone * 0.8f, TextAnchor.MiddleCenter);
             var speech = new Color(0.72f, 0.86f, 0.55f, 1f);
             RetroGUI.Text(new Rect(x + 8, y + 31, w - 16, 12), "«" + _line + "»", 8, speech, TextAnchor.MiddleCenter, FontStyle.Italic);
@@ -174,7 +166,7 @@ namespace HollowFable.UI
             }
 
             string desc = _nav.Index < Items.Length ? Items[_nav.Index].Desc : "Volver al camino.";
-            RetroGUI.Text(new Rect(x + 8, y + 113, w - 16, 12), desc, 7, ControlGlyphs.Bone * 0.75f, TextAnchor.MiddleCenter, FontStyle.Italic);
+            RetroGUI.Text(new Rect(x + 8, y + 97, w - 16, 12), desc, 7, ControlGlyphs.Bone * 0.75f, TextAnchor.MiddleCenter, FontStyle.Italic);
 
             // Pie con glifos del dispositivo activo: ✕ Comprar   ○ Salir.
             float sc = RetroGUI.Scale;

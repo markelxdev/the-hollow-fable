@@ -13,7 +13,7 @@ namespace HollowFable.Core
     /// <summary>
     /// Prueba visual automática. Sólo se activa con el argumento de línea de comandos
     /// <c>-hfCapture &lt;carpeta&gt;</c>: recorre título, arena, prompt, menú de santuario,
-    /// tramos de Lucidez y la capilla, guarda capturas y un log, y cierra el juego.
+    /// iluminación nocturna de la arena y la capilla, guarda capturas y un log, y cierra el juego.
     /// Usa un guardado temporal en esa carpeta (no toca la partida real).
     /// </summary>
     public sealed class AutoCapture : MonoBehaviour
@@ -176,14 +176,21 @@ namespace HollowFable.Core
             }
             else _log.AppendLine("AVISO: no hay caseta del mercader en la arena");
 
-            GameSession.Instance.SetLucidity(55f);
-            yield return Shot("06_percepcion_alterada", 2.5f);
-            GameSession.Instance.SetLucidity(28f);
-            yield return Shot("07_desfiguracion", 2.5f);
-            GameSession.Instance.SetLucidity(6f);
-            yield return Shot("08_umbral_del_sueno", 2.5f);
+            // Iluminación nocturna: plaza con pilares y braseros, y la grieta junto a la charca.
+            if (player != null)
+            {
+                player.Motor.Teleport(new Vector3(0f, 0f, -9f), Quaternion.identity);
+                PlayerCamera.Instance?.SnapBehindTarget();
+                yield return Shot("06_plaza_noche", 1.5f);
+                Vector3 from = new Vector3(19f, 0f, 9f), to = new Vector3(24f, 0f, 22f);
+                player.Motor.Teleport(from, Quaternion.LookRotation(to - from));
+                PlayerCamera.Instance?.SnapBehindTarget();
+                yield return Shot("07_grieta_charca", 1.5f);
+                player.Motor.Teleport(new Vector3(-12f, 0f, -14f), Quaternion.LookRotation(new Vector3(0.6f, 0f, 1f)));
+                PlayerCamera.Instance?.SnapBehindTarget();
+                yield return Shot("08_plaza_braseros", 1.5f);
+            }
 
-            GameSession.Instance.SetLucidity(80f);
             SceneTransition.Load("SilentChapel", "default");
             yield return Shot("09_capilla_silenciosa", 4.5f);
 

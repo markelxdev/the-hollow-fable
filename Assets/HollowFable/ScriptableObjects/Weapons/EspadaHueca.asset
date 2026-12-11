@@ -25,7 +25,6 @@ MonoBehaviour:
     reach: 1.6
     radius: 0.8
     lunge: 0.55
-    lucidityDrain: 0
   heavy:
     damage: 46
     poiseDamage: 32
@@ -37,4 +36,3 @@ MonoBehaviour:
     reach: 1.8
     radius: 0.95
     lunge: 0.9
-    lucidityDrain: 0

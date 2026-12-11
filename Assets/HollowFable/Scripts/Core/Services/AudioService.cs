@@ -28,7 +28,7 @@ namespace HollowFable.Core
 
     /// <summary>
     /// Audio retro sintetizado por código (22 kHz, ruido y ondas cuadradas), sin assets.
-    /// Incluye un dron ambiental cuyo filtro se cierra al bajar la Lucidez.
+    /// Incluye un dron ambiental nocturno filtrado.
     /// Uso: AudioService.Play(Sfx.Hit, posicion).
     /// </summary>
     public sealed class AudioService : MonoBehaviour
@@ -75,14 +75,12 @@ namespace HollowFable.Core
             _drone.Play();
         }
 
-        void Update()
+        void Start()
         {
-            var session = GameSession.Instance;
-            float luc = session != null ? session.Lucidity / GameSession.MaxLucidity : 1f;
-            // Lucidez alta: dron apagado y grave. Baja: más presente, más brillante y desafinado.
-            _droneFilter.cutoffFrequency = Mathf.Lerp(_droneFilter.cutoffFrequency, Mathf.Lerp(2400f, 380f, luc), Time.unscaledDeltaTime * 2f);
-            _drone.pitch = Mathf.Lerp(_drone.pitch, Mathf.Lerp(0.82f, 1f, luc), Time.unscaledDeltaTime * 2f);
-            _drone.volume = Mathf.Lerp(0.34f, 0.16f, luc);
+            // Dron nocturno constante: grave y discreto (sin dependencia de ninguna estadística).
+            _droneFilter.cutoffFrequency = 900f;
+            _drone.pitch = 0.95f;
+            _drone.volume = 0.18f;
         }
 
         /// <summary>Reproduce un efecto. Con posición, se atenúa con la distancia a la cámara.</summary>

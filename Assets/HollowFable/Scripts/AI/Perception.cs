@@ -6,7 +6,7 @@ namespace HollowFable.AI
 {
     /// <summary>
     /// Percepción: vista (cono + línea de visión) y oído (radio corto, o mayor si el
-    /// jugador corre). El alcance crece al bajar la Lucidez: el sueño te delata.
+    /// jugador corre). Es detección de enemigos, no una estadística del jugador.
     /// </summary>
     public sealed class Perception : MonoBehaviour
     {
@@ -17,32 +17,14 @@ namespace HollowFable.AI
 
         static readonly RaycastHit[] Hits = new RaycastHit[12];
 
-        public static float TierMultiplier
-        {
-            get
-            {
-                var s = GameSession.Instance;
-                if (s == null) return 1f;
-                switch (s.Tier)
-                {
-                    case LucidityTier.Stable: return 0.9f;  // menor hostilidad anómala
-                    case LucidityTier.Altered: return 1.1f;
-                    case LucidityTier.Disfigured: return 1.3f;
-                    default: return 1.55f;
-                }
-            }
-        }
-
         public bool CanPerceive(Damageable target, bool targetIsLoud)
         {
             if (target == null || target.IsDead) return false;
             Vector3 eye = transform.position + Vector3.up * eyeHeight;
             Vector3 to = target.Center - eye;
             float dist = to.magnitude;
-            float mult = TierMultiplier;
-
-            if (dist <= hearingRange * mult * (targetIsLoud ? 2.2f : 1f)) return true;
-            if (dist > sightRange * mult) return false;
+            if (dist <= hearingRange * (targetIsLoud ? 2.2f : 1f)) return true;
+            if (dist > sightRange) return false;
 
             Vector3 flat = new Vector3(to.x, 0f, to.z);
             if (Vector3.Angle(transform.forward, flat) > fieldOfView * 0.5f) return false;

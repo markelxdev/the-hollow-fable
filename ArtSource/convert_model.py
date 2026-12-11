@@ -5,8 +5,8 @@
 # modo: knight | goblin  (define cómo se trocea en piezas y dónde van las articulaciones)
 # Salida: JSON con piezas en coordenadas de Unity (Y arriba, mirando a +Z, pies en y=0),
 # cada pieza con su pivote (en el espacio de la raíz) y vértices relativos al pivote,
-# triángulos planos (normal de cara) y UV. El builder de Unity lo convierte en mallas.
-import bpy, bmesh, sys, json
+# normales suaves por esquina (con ángulo de corte para conservar aristas de armadura) y UV. El builder de Unity lo convierte en mallas.
+import bpy, bmesh, sys, json, math
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out_json, out_tex, mode = argv[0], argv[1], argv[2], argv[3]
@@ -19,7 +19,9 @@ bpy.context.view_layer.objects.active = obj
 obj.select_set(True)
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
-# ---- textura reducida (guía de arte: 32/64/128 px, filtrado Point en Unity)
+SMOOTH_ANGLE = math.radians(55.0)  # caras con más ángulo entre sí mantienen arista dura
+
+# ---- textura reducida (texturas pequeñas pintadas; en Unity con filtrado trilineal, nunca Point)
 img = next(n.image for n in obj.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE' and n.image)
 img.scale(tex_size, tex_size)
 img.filepath_raw = out_tex
@@ -67,7 +69,18 @@ def to_unity(v):
 bm = bmesh.new()
 bm.from_mesh(mesh)
 bmesh.ops.triangulate(bm, faces=bm.faces[:])
+bm.normal_update()
 uv_layer = bm.loops.layers.uv.active
+
+def corner_normal(f, v):
+    # Media ponderada por área de las caras vecinas que forman menos de SMOOTH_ANGLE con esta.
+    acc = f.normal * 0.0
+    for g in v.link_faces:
+        if g.normal.length > 0 and f.normal.angle(g.normal, 0.0) <= SMOOTH_ANGLE:
+            acc += g.normal * max(g.calc_area(), 1e-8)
+    if acc.length < 1e-9:
+        return f.normal
+    return acc.normalized()
 
 parts = {n: {"pos": [], "nrm": [], "uv": []} for n in names}
 pivots_u = {n: to_unity(p) for n, p in PIVOTS.items()}
@@ -75,11 +88,11 @@ for f in bm.faces:
     name = region(f.calc_center_median())
     p = parts[name]
     piv = pivots_u[name]
-    nb = f.normal
-    n = (-nb.x, nb.z, -nb.y)
     # El cambio de mano (det = -1) invierte el sentido de giro: se recorren los vértices al revés.
     for loop in reversed(f.loops):
         u = to_unity(loop.vert.co)
+        nb = corner_normal(f, loop.vert)
+        n = (-nb.x, nb.z, -nb.y)
         p["pos"] += [round(u[0] - piv[0], 4), round(u[1] - piv[1], 4), round(u[2] - piv[2], 4)]
         p["nrm"] += [round(n[0], 3), round(n[1], 3), round(n[2], 3)]
         uv = loop[uv_layer].uv

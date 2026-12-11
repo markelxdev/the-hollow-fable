@@ -13,7 +13,6 @@ namespace HollowFable.Combat
     {
         public float Amount;
         public float PoiseDamage;
-        public float LucidityDrain;   // golpes anómalos resquebrajan la mente
         public bool Heavy;
         public Damageable Attacker;
         public Vector3 HitPoint;

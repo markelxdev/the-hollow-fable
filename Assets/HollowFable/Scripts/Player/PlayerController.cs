@@ -200,7 +200,6 @@ namespace HollowFable.Player
         void OnDamaged(DamageInfo info)
         {
             AudioService.Play(Sfx.PlayerHurt, transform.position);
-            if (info.LucidityDrain > 0f && GameSession.Instance != null) GameSession.Instance.AddLucidity(-info.LucidityDrain);
             if (PlayerCamera.Instance != null) PlayerCamera.Instance.Shake(info.Heavy ? 0.35f : 0.18f);
         }
 
