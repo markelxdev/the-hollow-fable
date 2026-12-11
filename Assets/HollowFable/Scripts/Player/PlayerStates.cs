@@ -1,0 +1,338 @@
+using HollowFable.Combat;
+using HollowFable.Core;
+using HollowFable.UI;
+using UnityEngine;
+
+namespace HollowFable.Player
+{
+    /// <summary>Máquina de estados mínima: un estado activo con Enter / Tick / Exit.</summary>
+    public sealed class PlayerStateMachine
+    {
+        public PlayerState Current { get; private set; }
+
+        public void Change(PlayerState next)
+        {
+            Current?.Exit();
+            Current = next;
+            Current?.Enter();
+        }
+
+        public void Tick(float dt) => Current?.Tick(dt);
+    }
+
+    public abstract class PlayerState
+    {
+        protected readonly PlayerController P;
+        protected float Time;
+
+        protected PlayerState(PlayerController p) { P = p; }
+
+        public virtual void Enter() { }
+        public virtual void Tick(float dt) { Time += dt; }
+        public virtual void Exit() { }
+
+        protected CharacterRig Rig => P.rig;
+
+        protected void SetPose(RigPose pose, float t, float speed01 = 0f)
+        {
+            if (Rig == null) return;
+            Rig.Pose = pose;
+            Rig.PoseT = t;
+            Rig.Speed01 = speed01;
+        }
+
+        /// <summary>Intenta iniciar la acción del búfer. Devuelve true si cambió de estado.</summary>
+        protected bool TryStartBuffered(bool allowHeal = true)
+        {
+            switch (P.PeekBuffer())
+            {
+                case BufferedAction.Light:
+                    if (!P.Stamina.CanAct) return false;
+                    P.ClearBuffer();
+                    P.Machine.Change(new AttackState(P, false, 0));
+                    return true;
+                case BufferedAction.Heavy:
+                    if (!P.Stamina.CanAct) return false;
+                    P.ClearBuffer();
+                    P.Machine.Change(new AttackState(P, true, 0));
+                    return true;
+                case BufferedAction.Dodge:
+                    if (!P.Stamina.CanAct) return false;
+                    P.ClearBuffer();
+                    P.Machine.Change(new DodgeState(P));
+                    return true;
+                case BufferedAction.Parry:
+                    if (!P.Stamina.CanAct) return false;
+                    P.ClearBuffer();
+                    P.Machine.Change(new ParryState(P));
+                    return true;
+                case BufferedAction.Heal:
+                    if (!allowHeal) return false;
+                    P.ClearBuffer();
+                    if (GameSession.Instance != null && GameSession.Instance.Flasks > 0)
+                    {
+                        P.Machine.Change(new HealState(P));
+                        return true;
+                    }
+                    HUDMessages.Show("No quedan frascos.");
+                    return false;
+            }
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ estados
+
+    public sealed class LocomotionState : PlayerState
+    {
+        public LocomotionState(PlayerController p) : base(p) { }
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            if (TryStartBuffered()) return;
+
+            Vector3 dir = P.MoveDirection();
+            bool moving = dir.sqrMagnitude > 0.01f;
+            bool sprint = P.SprintHeld && moving && P.Stamina.Drain(P.sprintPerSecond);
+            float speed = dir.magnitude * (sprint ? P.runSpeed : P.walkSpeed);
+            P.Motor.Move(dir * speed);
+
+            // Con objetivo fijado se camina de lado mirándolo (salvo al correr).
+            if (P.LockTarget != null && !sprint) P.Motor.Face(P.DirectionToLockTarget(), P.turnSpeed);
+            else if (moving) P.Motor.Face(dir, P.turnSpeed);
+
+            SetPose(RigPose.Locomotion, 0f, speed / P.runSpeed);
+        }
+    }
+
+    public sealed class AttackState : PlayerState
+    {
+        readonly bool _heavy;
+        readonly int _combo;
+        readonly AttackData _a;
+        bool _struck;
+
+        public AttackState(PlayerController p, bool heavy, int combo) : base(p)
+        {
+            _heavy = heavy;
+            _combo = combo;
+            _a = p.weapon != null ? (heavy ? p.weapon.heavy : p.weapon.light) : new AttackData();
+        }
+
+        public override void Enter()
+        {
+            P.Stamina.TrySpend(_a.staminaCost);
+            if (Rig != null)
+            {
+                Rig.Heavy = _heavy;
+                Rig.Mirror = _combo % 2 == 1;
+            }
+            // Orientación inicial: objetivo fijado > dirección del stick.
+            Vector3 face = P.LockTarget != null ? P.DirectionToLockTarget() : P.MoveDirection();
+            P.Motor.FaceInstant(face);
+        }
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            float t = Time;
+            Vector3 move = Vector3.zero;
+
+            if (t < _a.windup)
+            {
+                // Se puede corregir la puntería durante la primera parte de la preparación.
+                if (t < _a.windup * 0.6f)
+                {
+                    Vector3 face = P.LockTarget != null ? P.DirectionToLockTarget() : P.MoveDirection();
+                    P.Motor.Face(face, 240f);
+                }
+                if (t > _a.windup * 0.7f) move = P.transform.forward * (_a.lunge / (_a.windup * 0.3f + _a.active));
+                SetPose(RigPose.Windup, t / _a.windup);
+            }
+            else if (t < _a.windup + _a.active)
+            {
+                if (!_struck)
+                {
+                    _struck = true;
+                    P.Hitbox.Begin(_a, _heavy);
+                    AudioService.Play(_heavy ? Sfx.HeavySwing : Sfx.Swing, P.transform.position);
+                }
+                P.Hitbox.Tick();
+                move = P.transform.forward * (_a.lunge / (_a.windup * 0.3f + _a.active));
+                SetPose(RigPose.Strike, (t - _a.windup) / _a.active);
+            }
+            else if (t < _a.Total)
+            {
+                P.Hitbox.End();
+                float rt = (t - _a.windup - _a.active) / _a.recovery;
+                SetPose(RigPose.Recover, rt);
+                if (rt >= _a.cancelAt)
+                {
+                    var b = P.PeekBuffer();
+                    if (b == BufferedAction.Light && P.Stamina.CanAct)
+                    {
+                        P.ClearBuffer();
+                        P.Machine.Change(new AttackState(P, false, _combo + 1));
+                        return;
+                    }
+                    if (b != BufferedAction.None && b != BufferedAction.Light && TryStartBuffered()) return;
+                }
+            }
+            else
+            {
+                P.Machine.Change(new LocomotionState(P));
+                return;
+            }
+
+            P.Motor.Move(move);
+        }
+
+        public override void Exit() => P.Hitbox.End();
+    }
+
+    public sealed class DodgeState : PlayerState
+    {
+        const float RollTime = 0.62f;
+        const float BackstepTime = 0.36f;
+        const float IFrameStart = 0.05f;
+        const float IFrameEnd = 0.4f;
+
+        Vector3 _dir;
+        bool _backstep;
+        float _duration;
+
+        public DodgeState(PlayerController p) : base(p) { }
+
+        public bool Invulnerable => Time >= IFrameStart && Time <= (_backstep ? 0.22f : IFrameEnd);
+
+        public override void Enter()
+        {
+            P.Stamina.TrySpend(P.dodgeCost);
+            _dir = P.MoveDirection();
+            _backstep = _dir.sqrMagnitude < 0.01f;
+            if (_backstep) _dir = -P.transform.forward;
+            else P.Motor.FaceInstant(_dir);
+            _dir.Normalize();
+            _duration = _backstep ? BackstepTime : RollTime;
+            AudioService.Play(Sfx.Dodge, P.transform.position);
+        }
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            float k = Mathf.Clamp01(Time / _duration);
+            float speed = _backstep ? Mathf.Lerp(6f, 0.5f, k) : Mathf.Lerp(8f, 1.5f, k * k);
+            P.Motor.Move(_dir * speed);
+            if (_backstep) SetPose(RigPose.Stagger, k * 0.5f);
+            else SetPose(RigPose.Dodge, k);
+
+            if (Time >= _duration)
+            {
+                if (!TryStartBuffered()) P.Machine.Change(new LocomotionState(P));
+            }
+        }
+    }
+
+    public sealed class ParryState : PlayerState
+    {
+        const float Duration = 0.55f;
+        const float WindowStart = 0.04f;
+        const float WindowEnd = 0.24f;
+
+        public ParryState(PlayerController p) : base(p) { }
+
+        public bool InWindow => Time >= WindowStart && Time <= WindowEnd;
+
+        public override void Enter()
+        {
+            P.Stamina.TrySpend(P.parryCost);
+            if (P.LockTarget != null) P.Motor.FaceInstant(P.DirectionToLockTarget());
+            AudioService.Play(Sfx.Swing, P.transform.position, 0.5f);
+        }
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            P.Motor.Move(Vector3.zero);
+            SetPose(RigPose.Parry, Time / Duration);
+            if (Time >= Duration) P.Machine.Change(new LocomotionState(P));
+        }
+    }
+
+    /// <summary>Curación comprometida: lenta, interrumpible, el frasco se gasta igualmente.</summary>
+    public sealed class HealState : PlayerState
+    {
+        const float Duration = 1.1f;
+        const float ApplyAt = 0.6f;
+        bool _applied;
+
+        public HealState(PlayerController p) : base(p) { }
+
+        public override void Enter()
+        {
+            if (GameSession.Instance != null) GameSession.Instance.TryConsumeFlask();
+        }
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            Vector3 dir = P.MoveDirection();
+            P.Motor.Move(dir * P.walkSpeed * 0.3f);
+            if (dir.sqrMagnitude > 0.01f && P.LockTarget == null) P.Motor.Face(dir, 360f);
+            SetPose(RigPose.Heal, Time / Duration, 0.2f);
+
+            if (!_applied && Time >= ApplyAt)
+            {
+                _applied = true;
+                P.Vitals.Heal(P.Vitals.maxHealth * P.healFraction);
+                AudioService.Play(Sfx.Heal, P.transform.position);
+            }
+            if (Time >= Duration) P.Machine.Change(new LocomotionState(P));
+        }
+    }
+
+    public sealed class StaggerState : PlayerState
+    {
+        readonly float _duration;
+
+        public StaggerState(PlayerController p, float duration) : base(p) { _duration = duration; }
+
+        public override void Enter() => P.ClearBuffer();
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            float k = Time / _duration;
+            P.Motor.Move(-P.transform.forward * Mathf.Lerp(2.5f, 0f, k));
+            SetPose(RigPose.Stagger, k);
+            if (Time >= _duration) P.Machine.Change(new LocomotionState(P));
+        }
+    }
+
+    public sealed class DeadState : PlayerState
+    {
+        const float RespawnAfter = 3f;
+        bool _requested;
+
+        public DeadState(PlayerController p) : base(p) { }
+
+        public override void Enter()
+        {
+            P.ClearBuffer();
+            P.Hitbox.End();
+        }
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            P.Motor.Move(Vector3.zero);
+            SetPose(RigPose.Dead, Time);
+            if (!_requested && Time >= RespawnAfter)
+            {
+                _requested = true;
+                P.Respawn();
+            }
+        }
+    }
+}

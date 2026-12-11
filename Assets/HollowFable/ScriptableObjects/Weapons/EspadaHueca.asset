@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbbaf3189d4b8a4d9ef38b74cc18e83, type: 3}
+  m_Name: EspadaHueca
+  m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Combat.WeaponData
+  displayName: Espada hueca
+  description: "Hoja de hierro sin filo propio: corta con lo que su portador olvid\xF3."
+  light:
+    damage: 24
+    poiseDamage: 14
+    staminaCost: 16
+    windup: 0.2
+    active: 0.14
+    recovery: 0.38
+    cancelAt: 0.45
+    reach: 1.6
+    radius: 0.8
+    lunge: 0.55
+    lucidityDrain: 0
+  heavy:
+    damage: 46
+    poiseDamage: 32
+    staminaCost: 30
+    windup: 0.55
+    active: 0.18
+    recovery: 0.55
+    cancelAt: 0.5
+    reach: 1.8
+    radius: 0.95
+    lunge: 0.9
+    lucidityDrain: 0

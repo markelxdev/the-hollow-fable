@@ -1,0 +1,970 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using HollowFable.AI;
+using HollowFable.Combat;
+using HollowFable.Core;
+using HollowFable.Core.Retro;
+using HollowFable.Player;
+using HollowFable.UI;
+using HollowFable.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace HollowFable.EditorTools
+{
+    /// <summary>
+    /// Construye el prototipo completo desde código:
+    ///   Menú: Hollow Fable → Construir prototipo
+    ///   Batch: Unity -batchmode -executeMethod HollowFable.EditorTools.HollowFableBuilder.BuildAllBatch
+    /// Genera texturas, materiales, mallas, armas (ScriptableObjects), prefabs, las escenas
+    /// Bootstrap / PrototypeArena / SilentChapel, URP y los ajustes del proyecto.
+    /// </summary>
+    public static class HollowFableBuilder
+    {
+        const string Root = RetroAssetKit.Root;
+        const string PrefabDir = Root + "/Prefabs";
+        const string SceneDir = Root + "/Scenes";
+        const string WeaponDir = Root + "/ScriptableObjects/Weapons";
+        const string SettingsDir = Root + "/Settings";
+
+        static RetroAssetKit K;
+        static WeaponData _sword, _claw, _bruteClaw;
+        static GameObject _pKnight, _pHollow, _pBrute, _pShrine, _pStatue, _pRelic, _pGate, _pRift, _pArch, _pRemnant, _pBrazier, _pStall;
+        static SegmentedModel _knightModel, _goblinModel;
+        static Material _mKnight, _mGoblin;
+
+        [MenuItem("Hollow Fable/Construir prototipo", priority = 0)]
+        public static void BuildAllMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildAll();
+            EditorSceneManager.OpenScene(SceneDir + "/PrototypeArena.unity");
+        }
+
+        public static void BuildAllBatch()
+        {
+            BuildAll();
+            Debug.Log("[HollowFable] Prototipo construido.");
+        }
+
+        static void BuildAll()
+        {
+            foreach (var d in new[] { PrefabDir, SceneDir, WeaponDir, SettingsDir, Root + "/Animations" })
+                RetroAssetKit.EnsureFolder(d);
+
+            ConfigureProject();
+            ConfigureURP();
+
+            K = new RetroAssetKit();
+            K.BuildTexturesAndMaterials();
+            BuildWeapons();
+            BuildPrefabs();
+            AssetDatabase.SaveAssets();
+
+            var scenes = new List<EditorBuildSettingsScene>
+            {
+                new EditorBuildSettingsScene(BuildBootstrap(), true),
+                new EditorBuildSettingsScene(BuildArena(), true),
+                new EditorBuildSettingsScene(BuildChapel(), true),
+            };
+            EditorBuildSettings.scenes = scenes.ToArray();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        // ================================================================= proyecto
+
+        static void ConfigureProject()
+        {
+            PlayerSettings.companyName = "Hollow Fable";
+            PlayerSettings.productName = "The Hollow Fable";
+            PlayerSettings.defaultScreenWidth = 1280;
+            PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.runInBackground = true;
+
+            // Active Input Handling = Both (Input System + clásico).
+            var ps = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+            if (ps.Length > 0)
+            {
+                var so = new SerializedObject(ps[0]);
+                var prop = so.FindProperty("activeInputHandler");
+                if (prop != null)
+                {
+                    prop.intValue = 2;
+                    so.ApplyModifiedProperties();
+                }
+            }
+        }
+
+        static void ConfigureURP()
+        {
+            string assetPath = SettingsDir + "/HF_URP.asset";
+            string rendererPath = SettingsDir + "/HF_URP_Renderer.asset";
+
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+            if (renderer == null)
+            {
+                var create = typeof(UniversalRenderPipelineAsset).GetMethod("CreateRendererAsset", BindingFlags.NonPublic | BindingFlags.Static);
+                if (create != null)
+                    renderer = (UniversalRendererData)create.Invoke(null, new object[] { rendererPath, RendererType.UniversalRenderer, false, "Renderer" });
+                else
+                {
+                    renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                    AssetDatabase.CreateAsset(renderer, rendererPath);
+                }
+            }
+
+            var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(assetPath);
+            if (asset == null)
+            {
+                asset = UniversalRenderPipelineAsset.Create(renderer);
+                AssetDatabase.CreateAsset(asset, assetPath);
+            }
+            asset.msaaSampleCount = 1;   // sin antialiasing: bordes duros de los 90
+            asset.supportsHDR = false;
+            asset.shadowDistance = 0f;   // sin shadow maps (sombras "blob")
+            EditorUtility.SetDirty(asset);
+
+            GraphicsSettings.defaultRenderPipeline = asset;
+            int levels = QualitySettings.names.Length;
+            int current = QualitySettings.GetQualityLevel();
+            for (int i = 0; i < levels; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = asset;
+            }
+            QualitySettings.SetQualityLevel(current, false);
+        }
+
+        // =================================================================== armas
+
+        static void BuildWeapons()
+        {
+            _sword = Weapon("EspadaHueca", "Espada hueca",
+                "Hoja de hierro sin filo propio: corta con lo que su portador olvidó.",
+                new AttackData { damage = 24, poiseDamage = 14, staminaCost = 16, windup = 0.2f, active = 0.14f, recovery = 0.38f, cancelAt = 0.45f, reach = 1.6f, radius = 0.8f, lunge = 0.55f },
+                new AttackData { damage = 46, poiseDamage = 32, staminaCost = 30, windup = 0.55f, active = 0.18f, recovery = 0.55f, cancelAt = 0.5f, reach = 1.8f, radius = 0.95f, lunge = 0.9f });
+
+            _claw = Weapon("GarraHueca", "Garra hueca", "Uñas de cera endurecida.",
+                new AttackData { damage = 16, poiseDamage = 14, staminaCost = 0, windup = 0.55f, active = 0.14f, recovery = 0.65f, reach = 1.3f, radius = 0.7f, lunge = 0.5f, lucidityDrain = 1.5f },
+                new AttackData { damage = 28, poiseDamage = 30, staminaCost = 0, windup = 0.95f, active = 0.18f, recovery = 0.9f, reach = 1.5f, radius = 0.9f, lunge = 1.1f, lucidityDrain = 3f });
+
+            _bruteClaw = Weapon("GarraDesfigurada", "Garra desfigurada", "Ya no recuerda haber sido una mano.",
+                new AttackData { damage = 30, poiseDamage = 30, staminaCost = 0, windup = 0.75f, active = 0.18f, recovery = 0.8f, reach = 1.9f, radius = 1.0f, lunge = 0.8f, lucidityDrain = 4f },
+                new AttackData { damage = 52, poiseDamage = 60, staminaCost = 0, windup = 1.2f, active = 0.22f, recovery = 1.1f, reach = 2.2f, radius = 1.3f, lunge = 1.4f, lucidityDrain = 7f });
+        }
+
+        static WeaponData Weapon(string file, string name, string desc, AttackData light, AttackData heavy)
+        {
+            string path = WeaponDir + "/" + file + ".asset";
+            var w = AssetDatabase.LoadAssetAtPath<WeaponData>(path);
+            if (w == null)
+            {
+                w = ScriptableObject.CreateInstance<WeaponData>();
+                AssetDatabase.CreateAsset(w, path);
+            }
+            w.displayName = name;
+            w.description = desc;
+            w.light = light;
+            w.heavy = heavy;
+            EditorUtility.SetDirty(w);
+            return w;
+        }
+
+        // ================================================================ helpers
+
+        static GameObject Node(string name, Transform parent, Vector3 pos, Vector3 euler = default)
+        {
+            var go = new GameObject(name);
+            if (parent != null) go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localEulerAngles = euler;
+            return go;
+        }
+
+        static GameObject Part(string name, Transform parent, Mesh mesh, string mat, Vector3 pos, Vector3 euler = default)
+        {
+            var go = Node(name, parent, pos, euler);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = K.M(mat);
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return go;
+        }
+
+        /// <summary>Pieza con colisión (cajas: BoxCollider; resto: MeshCollider).</summary>
+        static GameObject Solid(string name, Transform parent, Mesh mesh, string mat, Vector3 pos, Vector3 euler = default, bool box = true)
+        {
+            var go = Part(name, parent, mesh, mat, pos, euler);
+            if (box) go.AddComponent<BoxCollider>();
+            else go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            return go;
+        }
+
+        static Mesh B(float x, float y, float z, float t = 2f) => K.Box(new Vector3(x, y, z), t);
+
+        static GameObject SavePrefab(GameObject go, string name)
+        {
+            string path = PrefabDir + "/" + name + ".prefab";
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        static GameObject Place(GameObject prefab, Transform parent, Vector3 pos, float yaw = 0f)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.transform.localPosition = pos;
+            go.transform.localEulerAngles = new Vector3(0f, yaw, 0f);
+            return go;
+        }
+
+        // ================================================================ prefabs
+
+        static void LoadModels()
+        {
+            // Modelos convertidos con ArtSource/convert_model.py (si faltan, se usan los procedurales).
+            string proj = Path.GetDirectoryName(Application.dataPath);
+            string meshDir = Root + "/Art/Meshes/Modelos";
+            _knightModel = SegmentedModel.Load(Path.Combine(proj, "ArtSource/caballero.hfmodel.json"), "Caballero", meshDir);
+            _goblinModel = SegmentedModel.Load(Path.Combine(proj, "ArtSource/duende.hfmodel.json"), "Duende", meshDir);
+            _mKnight = K.TexturedMaterial("Caballero", Root + "/Art/Textures/T_Caballero.png", 1.7f);
+            _mGoblin = K.TexturedMaterial("Duende", Root + "/Art/Textures/T_Duende.png", 1.35f);
+            if (_knightModel == null || _mKnight == null) Debug.LogWarning("[HollowFable] Sin modelo del caballero: se usa el procedural.");
+            if (_goblinModel == null || _mGoblin == null) Debug.LogWarning("[HollowFable] Sin modelo del duende: la caseta no tendrá mercader.");
+        }
+
+        static void BuildPrefabs()
+        {
+            LoadModels();
+            _pKnight = SavePrefab(BuildKnight(), "Jugador_Caballero");
+            _pHollow = SavePrefab(BuildHollow(false), "Enemigo_Hueco");
+            _pBrute = SavePrefab(BuildHollow(true), "Enemigo_HuecoDesfigurado");
+            _pShrine = SavePrefab(BuildShrine(), "Santuario");
+            _pStatue = SavePrefab(BuildStatue(), "EstatuaVigilante");
+            _pRelic = SavePrefab(BuildRelic(), "Reliquia");
+            _pGate = SavePrefab(BuildGate(), "VerjaAtajo");
+            _pRift = SavePrefab(BuildRift(), "GrietaImposible");
+            _pArch = SavePrefab(BuildArch(), "PuertaArco");
+            _pRemnant = SavePrefab(BuildRemnant(), "EcosPerdidos");
+            _pBrazier = SavePrefab(BuildBrazier(), "Brasero");
+            _pStall = SavePrefab(BuildMerchantStall(), "CasetaMercader");
+        }
+
+        static GameObject BuildKnight()
+        {
+            var root = new GameObject("Jugador");
+            var cc = root.AddComponent<CharacterController>();
+            cc.height = 1.8f; cc.radius = 0.35f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.35f; cc.slopeLimit = 50f;
+
+            GameObject body, torso, head, armL, armR, legL, legR;
+            if (_knightModel != null && _mKnight != null)
+                KnightFromModel(root.transform, out body, out torso, out head, out armL, out armR, out legL, out legR);
+            else
+            {
+                body = Node("Body", root.transform, new Vector3(0, 0.95f, 0));
+                torso = Node("Torso", body.transform, new Vector3(0, 0.05f, 0));
+                Part("Pecho", torso.transform, B(0.6f, 0.58f, 0.36f), "Iron", new Vector3(0, 0.32f, 0));
+                Part("Peto", torso.transform, B(0.46f, 0.3f, 0.06f), "IronDark", new Vector3(0, 0.38f, 0.2f));
+                Part("Tabardo", torso.transform, B(0.4f, 0.62f, 0.05f), "ClothRed", new Vector3(0, 0.02f, 0.2f));
+                Part("Cinto", torso.transform, B(0.62f, 0.08f, 0.38f), "Wood", new Vector3(0, 0.04f, 0));
+                Part("Capa", torso.transform, B(0.56f, 1.0f, 0.05f), "ClothViolet", new Vector3(0, 0.1f, -0.22f), new Vector3(8, 0, 0));
+                Part("HombreraL", torso.transform, B(0.3f, 0.16f, 0.4f), "Iron", new Vector3(-0.38f, 0.58f, 0), new Vector3(0, 0, 20));
+                Part("HombreraR", torso.transform, B(0.3f, 0.16f, 0.4f), "Iron", new Vector3(0.38f, 0.58f, 0), new Vector3(0, 0, -20));
+
+                head = Node("Head", torso.transform, new Vector3(0, 0.62f, 0));
+                Part("Yelmo", head.transform, K.Prism(6, 0.19f, 0.16f, 0.36f, 2f), "Iron", Vector3.zero);
+                Part("Cimera", head.transform, K.Prism(6, 0.16f, 0f, 0.12f, 2f), "Iron", new Vector3(0, 0.36f, 0));
+                Part("Visera", head.transform, B(0.26f, 0.04f, 0.05f), "Abyss", new Vector3(0, 0.2f, 0.165f));
+                Part("Cresta", head.transform, B(0.04f, 0.1f, 0.3f), "Gold", new Vector3(0, 0.44f, -0.02f));
+
+                armL = Node("ArmL", torso.transform, new Vector3(-0.4f, 0.5f, 0));
+                Part("Brazo", armL.transform, B(0.17f, 0.56f, 0.18f), "Iron", new Vector3(0, -0.26f, 0));
+                Part("Guantelete", armL.transform, B(0.2f, 0.16f, 0.2f), "IronDark", new Vector3(0, -0.56f, 0));
+
+                armR = Node("ArmR", torso.transform, new Vector3(0.4f, 0.5f, 0));
+                Part("Brazo", armR.transform, B(0.17f, 0.56f, 0.18f), "Iron", new Vector3(0, -0.26f, 0));
+                Part("Guantelete", armR.transform, B(0.2f, 0.16f, 0.2f), "IronDark", new Vector3(0, -0.56f, 0));
+                var sword = Node("Espada", armR.transform, new Vector3(0, -0.58f, 0.02f));
+                Part("Empuñadura", sword.transform, B(0.05f, 0.05f, 0.22f), "Wood", Vector3.zero);
+                Part("Guarda", sword.transform, B(0.3f, 0.05f, 0.06f), "Gold", new Vector3(0, 0, 0.12f));
+                Part("Hoja", sword.transform, B(0.07f, 0.03f, 1.0f), "Iron", new Vector3(0, 0, 0.64f));
+                Part("Punta", sword.transform, K.Prism(4, 0.05f, 0f, 0.14f, 2f), "Iron", new Vector3(0, 0, 1.14f), new Vector3(90, 0, 0));
+
+                legL = Node("LegL", body.transform, new Vector3(-0.15f, -0.05f, 0));
+                Part("Muslo", legL.transform, B(0.21f, 0.5f, 0.23f), "IronDark", new Vector3(0, -0.25f, 0));
+                Part("Greba", legL.transform, B(0.2f, 0.36f, 0.22f), "Iron", new Vector3(0, -0.66f, 0));
+                Part("Bota", legL.transform, B(0.22f, 0.1f, 0.32f), "IronDark", new Vector3(0, -0.87f, 0.05f));
+                legR = Node("LegR", body.transform, new Vector3(0.15f, -0.05f, 0));
+                Part("Muslo", legR.transform, B(0.21f, 0.5f, 0.23f), "IronDark", new Vector3(0, -0.25f, 0));
+                Part("Greba", legR.transform, B(0.2f, 0.36f, 0.22f), "Iron", new Vector3(0, -0.66f, 0));
+                Part("Bota", legR.transform, B(0.22f, 0.1f, 0.32f), "IronDark", new Vector3(0, -0.87f, 0.05f));
+            }
+
+            var rig = root.AddComponent<CharacterRig>();
+            rig.body = body.transform; rig.torso = torso.transform; rig.head = head.transform;
+            rig.armL = armL.transform; rig.armR = armR.transform; rig.legL = legL.transform; rig.legR = legR.transform;
+
+            var pc = root.AddComponent<PlayerController>();
+            pc.weapon = _sword;
+            pc.rig = rig;
+            var dmg = root.GetComponent<Damageable>();
+            dmg.team = Team.Player; dmg.maxHealth = 100; dmg.maxPoise = 35; dmg.centerHeight = 1.15f;
+            root.GetComponent<Hitbox>().height = 1.1f;
+            root.AddComponent<BlobShadow>().material = K.BlobShadow;
+            return root;
+        }
+
+        /// <summary>Caballero a partir de caballero.glb (convertido y troceado por articulaciones).</summary>
+        static void KnightFromModel(Transform root, out GameObject body, out GameObject torso, out GameObject head,
+                                    out GameObject armL, out GameObject armR, out GameObject legL, out GameObject legR)
+        {
+            var m = _knightModel;
+            var bodyPivot = new Vector3(0, 0.95f, 0);
+            Vector3 torsoPivot = m["Torso"].Pivot;
+            body = Node("Body", root, bodyPivot);
+            torso = m.Spawn("Torso", body.transform, bodyPivot, _mKnight);
+            head = m.Spawn("Head", torso.transform, torsoPivot, _mKnight);
+            armL = m.Spawn("ArmL", torso.transform, torsoPivot, _mKnight);
+            armR = m.Spawn("ArmR", torso.transform, torsoPivot, _mKnight);
+            legL = m.Spawn("LegL", body.transform, bodyPivot, _mKnight);
+            legR = m.Spawn("LegR", body.transform, bodyPivot, _mKnight);
+            // El GLB no trae arma: espada procedural en el puño derecho.
+            Sword(armR.transform, new Vector3(0.05f, -0.5f, 0.04f));
+        }
+
+        static void Sword(Transform hand, Vector3 pos)
+        {
+            var sword = Node("Espada", hand, pos);
+            Part("Empuñadura", sword.transform, B(0.05f, 0.05f, 0.22f), "Wood", Vector3.zero);
+            Part("Guarda", sword.transform, B(0.3f, 0.05f, 0.06f), "Gold", new Vector3(0, 0, 0.12f));
+            Part("Hoja", sword.transform, B(0.07f, 0.03f, 1.0f), "Iron", new Vector3(0, 0, 0.64f));
+            Part("Punta", sword.transform, K.Prism(4, 0.05f, 0f, 0.14f, 2f), "Iron", new Vector3(0, 0, 1.14f), new Vector3(90, 0, 0));
+        }
+
+        static GameObject BuildHollow(bool brute)
+        {
+            float s = brute ? 1.4f : 1f;
+            var root = new GameObject(brute ? "HuecoDesfigurado" : "Hueco");
+            var cc = root.AddComponent<CharacterController>();
+            cc.height = 1.75f * s; cc.radius = 0.33f * s; cc.center = new Vector3(0, 0.875f * s, 0); cc.stepOffset = 0.3f;
+
+            var body = Node("Body", root.transform, new Vector3(0, 0.92f * s, 0));
+            body.transform.localScale = Vector3.one * s;
+            var torso = Node("Torso", body.transform, new Vector3(0, 0.02f, 0));
+            Part("Costillar", torso.transform, K.Prism(5, 0.22f, 0.3f, 0.6f, 2f), "Hollow", Vector3.zero);
+            Part("Harapos", torso.transform, B(0.5f, 0.46f, 0.4f), "ClothRag", new Vector3(0, 0.1f, 0));
+            for (int i = 0; i < (brute ? 5 : 3); i++)
+                Part("Pua" + i, torso.transform, K.Prism(4, 0.05f, 0f, brute ? 0.35f : 0.2f, 2f), "Bone",
+                     new Vector3(0, 0.2f + i * 0.12f, -0.2f), new Vector3(-60, 0, 0));
+
+            var head = Node("Head", torso.transform, new Vector3(0, 0.62f, 0.06f));
+            Part("Craneo", head.transform, B(0.28f, 0.3f, 0.3f), "Bone", new Vector3(0, 0.15f, 0.02f));
+            Part("Mandibula", head.transform, B(0.22f, 0.08f, 0.22f), "Bone", new Vector3(0, 0.0f, 0.06f), new Vector3(12, 0, 0));
+            Part("OjoL", head.transform, B(0.05f, 0.04f, 0.03f), "Eyes", new Vector3(-0.07f, 0.18f, 0.175f));
+            Part("OjoR", head.transform, B(0.05f, 0.04f, 0.03f), "Eyes", new Vector3(0.07f, 0.18f, 0.175f));
+            if (brute)
+            {
+                Part("CuernoL", head.transform, K.Prism(4, 0.06f, 0f, 0.4f, 2f), "Bone", new Vector3(-0.12f, 0.28f, 0), new Vector3(0, 0, 30));
+                Part("CuernoR", head.transform, K.Prism(4, 0.06f, 0f, 0.4f, 2f), "Bone", new Vector3(0.12f, 0.28f, 0), new Vector3(0, 0, -30));
+            }
+
+            Transform Arm(string n, float x)
+            {
+                var arm = Node(n, torso.transform, new Vector3(x, 0.5f, 0));
+                Part("Brazo", arm.transform, B(0.12f, 0.75f, 0.12f), "Hollow", new Vector3(0, -0.37f, 0));
+                Part("Garra", arm.transform, K.Prism(4, 0.07f, 0f, 0.32f, 2f), "Bone", new Vector3(0, -0.74f, 0.02f), new Vector3(160, 0, 0));
+                return arm.transform;
+            }
+            var armL = Arm("ArmL", -0.33f);
+            var armR = Arm("ArmR", 0.33f);
+
+            Transform Leg(string n, float x)
+            {
+                var leg = Node(n, body.transform, new Vector3(x, -0.05f, 0));
+                Part("Pierna", leg.transform, B(0.14f, 0.86f, 0.15f), "Hollow", new Vector3(0, -0.43f, 0));
+                return leg.transform;
+            }
+            var legL = Leg("LegL", -0.13f);
+            var legR = Leg("LegR", 0.13f);
+
+            var rig = root.AddComponent<CharacterRig>();
+            rig.body = body.transform; rig.torso = torso.transform; rig.head = head.transform;
+            rig.armL = armL; rig.armR = armR; rig.legL = legL; rig.legR = legR;
+            rig.hunch = brute ? 24f : 18f;
+            rig.strideDegrees = 26f;
+
+            var brain = root.AddComponent<EnemyBrain>();
+            brain.weapon = brute ? _bruteClaw : _claw;
+            brain.rig = rig;
+            brain.echoReward = brute ? 240 : 60;
+            brain.chaseSpeed = brute ? 2.6f : 3.3f;
+            brain.attackRange = brute ? 2.6f : 1.9f;
+            brain.heavyChance = brute ? 0.45f : 0.3f;
+
+            var dmg = root.GetComponent<Damageable>();
+            dmg.team = Team.Enemy;
+            dmg.maxHealth = brute ? 170 : 70;
+            dmg.maxPoise = brute ? 70 : 25;
+            dmg.centerHeight = 1.1f * s;
+            root.GetComponent<Hitbox>().height = 1.1f * s;
+            var per = root.GetComponent<Perception>();
+            per.eyeHeight = 1.5f * s;
+            per.sightRange = brute ? 13f : 11f;
+            root.AddComponent<BlobShadow>().material = K.BlobShadow;
+            root.GetComponent<BlobShadow>().radius = 0.5f * s;
+            return root;
+        }
+
+        /// <summary>
+        /// Caseta del boticario: mostrador, estantes con pociones, toldo y el duende (duende.glb) detrás.
+        /// Mira a +Z (el cliente se pone delante del mostrador).
+        /// </summary>
+        static GameObject BuildMerchantStall()
+        {
+            var root = new GameObject("CasetaMercader");
+            var t = root.transform;
+            Solid("Tarima", t, B(3.4f, 0.2f, 2.6f, 1f), "WoodDark", new Vector3(0, 0.1f, -0.4f));
+            Solid("Mostrador", t, B(2.8f, 0.85f, 0.5f, 1f), "Wood", new Vector3(0, 0.625f, 0.6f));
+            Part("Tapete", t, B(2.9f, 0.05f, 0.62f, 1f), "ClothViolet", new Vector3(0, 1.07f, 0.6f));
+            Part("Faldon", t, B(1.3f, 0.55f, 0.04f, 1f), "ClothRed", new Vector3(0, 0.72f, 0.87f));
+            Solid("Pared", t, B(3.4f, 2.8f, 0.15f, 0.5f), "Wood", new Vector3(0, 1.4f, -1.62f));
+            Solid("LateralL", t, B(0.12f, 1.05f, 2.3f, 1f), "Wood", new Vector3(-1.62f, 0.525f, -0.45f));
+            Solid("LateralR", t, B(0.12f, 1.05f, 2.3f, 1f), "Wood", new Vector3(1.62f, 0.525f, -0.45f));
+            foreach (var px in new[] { -1.62f, 1.62f })
+            foreach (var pz in new[] { 0.85f, -1.62f })
+                Solid("Poste", t, B(0.16f, 3.0f, 0.16f, 1f), "WoodDark", new Vector3(px, 1.5f, pz));
+
+            // Toldo inclinado hacia delante con banderines.
+            Part("Toldo", t, B(3.8f, 0.08f, 3.0f, 0.5f), "ClothRed", new Vector3(0, 3.0f, -0.35f), new Vector3(10, 0, 0));
+            for (int i = 0; i < 10; i++)
+            {
+                float x = -1.71f + i * 0.38f;
+                Part("Banderin" + i, t, K.Prism(3, 0.17f, 0f, 0.26f, 2f), i % 2 == 0 ? "ClothViolet" : "Bone",
+                     new Vector3(x, 2.72f, 1.16f), new Vector3(180, 0, 0));
+            }
+
+            // Estantes con pociones.
+            string[] potionMats = { "PotionAmber", "PotionGreen", "PotionCrimson" };
+            for (int shelf = 0; shelf < 2; shelf++)
+            {
+                float y = 1.5f + shelf * 0.55f;
+                Part("Estante" + shelf, t, B(2.7f, 0.06f, 0.32f, 1f), "WoodDark", new Vector3(0, y, -1.38f));
+                for (int i = 0; i < 7; i++)
+                    Potion(t, new Vector3(-1.1f + i * 0.37f, y + 0.03f, -1.38f), potionMats[(i + shelf) % 3], 1f + ((i * 7 + shelf) % 3) * 0.2f);
+            }
+            Potion(t, new Vector3(-0.95f, 1.095f, 0.62f), "PotionAmber", 1.6f);
+            Potion(t, new Vector3(-0.62f, 1.095f, 0.55f), "PotionCrimson", 1.3f);
+            Potion(t, new Vector3(0.9f, 1.095f, 0.6f), "PotionGreen", 1.5f);
+            Potion(t, new Vector3(0f, 3.02f, -0.7f), "PotionAmber", 3.2f); // botella-rótulo en el tejado
+
+            // Caldero burbujeante y farol.
+            Part("Caldero", t, K.Prism(8, 0.24f, 0.3f, 0.34f, 1f), "IronDark", new Vector3(1.05f, 0.2f, -0.95f));
+            Part("Brebaje", t, K.Prism(8, 0.27f, 0.27f, 0.02f, 1f), "PotionGreen", new Vector3(1.05f, 0.52f, -0.95f));
+            Part("Cadena", t, B(0.03f, 0.3f, 0.03f), "IronDark", new Vector3(-1.25f, 2.6f, 0.95f));
+            Part("Farol", t, B(0.16f, 0.2f, 0.16f), "Flame", new Vector3(-1.25f, 2.36f, 0.95f));
+            Part("FarolTapa", t, K.Prism(4, 0.13f, 0f, 0.1f, 2f), "IronDark", new Vector3(-1.25f, 2.46f, 0.95f));
+
+            // Cajas y barril fuera.
+            Solid("Caja", t, B(0.6f, 0.6f, 0.6f, 1.5f), "Wood", new Vector3(2.25f, 0.3f, 0.35f), new Vector3(0, 15, 0));
+            Solid("Caja2", t, B(0.45f, 0.45f, 0.45f, 1.5f), "Wood", new Vector3(2.2f, 0.825f, 0.3f), new Vector3(0, -10, 0));
+            Solid("Barril", t, K.Prism(8, 0.3f, 0.3f, 0.85f, 1f), "WoodDark", new Vector3(-2.2f, 0f, 0.45f), default, false);
+
+            var merchant = root.AddComponent<Merchant>();
+            merchant.radius = 1.8f;
+            merchant.counterDistance = 1.15f;
+
+            if (_goblinModel != null && _mGoblin != null)
+            {
+                Part("Taburete", t, B(0.5f, 0.3f, 0.5f, 1f), "WoodDark", new Vector3(0, 0.35f, -0.45f));
+                var m = _goblinModel;
+                var goblin = Node("Duende", t, new Vector3(0, 0.5f, -0.45f));
+                Vector3 bp = m["Body"].Pivot;
+                var gBody = m.Spawn("Body", goblin.transform, Vector3.zero, _mGoblin);
+                var gHead = m.Spawn("Head", gBody.transform, bp, _mGoblin);
+                var gArmL = m.Spawn("ArmL", gBody.transform, bp, _mGoblin);
+                var gArmR = m.Spawn("ArmR", gBody.transform, bp, _mGoblin);
+                // Pose de reposo: brazos más pegados y hacia el mostrador.
+                gArmL.transform.localRotation = Quaternion.Euler(-25f, 0f, 25f);
+                gArmR.transform.localRotation = Quaternion.Euler(-25f, 0f, -25f);
+                merchant.body = gBody.transform;
+                merchant.head = gHead.transform;
+                merchant.armL = gArmL.transform;
+                merchant.armR = gArmR.transform;
+            }
+            return root;
+        }
+
+        static void Potion(Transform parent, Vector3 pos, string mat, float s)
+        {
+            var p = Node("Pocion", parent, pos);
+            Part("Cuerpo", p.transform, K.Prism(6, 0.07f * s, 0.06f * s, 0.16f * s, 2f), mat, Vector3.zero);
+            Part("Cuello", p.transform, K.Prism(6, 0.028f * s, 0.028f * s, 0.07f * s, 2f), mat, new Vector3(0, 0.16f * s, 0));
+            Part("Corcho", p.transform, B(0.04f * s, 0.035f * s, 0.04f * s), "Wood", new Vector3(0, 0.245f * s, 0));
+        }
+
+        static GameObject BuildShrine()
+        {
+            var root = new GameObject("Santuario");
+            Solid("Escalon1", root.transform, B(2.6f, 0.25f, 2.6f, 0.5f), "Stone", new Vector3(0, 0.125f, 0));
+            Solid("Escalon2", root.transform, B(1.8f, 0.25f, 1.8f, 0.5f), "Stone", new Vector3(0, 0.375f, 0));
+            Solid("Pilar", root.transform, K.Prism(8, 0.32f, 0.26f, 1.1f, 1f), "StoneDark", new Vector3(0, 0.5f, 0), default, false);
+            Part("Cuenco", root.transform, K.Prism(8, 0.3f, 0.55f, 0.25f, 1f), "Gold", new Vector3(0, 1.6f, 0));
+            var flame = Node("Llama", root.transform, new Vector3(0, 1.85f, 0));
+            Part("Arriba", flame.transform, K.Prism(4, 0.18f, 0f, 0.6f, 1f), "Flame", Vector3.zero);
+            Part("Abajo", flame.transform, K.Prism(4, 0.18f, 0f, 0.2f, 1f), "Flame", Vector3.zero, new Vector3(180, 0, 0));
+            for (int i = 0; i < 5; i++)
+            {
+                float a = i / 5f * Mathf.PI * 2f + 0.3f;
+                var p = new Vector3(Mathf.Sin(a) * 1.05f, 0.25f, Mathf.Cos(a) * 1.05f);
+                float h = 0.15f + (i % 3) * 0.08f;
+                Part("Vela" + i, root.transform, B(0.07f, h, 0.07f), "Bone", p + Vector3.up * h * 0.5f);
+                Part("Pabilo" + i, root.transform, B(0.04f, 0.06f, 0.04f), "Flame", p + Vector3.up * (h + 0.03f));
+            }
+            var shrine = root.AddComponent<Shrine>();
+            shrine.flame = flame.transform;
+            shrine.radius = 2.4f;
+            return root;
+        }
+
+        static GameObject BuildStatue()
+        {
+            var root = new GameObject("EstatuaVigilante");
+            Solid("Pedestal", root.transform, B(1.2f, 0.6f, 1.2f, 1f), "StoneDark", new Vector3(0, 0.3f, 0));
+            Solid("Tunica", root.transform, K.Prism(6, 0.55f, 0.3f, 2.0f, 1f), "Stone", new Vector3(0, 0.6f, 0), default, false);
+            Part("Manos", root.transform, B(0.5f, 0.2f, 0.3f, 1f), "Stone", new Vector3(0, 1.9f, 0.25f));
+            var head = Node("Head", root.transform, new Vector3(0, 2.6f, 0));
+            Part("Capucha", head.transform, K.Prism(5, 0.3f, 0.12f, 0.6f, 1f), "Stone", Vector3.zero);
+            Part("Rostro", head.transform, B(0.26f, 0.32f, 0.1f, 1f), "StoneDark", new Vector3(0, 0.2f, 0.2f));
+            var eyes = Node("Ojos", head.transform, Vector3.zero);
+            Part("OjoL", eyes.transform, B(0.06f, 0.03f, 0.04f), "Eyes", new Vector3(-0.06f, 0.26f, 0.26f));
+            Part("OjoR", eyes.transform, B(0.06f, 0.03f, 0.04f), "Eyes", new Vector3(0.06f, 0.26f, 0.26f));
+            var w = root.AddComponent<WatchingStatue>();
+            w.head = head.transform;
+            w.eyes = eyes;
+            return root;
+        }
+
+        static GameObject BuildRelic()
+        {
+            var root = new GameObject("Reliquia");
+            Part("Arriba", root.transform, K.Prism(4, 0.16f, 0f, 0.24f, 2f), "Spectral", Vector3.zero);
+            Part("Abajo", root.transform, K.Prism(4, 0.16f, 0f, 0.24f, 2f), "Spectral", Vector3.zero, new Vector3(180, 0, 0));
+            var r = root.AddComponent<Relic>();
+            r.radius = 1.8f;
+            return root;
+        }
+
+        static GameObject BuildGate()
+        {
+            var root = new GameObject("VerjaAtajo");
+            Solid("PosteL", root.transform, B(0.6f, 4f, 0.8f, 1f), "StoneDark", new Vector3(-2.3f, 2f, 0));
+            Solid("PosteR", root.transform, B(0.6f, 4f, 0.8f, 1f), "StoneDark", new Vector3(2.3f, 2f, 0));
+            Solid("Dintel", root.transform, B(5.2f, 0.6f, 0.8f, 1f), "StoneDark", new Vector3(0, 4.3f, 0));
+            var bars = Node("Barrotes", root.transform, Vector3.zero);
+            var col = bars.AddComponent<BoxCollider>();
+            col.center = new Vector3(0, 1.9f, 0);
+            col.size = new Vector3(4f, 3.8f, 0.25f);
+            for (int i = -6; i <= 6; i++)
+                Part("Barrote" + (i + 6), bars.transform, B(0.08f, 3.8f, 0.08f), "Iron", new Vector3(i * 0.31f, 1.9f, 0));
+            Part("Travesano1", bars.transform, B(4f, 0.1f, 0.1f), "IronDark", new Vector3(0, 1f, 0));
+            Part("Travesano2", bars.transform, B(4f, 0.1f, 0.1f), "IronDark", new Vector3(0, 2.8f, 0));
+            var g = root.AddComponent<ShortcutGate>();
+            g.bars = bars.transform;
+            g.radius = 2.8f;
+            return root;
+        }
+
+        static GameObject BuildRift()
+        {
+            var root = new GameObject("GrietaImposible");
+            Part("Superior", root.transform, K.Prism(3, 0.55f, 0f, 2.2f, 1f), "Rift", new Vector3(0, 1.8f, 0));
+            Part("Inferior", root.transform, K.Prism(3, 0.55f, 0f, 1.7f, 1f), "Rift", new Vector3(0, 1.8f, 0), new Vector3(180, 0, 0));
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * 1.1f;
+                Part("Esquirla" + i, root.transform, B(0.14f, 0.3f, 0.06f), "Rift",
+                     new Vector3(Mathf.Sin(a) * 1.0f, 0.8f + i * 0.45f, Mathf.Cos(a) * 0.4f), new Vector3(i * 37, i * 61, i * 23));
+            }
+            var door = root.AddComponent<SceneDoor>();
+            door.verb = "Entrar en la grieta";
+            door.radius = 2.2f;
+            return root;
+        }
+
+        static GameObject BuildArch()
+        {
+            var root = new GameObject("PuertaArco");
+            Solid("ColumnaL", root.transform, B(0.8f, 4.6f, 1.2f, 1f), "StoneDark", new Vector3(-2.4f, 2.3f, 0));
+            Solid("ColumnaR", root.transform, B(0.8f, 4.6f, 1.2f, 1f), "StoneDark", new Vector3(2.4f, 2.3f, 0));
+            Solid("Dintel", root.transform, B(5.6f, 0.8f, 1.2f, 1f), "StoneDark", new Vector3(0, 5f, 0));
+            Part("Clave", root.transform, K.Prism(4, 0.4f, 0f, 0.6f, 1f), "Gold", new Vector3(0, 5.4f, 0.4f), new Vector3(90, 0, 0));
+            Solid("Vacio", root.transform, B(4f, 4.6f, 0.2f, 1f), "Abyss", new Vector3(0, 2.3f, 0.5f));
+            var door = root.AddComponent<SceneDoor>();
+            door.radius = 2.6f;
+            return root;
+        }
+
+        static GameObject BuildRemnant()
+        {
+            var root = new GameObject("EcosPerdidos");
+            var visual = Node("Visual", root.transform, Vector3.zero);
+            Part("Brillo", visual.transform, K.Prism(5, 0.15f, 0f, 0.45f, 2f), "Flame", new Vector3(0, 0.1f, 0));
+            Part("Base", visual.transform, K.Prism(5, 0.3f, 0.3f, 0.03f, 2f), "Gold", Vector3.zero);
+            visual.SetActive(false);
+            var r = root.AddComponent<EchoRemnant>();
+            r.visual = visual;
+            r.radius = 1.6f;
+            return root;
+        }
+
+        static GameObject BuildBrazier()
+        {
+            var root = new GameObject("Brasero");
+            Solid("Poste", root.transform, K.Prism(6, 0.18f, 0.12f, 1.2f, 1f), "IronDark", Vector3.zero, default, false);
+            Part("Cuenco", root.transform, K.Prism(6, 0.22f, 0.38f, 0.25f, 1f), "Iron", new Vector3(0, 1.2f, 0));
+            Part("Fuego", root.transform, K.Prism(4, 0.22f, 0f, 0.55f, 1f), "Flame", new Vector3(0, 1.42f, 0), new Vector3(0, 45, 0));
+            return root;
+        }
+
+        // ================================================================= escenas
+
+        static Scene NewScene(string name, out Transform world)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            world = new GameObject(name).transform;
+            return scene;
+        }
+
+        static string Save(Scene scene, string name)
+        {
+            string path = SceneDir + "/" + name + ".unity";
+            EditorSceneManager.SaveScene(scene, path);
+            return path;
+        }
+
+        static RetroSceneSettings Settings(Color fog, float start, float end, Vector3 lightDir, Color light, Color ambient)
+        {
+            var s = new GameObject("RetroSceneSettings").AddComponent<RetroSceneSettings>();
+            s.fogColor = fog; s.fogStart = start; s.fogEnd = end;
+            s.lightDirection = lightDir; s.lightColor = light; s.ambient = ambient;
+            return s;
+        }
+
+        static Camera MakeCamera(Transform parent, Vector3 pos, Vector3 euler)
+        {
+            var go = Node("Camara", parent, pos, euler);
+            go.tag = "MainCamera";
+            var cam = go.AddComponent<Camera>();
+            cam.fieldOfView = 60f;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 90f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = RetroPalette.RitualViolet;
+            go.AddComponent<AudioListener>();
+            go.AddComponent<RetroCamera>();
+            return cam;
+        }
+
+        static void Spawn(Transform parent, string id, Vector3 pos, float yaw)
+        {
+            var go = Node("Spawn_" + id, parent, pos, new Vector3(0, yaw, 0));
+            go.AddComponent<SpawnPoint>().id = id;
+        }
+
+        static void WallBox(Transform parent, string name, Vector3 center, Vector3 size, string mat = "Stone")
+        {
+            Solid(name, parent, K.Box(size, 0.5f), mat, center);
+        }
+
+        static void Crenellations(Transform parent, Vector3 from, Vector3 to, float y, float step = 2.4f)
+        {
+            float len = Vector3.Distance(from, to);
+            int n = Mathf.FloorToInt(len / step);
+            Vector3 dir = (to - from).normalized;
+            for (int i = 0; i <= n; i++)
+            {
+                var p = from + dir * (i * step) + Vector3.up * (y + 0.35f);
+                Part("Almena", parent, K.Box(new Vector3(0.9f, 0.7f, 0.9f), 0.5f), "Stone", p);
+            }
+        }
+
+        static GameObject Pillar(Transform parent, Vector3 pos, float height, bool broken, int seed)
+        {
+            var go = Solid("Pilar", parent, K.Prism(8, 0.6f, 0.5f, height, 0.5f), "StoneDark", pos, default, false);
+            if (broken)
+            {
+                go.transform.localEulerAngles = new Vector3(seed % 2 == 0 ? 6f : -5f, seed * 37f, seed % 3 == 0 ? 7f : -4f);
+                Solid("Escombro", parent, K.Box(new Vector3(0.8f, 0.5f, 1.1f), 0.5f), "StoneDark",
+                      pos + new Vector3(1.2f, 0.25f, 0.6f), new Vector3(0, seed * 53f, 8f));
+            }
+            else
+            {
+                Part("Capitel", go.transform, K.Box(new Vector3(1.5f, 0.35f, 1.5f), 0.5f), "Stone", new Vector3(0, height + 0.17f, 0));
+            }
+            return go;
+        }
+
+        static void Pew(Transform parent, Vector3 pos, float length)
+        {
+            var root = Node("Banco", parent, pos);
+            Solid("Asiento", root.transform, K.Box(new Vector3(length, 0.12f, 0.55f), 1f), "Wood", new Vector3(0, 0.45f, 0));
+            Solid("Respaldo", root.transform, K.Box(new Vector3(length, 0.7f, 0.08f), 1f), "Wood", new Vector3(0, 0.75f, -0.26f));
+            Part("PataL", root.transform, K.Box(new Vector3(0.1f, 0.45f, 0.5f), 1f), "Wood", new Vector3(-length * 0.5f + 0.1f, 0.22f, 0));
+            Part("PataR", root.transform, K.Box(new Vector3(0.1f, 0.45f, 0.5f), 1f), "Wood", new Vector3(length * 0.5f - 0.1f, 0.22f, 0));
+        }
+
+        static void PlayerAndCamera(Transform world, Vector3 spawn, float yaw)
+        {
+            var player = Place(_pKnight, world, spawn, yaw);
+            player.name = "Jugador";
+            var cam = MakeCamera(null, spawn + new Vector3(0, 2.4f, -4.5f), new Vector3(14, yaw, 0));
+            cam.gameObject.AddComponent<PlayerCamera>().target = player.transform;
+        }
+
+        // ---------------------------------------------------------------- Bootstrap
+
+        static string BuildBootstrap()
+        {
+            var scene = NewScene("Titulo", out var world);
+            Settings(new Color32(0x22, 0x10, 0x46, 255), 5f, 26f, new Vector3(-0.3f, -1f, 0.6f),
+                     new Color(0.9f, 0.75f, 0.55f), new Color(0.2f, 0.15f, 0.3f));
+
+            Solid("Suelo", world, K.Box(new Vector3(40, 1, 40), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
+            Place(_pShrine, world, Vector3.zero, 200f).GetComponent<Shrine>().shrineId = "title_shrine";
+            for (int i = 0; i < 7; i++)
+            {
+                float a = i / 7f * Mathf.PI * 2f;
+                Pillar(world, new Vector3(Mathf.Sin(a) * 7.5f, 0, Mathf.Cos(a) * 7.5f), i % 3 == 0 ? 2f : 5f, i % 3 == 0, i);
+            }
+            Place(_pStatue, world, new Vector3(-4, 0, 5), 150f);
+            Place(_pStatue, world, new Vector3(4.5f, 0, 4.5f), 215f);
+            Place(_pBrazier, world, new Vector3(-2.5f, 0, -2f));
+            Place(_pBrazier, world, new Vector3(2.5f, 0, -2f));
+
+            var rig = Node("CamaraOrbita", null, Vector3.zero);
+            MakeCamera(rig.transform, new Vector3(0, 2.6f, -8f), new Vector3(9, 0, 0));
+            var title = new GameObject("Titulo").AddComponent<TitleScreen>();
+            title.cameraRig = rig.transform;
+            title.firstScene = "PrototypeArena";
+            return Save(scene, "Bootstrap");
+        }
+
+        // ------------------------------------------------------------- PrototypeArena
+
+        static string BuildArena()
+        {
+            var scene = NewScene("PatioDeLasVoces", out var world);
+            Settings(RetroPalette.RitualViolet, 10f, 48f, new Vector3(-0.5f, -1f, 0.35f),
+                     new Color(0.95f, 0.85f, 0.72f), new Color(0.3f, 0.24f, 0.4f));
+
+            // Suelo y murallas exteriores (con almenas).
+            Solid("Suelo", world, K.Box(new Vector3(64, 1, 64), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
+            var walls = Node("Murallas", world, Vector3.zero).transform;
+            WallBox(walls, "Sur", new Vector3(0, 3, -30.5f), new Vector3(62, 6, 1));
+            WallBox(walls, "Este", new Vector3(30.5f, 3, 0), new Vector3(1, 6, 62));
+            WallBox(walls, "Oeste", new Vector3(-30.5f, 3, 0), new Vector3(1, 6, 62));
+            WallBox(walls, "NorteO", new Vector3(-16.75f, 3, 30.5f), new Vector3(28.5f, 6, 1));
+            WallBox(walls, "NorteE", new Vector3(16.75f, 3, 30.5f), new Vector3(28.5f, 6, 1));
+            Crenellations(walls, new Vector3(-30, 0, -30.5f), new Vector3(30, 0, -30.5f), 6f);
+            Crenellations(walls, new Vector3(30.5f, 0, -30), new Vector3(30.5f, 0, 30), 6f);
+            Crenellations(walls, new Vector3(-30.5f, 0, -30), new Vector3(-30.5f, 0, 30), 6f);
+
+            // Muro interior con paso al oeste y la verja-atajo (se abre desde el norte).
+            var inner = Node("MuroInterior", world, Vector3.zero).transform;
+            WallBox(inner, "Tramo1", new Vector3(-28f, 1.75f, -12), new Vector3(4, 3.5f, 1), "StoneDark");
+            WallBox(inner, "Tramo2", new Vector3(-10f, 1.75f, -12), new Vector3(24, 3.5f, 1), "StoneDark");
+            WallBox(inner, "Tramo3", new Vector3(18.3f, 1.75f, -12), new Vector3(23.4f, 3.5f, 1), "StoneDark");
+            var gate = Place(_pGate, world, new Vector3(4.3f, 0, -12));
+            gate.GetComponent<ShortcutGate>().gateId = "arena_gate";
+
+            // Entrada, santuario y puntos de aparición.
+            Spawn(world, SpawnPoint.DefaultId, new Vector3(0, 0, -26), 0f);
+            var shrine = Place(_pShrine, world, new Vector3(-6, 0, -21), 30f).GetComponent<Shrine>();
+            shrine.shrineId = "arena_shrine";
+            shrine.displayName = "Santuario del Patio";
+            Spawn(world, "arena_shrine", new Vector3(-4.6f, 0, -17.6f), 20f);
+            Place(_pBrazier, world, new Vector3(-3.5f, 0, -24));
+            Place(_pBrazier, world, new Vector3(3.5f, 0, -24));
+
+            // Caseta del boticario (el duende vende pociones), contra la muralla sur.
+            Place(_pStall, world, new Vector3(9f, 0, -27.4f), 0f);
+
+            // Puerta norte → Capilla Silenciosa.
+            var arch = Place(_pArch, world, new Vector3(0, 0, 30.5f));
+            var archDoor = arch.GetComponent<SceneDoor>();
+            archDoor.targetScene = "SilentChapel";
+            archDoor.targetSpawnId = SpawnPoint.DefaultId;
+            archDoor.verb = "Entrar en la capilla";
+            Spawn(world, "from_chapel", new Vector3(0, 0, 26.5f), 180f);
+            Place(_pBrazier, world, new Vector3(-4, 0, 27));
+            Place(_pBrazier, world, new Vector3(4, 0, 27));
+
+            // Plaza central: anillo de pilares, algunos rotos.
+            var plaza = Node("Plaza", world, Vector3.zero).transform;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i / 8f * Mathf.PI * 2f + 0.2f;
+                Pillar(plaza, new Vector3(Mathf.Sin(a) * 10f, 0, 6 + Mathf.Cos(a) * 10f), i % 3 == 1 ? 2.2f : 5f, i % 3 == 1, i);
+            }
+
+            // Estatuas que observan (Percepción alterada).
+            Place(_pStatue, world, new Vector3(-14, 0, -4), 60f);
+            Place(_pStatue, world, new Vector3(14, 0, -4), -60f);
+            Place(_pStatue, world, new Vector3(0, 0, 23), 180f);
+
+            // Huecos.
+            var enemies = Node("Enemigos", world, Vector3.zero).transform;
+            foreach (var p in new[] { new Vector3(6, 0, 2), new Vector3(-7, 0, 8), new Vector3(3, 0, 14), new Vector3(14, 0, -7), new Vector3(-22, 0, -4) })
+                Place(_pHollow, enemies, p, Random.Range(0f, 360f));
+
+            // Desfiguración (≤ 39): enemigo extraño y entrada imposible.
+            var strange = Node("Desfiguracion_Lucidez0-39", world, Vector3.zero);
+            var gateStrange = strange.AddComponent<LucidityGate>();
+            gateStrange.minLucidity = 0f; gateStrange.maxLucidity = 39f;
+            Place(_pBrute, strange.transform, new Vector3(0, 0, 6), 180f);
+            var rift = Place(_pRift, strange.transform, new Vector3(24, 0, 22), -45f);
+            var riftDoor = rift.GetComponent<SceneDoor>();
+            riftDoor.targetScene = "SilentChapel";
+            riftDoor.targetSpawnId = "rift";
+
+            // Reliquia sobre un altar.
+            Solid("Altar", world, K.Box(new Vector3(1.6f, 1f, 1f), 1f), "Stone", new Vector3(-22, 0.5f, 20));
+            var relic = Place(_pRelic, world, new Vector3(-22, 1.6f, 20)).GetComponent<Relic>();
+            relic.relicId = "relic_tooth";
+            relic.displayName = "Diente de la Santa Muda";
+            relic.lore = "Nunca pronunció una oración. Dicen que por eso todas las suyas fueron escuchadas.";
+            relic.echoes = 200;
+            relic.lucidity = 6f;
+
+            // Charca onírica: erosiona la Lucidez.
+            Part("CharcaOnirica", world, K.Box(new Vector3(7, 0.06f, 7), 0.25f), "DreamPool", new Vector3(18, 0.03f, 13));
+            var zone = Node("ZonaOnirica", world, new Vector3(18, 1.5f, 13));
+            zone.AddComponent<BoxCollider>().size = new Vector3(7, 3, 7);
+            zone.AddComponent<DreamZone>().drainPerSecond = 3f;
+
+            Place(_pRemnant, world, Vector3.zero);
+            PlayerAndCamera(world, new Vector3(0, 0, -26), 0f);
+            return Save(scene, "PrototypeArena");
+        }
+
+        // ------------------------------------------------------------- SilentChapel
+
+        static string BuildChapel()
+        {
+            var scene = NewScene("CapillaSilenciosa", out var world);
+            Settings(new Color32(0x15, 0x10, 0x24, 255), 6f, 34f, new Vector3(0.3f, -1f, 0.5f),
+                     new Color(0.75f, 0.76f, 0.9f), new Color(0.28f, 0.23f, 0.36f));
+
+            Solid("Suelo", world, K.Box(new Vector3(24, 1, 48), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
+            Solid("Techo", world, K.Box(new Vector3(26, 1, 50), 0.25f), "StoneDark", new Vector3(0, 9.5f, 0));
+            WallBox(world, "MuroE", new Vector3(12.5f, 4.5f, 0), new Vector3(1, 9, 50));
+            WallBox(world, "MuroO", new Vector3(-12.5f, 4.5f, 0), new Vector3(1, 9, 50));
+            WallBox(world, "MuroN", new Vector3(0, 4.5f, 24.5f), new Vector3(26, 9, 1));
+            WallBox(world, "MuroS_O", new Vector3(-7.5f, 4.5f, -24.5f), new Vector3(10, 9, 1));
+            WallBox(world, "MuroS_E", new Vector3(7.5f, 4.5f, -24.5f), new Vector3(10, 9, 1));
+            WallBox(world, "MuroS_Sobre", new Vector3(0, 7f, -24.5f), new Vector3(6, 4, 1));
+
+            // Salida al patio.
+            var exit = Place(_pArch, world, new Vector3(0, 0, -24.5f), 180f);
+            var exitDoor = exit.GetComponent<SceneDoor>();
+            exitDoor.targetScene = "PrototypeArena";
+            exitDoor.targetSpawnId = "from_chapel";
+            exitDoor.verb = "Salir al patio";
+            Spawn(world, SpawnPoint.DefaultId, new Vector3(0, 0, -20.5f), 0f);
+
+            var shrine = Place(_pShrine, world, new Vector3(-8, 0, -18), 60f).GetComponent<Shrine>();
+            shrine.shrineId = "chapel_shrine";
+            shrine.displayName = "Santuario de la Capilla";
+            Spawn(world, "chapel_shrine", new Vector3(-5.6f, 0, -15.4f), 30f);
+
+            // Columnas y bancos.
+            for (int i = 0; i < 5; i++)
+            {
+                float z = -14f + i * 6.5f;
+                Solid("ColumnaO", world, K.Prism(8, 0.5f, 0.45f, 9f, 0.5f), "Stone", new Vector3(-5, 0, z), default, false);
+                Solid("ColumnaE", world, K.Prism(8, 0.5f, 0.45f, 9f, 0.5f), "Stone", new Vector3(5, 0, z), default, false);
+            }
+            for (int i = 0; i < 7; i++)
+            {
+                float z = -12f + i * 3f;
+                Pew(world, new Vector3(-8.5f, 0, z), 5f);
+                Pew(world, new Vector3(8.5f, 0, z), 5f);
+            }
+
+            // Presbiterio y altar.
+            Solid("Grada1", world, K.Box(new Vector3(9, 0.3f, 4.5f), 0.5f), "Stone", new Vector3(0, 0.15f, 13));
+            Solid("Grada2", world, K.Box(new Vector3(6.5f, 0.3f, 3f), 0.5f), "Stone", new Vector3(0, 0.45f, 13.5f));
+            Solid("Altar", world, K.Box(new Vector3(3, 1f, 1.2f), 1f), "Stone", new Vector3(0, 1.1f, 13.6f));
+            Part("Mantel", world, K.Box(new Vector3(3.1f, 0.05f, 1.3f), 1f), "ClothViolet", new Vector3(0, 1.62f, 13.6f));
+            for (int i = 0; i < 6; i++)
+            {
+                float x = -1.3f + i * 0.52f;
+                float h = 0.2f + (i % 3) * 0.1f;
+                Part("Vela" + i, world, K.Box(new Vector3(0.07f, h, 0.07f), 2f), "Bone", new Vector3(x, 1.65f + h * 0.5f, 13.4f));
+                Part("Llama" + i, world, K.Box(new Vector3(0.05f, 0.08f, 0.05f), 2f), "Flame", new Vector3(x, 1.65f + h + 0.04f, 13.4f));
+            }
+            var big = Place(_pStatue, world, new Vector3(0, 0, 16.2f), 180f);
+            big.transform.localScale = Vector3.one * 1.8f;
+
+            // Muro del ábside con verja: el atajo se abre desde la cripta secreta (+Z).
+            WallBox(world, "Absid_O", new Vector3(-4.15f, 4.5f, 17.8f), new Vector3(15.7f, 9, 1), "StoneDark");
+            WallBox(world, "Absid_E", new Vector3(10.15f, 4.5f, 17.8f), new Vector3(3.7f, 9, 1), "StoneDark");
+            WallBox(world, "Absid_Sobre", new Vector3(6f, 6.8f, 17.8f), new Vector3(4.6f, 4.4f, 1), "StoneDark");
+            var gate = Place(_pGate, world, new Vector3(6f, 0, 17.8f));
+            gate.GetComponent<ShortcutGate>().gateId = "chapel_crypt_gate";
+
+            // Cripta secreta (sólo se llega por la grieta imposible del patio).
+            Spawn(world, "rift", new Vector3(0, 0, 21f), 90f);
+            Solid("AltarCripta", world, K.Box(new Vector3(1.4f, 1f, 1f), 1f), "StoneDark", new Vector3(-8, 0.5f, 21.5f));
+            var relic = Place(_pRelic, world, new Vector3(-8, 1.6f, 21.5f)).GetComponent<Relic>();
+            relic.relicId = "relic_eyelid";
+            relic.displayName = "Párpado de Cera";
+            relic.lore = "Quien lo lleva no puede cerrar los ojos. Tampoco puede dejar de soñar.";
+            relic.echoes = 400;
+            relic.lucidity = 15f;
+            Place(_pBrazier, world, new Vector3(-10, 0, 23));
+
+            // Huecos entre los bancos.
+            var enemies = Node("Enemigos", world, Vector3.zero).transform;
+            foreach (var p in new[] { new Vector3(-8, 0, -5.5f), new Vector3(8, 0, 0.5f), new Vector3(0, 0, 4), new Vector3(-2.5f, 0, 10) })
+                Place(_pHollow, enemies, p, 180f);
+
+            var strange = Node("Desfiguracion_Lucidez0-39", world, Vector3.zero);
+            var lg = strange.AddComponent<LucidityGate>();
+            lg.minLucidity = 0f; lg.maxLucidity = 39f;
+            Place(_pBrute, strange.transform, new Vector3(5.5f, 0, 9f), 200f);
+
+            Place(_pRemnant, world, Vector3.zero);
+            PlayerAndCamera(world, new Vector3(0, 0, -20.5f), 0f);
+            return Save(scene, "SilentChapel");
+        }
+
+        // ================================================================== build
+
+        [MenuItem("Hollow Fable/Compilar Windows", priority = 20)]
+        public static void BuildWindows()
+        {
+            string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", "Windows"));
+            Directory.CreateDirectory(dir);
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { SceneDir + "/Bootstrap.unity", SceneDir + "/PrototypeArena.unity", SceneDir + "/SilentChapel.unity" },
+                locationPathName = Path.Combine(dir, "TheHollowFable.exe"),
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None,
+            };
+            var report = BuildPipeline.BuildPlayer(options);
+            Debug.Log("[HollowFable] Build: " + report.summary.result + " → " + options.locationPathName);
+            if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                EditorApplication.Exit(1);
+        }
+    }
+}

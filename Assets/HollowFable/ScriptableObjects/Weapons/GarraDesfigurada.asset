@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbbaf3189d4b8a4d9ef38b74cc18e83, type: 3}
+  m_Name: GarraDesfigurada
+  m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Combat.WeaponData
+  displayName: Garra desfigurada
+  description: Ya no recuerda haber sido una mano.
+  light:
+    damage: 30
+    poiseDamage: 30
+    staminaCost: 0
+    windup: 0.75
+    active: 0.18
+    recovery: 0.8
+    cancelAt: 0.5
+    reach: 1.9
+    radius: 1
+    lunge: 0.8
+    lucidityDrain: 4
+  heavy:
+    damage: 52
+    poiseDamage: 60
+    staminaCost: 0
+    windup: 1.2
+    active: 0.22
+    recovery: 1.1
+    cancelAt: 0.5
+    reach: 2.2
+    radius: 1.3
+    lunge: 1.4
+    lucidityDrain: 7

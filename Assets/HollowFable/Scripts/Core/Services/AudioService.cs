@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace HollowFable.Core
+{
+    public enum Sfx
+    {
+        Swing,
+        HeavySwing,
+        Hit,
+        PlayerHurt,
+        Parry,
+        Dodge,
+        Heal,
+        Shrine,
+        Death,
+        EnemyDeath,
+        Whisper,
+        Pickup,
+        UIMove,
+        UISelect,
+        Gate,
+        EnemyAlert,
+        Coins,
+        Goblin,
+    }
+
+    /// <summary>
+    /// Audio retro sintetizado por código (22 kHz, ruido y ondas cuadradas), sin assets.
+    /// Incluye un dron ambiental cuyo filtro se cierra al bajar la Lucidez.
+    /// Uso: AudioService.Play(Sfx.Hit, posicion).
+    /// </summary>
+    public sealed class AudioService : MonoBehaviour
+    {
+        const int Rate = 22050;
+        const int Voices = 10;
+        const float HearingRange = 30f;
+
+        static AudioService _instance;
+
+        readonly Dictionary<Sfx, AudioClip> _clips = new Dictionary<Sfx, AudioClip>();
+        AudioSource[] _voices;
+        int _nextVoice;
+        AudioSource _drone;
+        AudioLowPassFilter _droneFilter;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => _instance = null;
+
+        void Awake()
+        {
+            if (_instance != null && _instance != this) { Destroy(this); return; }
+            _instance = this;
+
+            _voices = new AudioSource[Voices];
+            for (int i = 0; i < Voices; i++)
+            {
+                var src = gameObject.AddComponent<AudioSource>();
+                src.playOnAwake = false;
+                src.spatialBlend = 0f;
+                _voices[i] = src;
+            }
+
+            foreach (Sfx s in Enum.GetValues(typeof(Sfx))) _clips[s] = Build(s);
+
+            var droneGo = new GameObject("Drone");
+            droneGo.transform.SetParent(transform, false);
+            _drone = droneGo.AddComponent<AudioSource>();
+            _drone.clip = BuildDrone();
+            _drone.loop = true;
+            _drone.volume = 0.22f;
+            _drone.spatialBlend = 0f;
+            _droneFilter = droneGo.AddComponent<AudioLowPassFilter>();
+            _drone.Play();
+        }
+
+        void Update()
+        {
+            var session = GameSession.Instance;
+            float luc = session != null ? session.Lucidity / GameSession.MaxLucidity : 1f;
+            // Lucidez alta: dron apagado y grave. Baja: más presente, más brillante y desafinado.
+            _droneFilter.cutoffFrequency = Mathf.Lerp(_droneFilter.cutoffFrequency, Mathf.Lerp(2400f, 380f, luc), Time.unscaledDeltaTime * 2f);
+            _drone.pitch = Mathf.Lerp(_drone.pitch, Mathf.Lerp(0.82f, 1f, luc), Time.unscaledDeltaTime * 2f);
+            _drone.volume = Mathf.Lerp(0.34f, 0.16f, luc);
+        }
+
+        /// <summary>Reproduce un efecto. Con posición, se atenúa con la distancia a la cámara.</summary>
+        public static void Play(Sfx sfx, Vector3? position = null, float volume = 1f, float pitchJitter = 0.06f)
+        {
+            if (_instance == null) return;
+            float v = volume;
+            if (position.HasValue)
+            {
+                var cam = Camera.main;
+                if (cam != null)
+                {
+                    float d = Vector3.Distance(cam.transform.position, position.Value);
+                    v *= Mathf.Clamp01(1f - d / HearingRange);
+                    if (v <= 0.01f) return;
+                }
+            }
+            var src = _instance._voices[_instance._nextVoice];
+            _instance._nextVoice = (_instance._nextVoice + 1) % Voices;
+            src.pitch = 1f + UnityEngine.Random.Range(-pitchJitter, pitchJitter);
+            src.PlayOneShot(_instance._clips[sfx], v);
+        }
+
+        // ---------------------------------------------------------- síntesis
+
+        static AudioClip Build(Sfx s)
+        {
+            switch (s)
+            {
+                case Sfx.Swing: return Noise("swing", 0.18f, 0.5f, t => Env(t, 0.02f, 0.18f), t => Mathf.Lerp(0.15f, 0.55f, t));
+                case Sfx.HeavySwing: return Noise("heavyswing", 0.32f, 0.6f, t => Env(t, 0.06f, 0.32f), t => Mathf.Lerp(0.08f, 0.35f, t));
+                case Sfx.Hit: return Mix("hit", 0.22f, (t, i) => 0.6f * Square(i, Mathf.Lerp(140f, 55f, t / 0.22f)) * Env(t, 0.003f, 0.22f) + 0.45f * Rand() * Env(t, 0.001f, 0.06f));
+                case Sfx.PlayerHurt: return Mix("hurt", 0.3f, (t, i) => 0.55f * Square(i, Mathf.Lerp(220f, 70f, t / 0.3f)) * Env(t, 0.003f, 0.3f) + 0.3f * Rand() * Env(t, 0.001f, 0.1f));
+                case Sfx.Parry: return Mix("parry", 0.5f, (t, i) => 0.35f * (Sine(i, 1320f) + 0.6f * Sine(i, 1980f) + 0.3f * Sine(i, 2640f)) * Env(t, 0.001f, 0.5f));
+                case Sfx.Dodge: return Noise("dodge", 0.25f, 0.4f, t => Env(t, 0.05f, 0.25f), t => Mathf.Lerp(0.4f, 0.1f, t));
+                case Sfx.Heal: return Mix("heal", 0.7f, (t, i) => 0.3f * Sine(i, Mathf.Lerp(330f, 660f, t / 0.7f)) * Env(t, 0.1f, 0.7f));
+                case Sfx.Shrine: return Mix("shrine", 1.6f, (t, i) => 0.22f * (Sine(i, 261.6f) * Env(t, 0.01f, 1.6f) + Sine(i, 392f) * Env(t - 0.18f, 0.01f, 1.4f) + Sine(i, 523.2f) * Env(t - 0.36f, 0.01f, 1.2f)));
+                case Sfx.Death: return Mix("death", 2.2f, (t, i) => 0.4f * Square(i, Mathf.Lerp(110f, 30f, t / 2.2f)) * Env(t, 0.05f, 2.2f) * 0.6f + 0.15f * Rand() * Env(t, 0.01f, 1.0f));
+                case Sfx.EnemyDeath: return Mix("edeath", 0.8f, (t, i) => 0.4f * Square(i, Mathf.Lerp(90f, 40f, t / 0.8f)) * Env(t, 0.01f, 0.8f));
+                case Sfx.Whisper: return Noise("whisper", 1.4f, 0.25f, t => Env(t, 0.5f, 1.4f) * (0.6f + 0.4f * Mathf.Sin(t * 37f)), t => 0.05f + 0.04f * Mathf.Sin(t * 11f));
+                case Sfx.Pickup: return Mix("pickup", 0.35f, (t, i) => 0.3f * Square(i, t < 0.12f ? 660f : 990f) * Env(t, 0.005f, 0.35f));
+                case Sfx.UIMove: return Mix("uimove", 0.05f, (t, i) => 0.18f * Square(i, 880f) * Env(t, 0.001f, 0.05f));
+                case Sfx.UISelect: return Mix("uiselect", 0.14f, (t, i) => 0.22f * Square(i, t < 0.05f ? 660f : 1320f) * Env(t, 0.001f, 0.14f));
+                case Sfx.Gate: return Mix("gate", 1.2f, (t, i) => 0.3f * Square(i, 48f + 6f * Mathf.Sin(t * 30f)) * Env(t, 0.05f, 1.2f) + 0.2f * Rand() * Env(t, 0.01f, 1.2f));
+                case Sfx.Coins: return Mix("coins", 0.45f, (t, i) => 0.2f * (Square(i, 1568f) * Env(t, 0.001f, 0.12f) + Square(i, 2093f) * Env(t - 0.09f, 0.001f, 0.14f) + Square(i, 2637f) * Env(t - 0.2f, 0.001f, 0.25f)));
+                // Parloteo del duende: sílabas cuadradas con tono que salta.
+                case Sfx.Goblin: return Mix("goblin", 0.6f, (t, i) => 0.2f * Square(i, 300f + 180f * Mathf.Sin(t * 41f) + 90f * Mathf.Sin(t * 13f)) * Env(Mathf.Repeat(t, 0.12f), 0.005f, 0.1f) * Env(t, 0.01f, 0.6f));
+                case Sfx.EnemyAlert: return Mix("alert", 0.4f, (t, i) => 0.3f * Square(i, Mathf.Lerp(180f, 120f, t / 0.4f)) * Env(t, 0.02f, 0.4f));
+            }
+            return Mix("silence", 0.05f, (t, i) => 0f);
+        }
+
+        static AudioClip BuildDrone()
+        {
+            const float len = 8f; // múltiplo de los periodos para que el bucle no "clique"
+            return Mix("drone", len, (t, i) =>
+                0.35f * Sine(i, 55f) +
+                0.25f * Sine(i, 82.5f) * (0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * t / len * 2f)) +
+                0.12f * Sine(i, 110.25f) +
+                0.08f * Rand());
+        }
+
+        // Ruido filtrado (paso bajo de un polo) con envolvente y "brillo" variable.
+        static AudioClip Noise(string name, float dur, float gain, Func<float, float> env, Func<float, float> brightness)
+        {
+            int n = Mathf.CeilToInt(dur * Rate);
+            var data = new float[n];
+            float y = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float a = Mathf.Clamp01(brightness(t / dur));
+                y += a * (Rand() - y);
+                data[i] = gain * y * 2.5f * env(t);
+            }
+            return Clip(name, data);
+        }
+
+        static AudioClip Mix(string name, float dur, Func<float, int, float> sample)
+        {
+            int n = Mathf.CeilToInt(dur * Rate);
+            var data = new float[n];
+            for (int i = 0; i < n; i++)
+                data[i] = Mathf.Clamp(sample((float)i / Rate, i), -1f, 1f);
+            return Clip(name, data);
+        }
+
+        static AudioClip Clip(string name, float[] data)
+        {
+            var clip = AudioClip.Create("HF_" + name, data.Length, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        static float Env(float t, float attack, float length)
+        {
+            if (t < 0f || t > length) return 0f;
+            if (t < attack) return t / attack;
+            float r = (t - attack) / Mathf.Max(0.0001f, length - attack);
+            return (1f - r) * (1f - r);
+        }
+
+        static float Sine(int i, float freq) => Mathf.Sin(2f * Mathf.PI * freq * i / Rate);
+        static float Square(int i, float freq) => Mathf.Repeat(freq * i / Rate, 1f) < 0.5f ? 1f : -1f;
+
+        static readonly System.Random Rng = new System.Random(1998);
+        static float Rand() => (float)(Rng.NextDouble() * 2.0 - 1.0);
+    }
+}
