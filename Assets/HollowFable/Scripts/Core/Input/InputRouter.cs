@@ -22,7 +22,7 @@ namespace HollowFable.Input
 
         static InputActionMap _player, _ui;
         static InputAction _move, _look, _dodge, _lightAttack, _heavyAttack, _parry, _heal, _interact, _lockOn, _toggleControls;
-        static InputAction _navigate, _submit, _cancel;
+        static InputAction _navigate, _submit, _cancel, _pause;
 
         public static InputActionMap PlayerMap { get { EnsureCreated(); return _player; } }
         public static InputActionMap UIMap { get { EnsureCreated(); return _ui; } }
@@ -54,6 +54,8 @@ namespace HollowFable.Input
         public static InputAction Submit { get { EnsureCreated(); return _submit; } }
         /// <summary>Esc / Círculo.</summary>
         public static InputAction Cancel { get { EnsureCreated(); return _cancel; } }
+        /// <summary>Pausa: OPTIONS en el mando, Esc en teclado.</summary>
+        public static InputAction Pause { get { EnsureCreated(); return _pause; } }
 
         public static bool GameplayEnabled => PlayerMap.enabled;
 
@@ -75,7 +77,7 @@ namespace HollowFable.Input
             _ui?.Dispose();
             _player = _ui = null;
             _move = _look = _dodge = _lightAttack = _heavyAttack = _parry = _heal = _interact = _lockOn = _toggleControls = null;
-            _navigate = _submit = _cancel = null;
+            _navigate = _submit = _cancel = _pause = null;
         }
 
         static void EnsureCreated()
@@ -129,6 +131,7 @@ namespace HollowFable.Input
             _submit.AddBinding("<Keyboard>/space", groups: kbm);
             _cancel = Button(_ui, "Cancel", "<Keyboard>/escape", "<Gamepad>/buttonEast");   // Círculo
             _toggleControls = Button(_ui, "ToggleControls", "<Keyboard>/f1", "<Gamepad>/select"); // SHARE
+            _pause = Button(_ui, "Pause", "<Keyboard>/escape", "<Gamepad>/start");                 // OPTIONS
 
             _player.Enable();
             _ui.Enable();

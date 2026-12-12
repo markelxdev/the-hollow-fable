@@ -67,7 +67,7 @@ namespace HollowFable.World
                 if (!_introShown && !string.IsNullOrEmpty(introLine))
                 {
                     _introShown = true;
-                    HUDMessages.Show(displayName + ": «" + introLine + "»", 4f);
+                    HUDMessages.Show(Loc.T(displayName) + ": «" + Loc.T(introLine) + "»", 4f);
                 }
             }
             else if (!inArena && Engaged == this) Engaged = null;
@@ -80,7 +80,7 @@ namespace HollowFable.World
             if (Engaged == this) Engaged = null;
             FableProgressionService.MarkBossResolved(fableId, bossId);
             if (remains != null) remains.SetActive(true);
-            if (!string.IsNullOrEmpty(deathLine)) HUDMessages.Show(displayName + ": «" + deathLine + "»", 5f);
+            if (!string.IsNullOrEmpty(deathLine)) HUDMessages.Show(Loc.T(displayName) + ": «" + Loc.T(deathLine) + "»", 5f);
             AudioService.Play(Sfx.Bell, transform.position);
         }
 
@@ -90,7 +90,7 @@ namespace HollowFable.World
             GUI.depth = 9;
             float vw = RetroGUI.VW, vh = RetroGUI.VH;
             float w = Mathf.Round(vw * 0.6f), x = Mathf.Round((vw - w) * 0.5f), y = vh - 46f;
-            RetroGUI.Text(new Rect(x, y - 12, w, 11), displayName.ToUpperInvariant(), 8, RetroPalette.SpectralWhite);
+            RetroGUI.Text(new Rect(x, y - 12, w, 11), Loc.T(displayName).ToUpperInvariant(), 8, RetroPalette.SpectralWhite);
             RetroGUI.Bar(new Rect(x, y, w, 6), _vitals.Health01, RetroPalette.HealthRed, _hpShown);
         }
     }

@@ -125,7 +125,7 @@ namespace HollowFable.UI
         void Leave()
         {
             AudioService.Play(Sfx.UISelect);
-            HUDMessages.Show(_merchant.displayName + ": Vuelve antes de pudrirte.", 2.5f);
+            HUDMessages.Show(Loc.T(_merchant.displayName) + ": " + Loc.T("Vuelve antes de pudrirte."), 2.5f);
             Close();
         }
 
@@ -141,31 +141,28 @@ namespace HollowFable.UI
             float w = 250f, h = PanelHeight;
             float x = Mathf.Round((vw - w) * 0.5f), y = Mathf.Round(vh * 0.28f);
 
-            GUI.DrawTexture(RetroGUI.R(x, y, w, h), ControlGlyphs.GetPanelTexture((int)w, (int)h));
-            RetroGUI.Text(new Rect(x, y + 6, w, 14), _merchant.displayName.ToUpperInvariant(), 10, RetroPalette.AgedGold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            RetroGUI.Text(new Rect(x, y + 19, w, 10), "Ecos " + s.Echoes + " · Frascos " + s.Flasks + "/" + s.MaxFlasks,
+            UITheme.Panel(new Rect(x, y, w, h));
+            UITheme.Title(new Rect(x, y + 5, w, 14), Loc.T(_merchant.displayName).ToUpperInvariant());
+            RetroGUI.Text(new Rect(x, y + 20, w, 10), Loc.F("Ecos {0} · Frascos {1}/{2}", s.Echoes, s.Flasks, s.MaxFlasks),
                           7, ControlGlyphs.Bone * 0.8f, TextAnchor.MiddleCenter);
             var speech = new Color(0.72f, 0.86f, 0.55f, 1f);
-            RetroGUI.Text(new Rect(x + 8, y + 31, w - 16, 12), "«" + _line + "»", 8, speech, TextAnchor.MiddleCenter, FontStyle.Italic);
+            RetroGUI.Text(new Rect(x + 8, y + 32, w - 16, 12), "«" + Loc.T(_line) + "»", 8, speech, TextAnchor.MiddleCenter, FontStyle.Italic);
 
             for (int i = 0; i <= Items.Length; i++)
             {
                 float ry = y + 47 + i * 16;
                 bool sel = i == _nav.Index;
-                if (sel) RetroGUI.Fill(new Rect(x + 6, ry, w - 12, 14), new Color(0.19f, 0.08f, 0.37f, 0.9f));
-                var c = sel ? Color.white : ControlGlyphs.Bone * 0.85f;
-                c.a = 1f;
-                string label = i < Items.Length ? Items[i].Name : "Salir";
-                RetroGUI.Text(new Rect(x + 12, ry, w - 20, 14), (sel ? "› " : "  ") + label, 8, c);
+                string label = Loc.T(i < Items.Length ? Items[i].Name : "Salir");
+                OptionsPanel.MenuRow(new Rect(x, y, w, h), ry, sel, label, null);
                 if (i < Items.Length)
                 {
                     bool afford = s.Echoes >= Items[i].Cost;
                     var pc = afford ? RetroPalette.AgedGold : new Color(0.55f, 0.3f, 0.3f, 1f);
-                    RetroGUI.Text(new Rect(x + 12, ry, w - 26, 14), Items[i].Cost + " ecos", 8, pc, TextAnchor.MiddleRight);
+                    RetroGUI.Text(new Rect(x + 12, ry, w - 26, 14), Loc.F("{0} ecos", Items[i].Cost), 8, pc, TextAnchor.MiddleRight);
                 }
             }
 
-            string desc = _nav.Index < Items.Length ? Items[_nav.Index].Desc : "Volver al camino.";
+            string desc = Loc.T(_nav.Index < Items.Length ? Items[_nav.Index].Desc : "Volver al camino.");
             RetroGUI.Text(new Rect(x + 8, y + 97, w - 16, 12), desc, 7, ControlGlyphs.Bone * 0.75f, TextAnchor.MiddleCenter, FontStyle.Italic);
 
             // Pie con glifos del dispositivo activo: ✕ Comprar   ○ Salir.
@@ -174,11 +171,12 @@ namespace HollowFable.UI
             float fx = x + 12, fy = y + h - 28;
             var g1 = ControlGlyphs.ForAction(InputRouter.Submit, scheme);
             fx += ControlGlyphs.Draw(fx, fy, 22, g1, _glyphLight, _glyphDark, sc) + 4;
-            RetroGUI.Text(new Rect(fx, fy, 50, 22), "Comprar", 8, ControlGlyphs.Bone);
-            fx += RetroGUI.TextWidth("Comprar", 8) + 14;
+            string buy = Loc.T("Comprar");
+            RetroGUI.Text(new Rect(fx, fy, 50, 22), buy, 8, ControlGlyphs.Bone);
+            fx += RetroGUI.TextWidth(buy, 8) + 14;
             var g2 = ControlGlyphs.ForAction(InputRouter.Cancel, scheme);
             fx += ControlGlyphs.Draw(fx, fy, 22, g2, _glyphLight, _glyphDark, sc) + 4;
-            RetroGUI.Text(new Rect(fx, fy, 60, 22), "Salir", 8, ControlGlyphs.Bone);
+            RetroGUI.Text(new Rect(fx, fy, 60, 22), Loc.T("Salir"), 8, ControlGlyphs.Bone);
         }
 
         void EnsureGlyphStyles()

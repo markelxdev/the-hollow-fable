@@ -1,0 +1,198 @@
+# The Hollow Fable — English UI text. One entry per line: Spanish source || English.
+# Lines starting with # are ignored. Untranslated text falls back to Spanish.
+
+# --- Title, pause, options
+Continuar || Continue
+Nueva partida || New game
+Opciones || Options
+Salir || Quit
+Elegir || Select
+— una fábula hueca — || — a hollow fable —
+PAUSA || PAUSED
+Reanudar || Resume
+Volver al título || Return to title
+OPCIONES || OPTIONS
+Idioma || Language
+Temblor de cámara || Camera shake
+Sí || On
+No || Off
+Volumen general || Master volume
+Música || Music
+Ambiente || Ambience
+Efectos || Effects
+Volver || Back
+Cambiar || Change
+
+# --- HUD
+ECOS || ECHOES
+TU FÁBULA AÚN NO HA TERMINADO || YOUR TALE IS NOT YET ENDED
+CONTROLES · MANDO || CONTROLS · GAMEPAD
+CONTROLES · TECLADO Y RATÓN || CONTROLS · KEYBOARD & MOUSE
+ocultar || hide
+Mover || Move
+Cámara || Camera
+Esquivar · mantener: correr || Dodge · hold: run
+Ataque ligero || Light attack
+Ataque pesado || Heavy attack
+Parry || Parry
+Curarse (frasco) || Heal (flask)
+Interactuar || Interact
+Fijar objetivo || Lock on
+No quedan frascos. || No flasks left.
+
+# --- Shrine
+Descansar || Rest
+Mejorar atributos || Level up
+Equipamiento y hechizos || Equipment & spells
+Viajar || Travel
+Regresar al Atrio || Return to the Atrium
+Levantarse || Stand up
+Mejorar || Level up
+Confirmar || Confirm
+Cancelar || Cancel
+VIAJAR || TRAVEL
+MEJORAR ATRIBUTOS || LEVEL UP
+Vida || Vitality
+Fuerza || Strength
+Resistencia || Endurance
+Magia || Magic
+daño físico || physical damage
+estamina || stamina
+maná || mana
+potencia || power
+Nivel {0} · Ecos {1} · Frascos {2}/{3} || Level {0} · Echoes {1} · Flasks {2}/{3}
+Nivel {0} · Ecos {1} || Level {0} · Echoes {1}
+Siguiente punto: {0} ecos || Next point: {0} echoes
+¿MEJORAR {0}? || RAISE {0}?
+Coste {0} ecos · te quedarán {1} || Cost {0} echoes · {1} will remain
+Nivel {0} → {1} || Level {0} → {1}
+{0} aumenta. || {0} rises.
+Descansas. Lo que yacía vuelve a levantarse. || You rest. What lay fallen rises again.
+Aún no llevas equipo ni hechizos que preparar. || You carry no equipment or spells to prepare yet.
+Desde el Atrio se viaja por los cuadros. || From the Atrium, you travel through the paintings.
+No conoces otros santuarios en esta fábula. || You know no other shrines in this fable.
+Ya estás en el Atrio. || You are already in the Atrium.
+El Atrio de las Fábulas aún no se ha abierto. || The Atrium of Fables has not opened yet.
+No tienes ecos suficientes. || Not enough echoes.
+Santuario || Shrine
+Santuario del Patio || Courtyard Shrine
+Santuario de la Capilla || Chapel Shrine
+Santuario del Atrio || Atrium Shrine
+Santuario del Camino || Wayside Shrine
+
+# --- Merchant
+Gúmer, el boticario || Gúmer, the Apothecary
+Comerciar || Trade
+Comprar || Buy
+Ecos {0} · Frascos {1}/{2} || Echoes {0} · Flasks {1}/{2}
+{0} ecos || {0} echoes
+Poción de Ámbar || Amber Potion
+Rellena un frasco sin tener que descansar. || Refills one flask without resting.
+Brebaje Turbio || Murky Brew
+Cierra las heridas y devuelve el aliento. || Closes wounds and restores breath.
+Volver al camino. || Back to the road.
+¡Trato hecho! No preguntes qué lleva. || Deal! Don't ask what's in it.
+Agítala antes de beber. O no. Je, je. || Shake before drinking. Or don't. Heh, heh.
+Gracias, gracias. Vuelve pronto… si sigues vivo. || Thank you, thank you. Come back soon… if you're still alive.
+Mira, mira. Todo recién destilado. || Look, look. All freshly distilled.
+Tus frascos ya rebosan, caballero. || Your flasks are already brimming, knight.
+Estás entero. Guárdate los ecos… o no. || You're in one piece. Keep your echoes… or don't.
+Sin ecos no hay brebaje. || No echoes, no brew.
+Vuelve antes de pudrirte. || Come back before you rot.
+¡Psst! ¡Caballero! Pociones frescas, casi sin moho. || Psst! Knight! Fresh potions, hardly any mould.
+Ecos por brebajes. Trato justo… para mí. || Echoes for brews. A fair deal… for me.
+Je, je. Huelo a ecos en tus bolsillos. || Heh, heh. I smell echoes in your pockets.
+
+# --- World prompts
+Recuperar ecos || Recover echoes
+Recuperas {0} ecos. || You recover {0} echoes.
+Tocar la campana || Ring the bell
+El oficio la retiene. Algo aún vela junto al altar. || The rite holds it back. Something still keeps vigil by the altar.
+La campana ya no llama a nadie. || The bell no longer calls anyone.
+Última campanada || The Final Toll
+Las velas dejan de parpadear al mismo ritmo. Un dibujo en la pared se vuelve legible: una puerta con un paisaje dentro. || The candles stop flickering in unison. A drawing on the wall becomes legible: a door with a landscape inside.
+Leer || Read
+Recoger || Pick up
+Atravesar || Go through
+Abrir verja || Open gate
+Examinar verja || Examine gate
+No se abre desde este lado. || It doesn't open from this side.
+Se ha abierto un atajo. || A shortcut has opened.
+Arrodillarse || Kneel
+Entrar en la grieta || Enter the rift
+Entrar en la capilla || Enter the chapel
+Salir al patio || Go out to the courtyard
+Mirar el libro || Look at the book
+Examinar la puerta || Examine the door
+Volver al Atrio || Return to the Atrium
+Cruzar el marco || Cross the frame
+Inspeccionar ({0}, sellado) || Inspect ({0}, sealed)
+Entrar: {0} || Enter: {0}
+{0} · sellado || {0} · sealed
+Sellado || Sealed
+Una tela oscura cubre el lienzo. || A dark cloth covers the canvas.
+El pigmento aún está fresco: no se puede cruzar todavía. || The pigment is still wet: it cannot be crossed yet.
+Al otro lado no hay nada todavía. || There is nothing on the other side yet.
+La superficie se resiste. La fábula aún no ha encontrado su curso. || The surface resists. The fable has not yet found its course.
+La fábula ha encontrado su curso || The fable has found its course
+Reliquia de Resonancia || Resonance Relic
+Ese lugar aún no te pertenece. || That place does not belong to you yet.
+El cuadro sigue sellado. || The painting remains sealed.
+
+# --- Relics and inscriptions
+Diente de la Santa Muda || Tooth of the Mute Saint
+Nunca pronunció una oración. Dicen que por eso todas las suyas fueron escuchadas. || She never spoke a prayer. They say that is why all of hers were heard.
+Párpado de Cera || Wax Eyelid
+Quien lo lleva no puede cerrar los ojos. Tampoco puede dejar de soñar. || Whoever wears it cannot close their eyes. Nor can they stop dreaming.
+Códice de funerales || Codex of Funerals
+«La última campanada se reserva a quien ya no puede responder». || "The final toll is kept for one who can no longer answer."
+El libro de la Mesa || The Book on the Table
+Una página en blanco. Al lado, con otra tinta: «Capilla del Silencio». || A blank page. Beside it, in another ink: "Chapel of Silence".
+La Torre Real está cerrada || The Royal Tower is closed
+Fin del fragmento de P01 en este prototipo: el Rey de los Peregrinos y la reparación del Valle aún no están construidos, así que P02 sigue sellado. Vuelve al Atrio por el marco de la llegada. || End of the P01 fragment in this prototype: the Pilgrim King and the Valley's repair are not built yet, so P02 remains sealed. Return to the Atrium through the arrival frame.
+
+# --- Atrium and bosses
+El Atrio de las Fábulas || The Atrium of Fables
+Es el primer lugar donde no oyes enemigos. || It is the first place where you hear no enemies.
+Maevra: «No esperaba que nadie atravesara ese marco». || Maevra: "I did not expect anyone to cross that frame."
+Maevra: «Un refugio. Aquello era una capilla, no un sueño. Algo allí no sabía terminar. Tú has dejado que terminara». || Maevra: "A refuge. That was a chapel, not a dream. Something there did not know how to end. You let it end."
+Maevra: «Hay otros lugares. Los llamamos fábulas porque nadie ha podido llevarlos más allá de la misma página». || Maevra: "There are other places. We call them fables because no one has carried them past the same page."
+Maevra: «Si vuelves de ellos, la mesa seguirá aquí». || Maevra: "If you return from them, the table will still be here."
+Sacristán Ciego || Blind Sacristan
+Oigo lo que no debería respirar. || I hear what should not be breathing.
+¿Ya... es la última? || Is it... the last one?
+Rey de los Peregrinos || Pilgrim King
+
+# --- Fables
+Capilla del Silencio || Chapel of Silence
+Valle de las Campanas || Valley of Bells
+Bosque de los Mil Rostros || Forest of a Thousand Faces
+Jardín Invertido || Inverted Garden
+Vhaldria || Vhaldria
+Palacio de los Sueños || Palace of Dreams
+Mar de Vidrio || Sea of Glass
+Montañas Vivientes || Living Mountains
+Entrañas de Eidral || Bowels of Eidral
+Trono Hueco || Hollow Throne
+Una capilla de piedra gris. Las velas arden bajo el agua. || A grey stone chapel. The candles burn underwater.
+Torres altas sobre caminos de piedra. Una procesión que no se disuelve. || Tall towers over stone roads. A procession that never disperses.
+Bajo la tela se adivinan troncos con algo parecido a párpados. || Beneath the cloth you sense trunks with something like eyelids.
+Huele a tierra húmeda que cae hacia arriba. || It smells of damp earth falling upward.
+Un puente y torres cónicas bajo un cielo rojo-violeta. || A bridge and conical towers under a red-violet sky.
+Una fuente octogonal sobre un suelo de damero. || An octagonal fountain on a checkered floor.
+Agua sólida, turquesa, y una sombra muy grande debajo. || Solid turquoise water, and a very large shadow beneath.
+Dos perfiles dormidos en la cordillera. || Two sleeping profiles in the mountain range.
+Piedra rojiza y una puerta de cadenas. || Reddish stone and a door of chains.
+Una tela oscura que nadie ha levantado. || A dark cloth no one has lifted.
+Sello del Margen || Margin Seal
+Sello del Margen P00 || Margin Seal P00
+Sello del Margen P01 || Margin Seal P01
+Sello del Margen P02 || Margin Seal P02
+Sello del Margen P03 || Margin Seal P03
+Sello del Margen P04 || Margin Seal P04
+Sello del Margen P05 || Margin Seal P05
+Sello del Margen P06 || Margin Seal P06
+Sello del Margen P07 || Margin Seal P07
+Sello del Margen P08 || Margin Seal P08
+Sello del Margen P09 || Margin Seal P09
+Espada hueca || Hollow Sword

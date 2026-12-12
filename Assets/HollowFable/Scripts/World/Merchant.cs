@@ -86,7 +86,7 @@ namespace HollowFable.World
                 bool near = d < 6f;
                 if (near && !_playerNear && t >= _nextGreet && !MenuState.AnyOpen)
                 {
-                    HUDMessages.Show(displayName + ": " + Greetings[_greet++ % Greetings.Length], 3.5f);
+                    HUDMessages.Show(Loc.T(displayName) + ": " + Loc.T(Greetings[_greet++ % Greetings.Length]), 3.5f);
                     Talk();
                     _nextGreet = t + 25f;
                 }

@@ -67,6 +67,9 @@ namespace HollowFable.UI
         void DrawVitals(PlayerController p)
         {
             float x = 10f, y = 10f;
+            // Sombra suave detrás de las barras: separa el azul del maná del cielo nocturno.
+            float plateW = Mathf.Max(BarWidth(p.Vitals.maxHealth, 1.3f), BarWidth(p.Stamina.max, 1.1f)) + 8f;
+            RetroGUI.Fill(new Rect(x - 4, y - 3, plateW, 28), new Color(0.03f, 0.027f, 0.043f, 0.45f));
             RetroGUI.Bar(new Rect(x, y, BarWidth(p.Vitals.maxHealth, 1.3f), 7), p.Vitals.Health01, RetroPalette.HealthRed, _hpGhost);
             RetroGUI.Bar(new Rect(x, y + 9, BarWidth(p.Stamina.max, 1.1f), 5), p.Stamina.Value01, RetroPalette.StaminaGreen);
             RetroGUI.Bar(new Rect(x, y + 16, BarWidth(p.Mana.max, 1.1f), 5), p.Mana.Value01, RetroPalette.ManaBlue);
@@ -78,7 +81,7 @@ namespace HollowFable.UI
             {
                 var r = new Rect(x + i * 9, y + 25, 7, 9);
                 RetroGUI.Fill(r, new Color(0, 0, 0, 0.6f));
-                RetroGUI.Frame(r, new Color32(120, 110, 95, 255));
+                RetroGUI.Frame(r, UITheme.BarFrame);
                 if (i < s.Flasks) RetroGUI.Fill(new Rect(r.x + 2, r.y + 3, 3, 5), RetroPalette.AgedGold);
             }
         }
@@ -94,9 +97,8 @@ namespace HollowFable.UI
             string n = s.Echoes.ToString();
             float w = Mathf.Max(60f, RetroGUI.TextWidth(n, 10, FontStyle.Bold) + 40f);
             var r = new Rect(vw - 10f - w, vh - 26f, w, 16f);
-            RetroGUI.Fill(r, new Color(0.03f, 0.02f, 0.04f, 0.75f));
-            RetroGUI.Frame(r, new Color32(120, 110, 95, 230));
-            RetroGUI.Text(new Rect(r.x + 5, r.y, 30, r.height), "ECOS", 7, RetroPalette.AgedGold);
+            UITheme.Panel(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), 0.92f);
+            RetroGUI.Text(new Rect(r.x + 5, r.y, 30, r.height), Loc.T("ECOS"), 7, RetroPalette.AgedGold);
             RetroGUI.Text(new Rect(r.x, r.y, r.width - 5, r.height), n, 10, ControlGlyphs.Bone, TextAnchor.MiddleRight, FontStyle.Bold);
         }
 
@@ -148,12 +150,12 @@ namespace HollowFable.UI
             float s = RetroGUI.Scale;
             var glyph = ControlGlyphs.ForAction(InputRouter.Interact, InputDeviceTracker.Current);
             int gw = ControlGlyphs.MeasureWidth(glyph, _glyphLight, s);
-            string text = it.Prompt;
+            string text = Loc.T(it.Prompt);
             float tw = RetroGUI.TextWidth(text, 9);
             float w = gw + 6 + tw + 16;
             float x = Mathf.Round(vw * 0.5f - w * 0.5f), y = Mathf.Round(vh * 0.72f);
             var r = new Rect(x, y, w, 24);
-            GUI.DrawTexture(RetroGUI.R(r.x, r.y, r.width, r.height), ControlGlyphs.GetPanelTexture((int)w, 24));
+            UITheme.Panel(r, 0.95f);
             ControlGlyphs.Draw(x + 8, y, 24, glyph, _glyphLight, _glyphDark, s);
             RetroGUI.Text(new Rect(x + 8 + gw + 6, y, tw + 4, 24), text, 9, ControlGlyphs.Bone);
         }
@@ -168,7 +170,7 @@ namespace HollowFable.UI
                 float a = Mathf.Clamp01((HUDMessages.MessageUntil - now) / 0.5f);
                 // Con el menú del santuario abierto, el aviso va justo debajo del panel.
                 float my = MenuState.AnyOpen ? Mathf.Round(vh * 0.28f) + MenuState.OpenPanelHeight + 8f : vh * 0.6f;
-                RetroGUI.Text(new Rect(0, my, vw, 14), HUDMessages.Message, 9,
+                RetroGUI.Text(new Rect(0, my, vw, 14), Loc.T(HUDMessages.Message), 9,
                               new Color(ControlGlyphs.Bone.r, ControlGlyphs.Bone.g, ControlGlyphs.Bone.b, a), TextAnchor.MiddleCenter);
             }
 
@@ -177,12 +179,11 @@ namespace HollowFable.UI
                 float a = Mathf.Clamp01((HUDMessages.ItemUntil - now) / 0.6f);
                 float w = 240f, h = 62f;
                 var r = new Rect(Mathf.Round((vw - w) * 0.5f), Mathf.Round(vh * 0.22f), w, h);
-                RetroGUI.Fill(r, new Color(0.03f, 0.02f, 0.05f, 0.85f * a));
-                RetroGUI.Frame(r, new Color(0.73f, 0.58f, 0.33f, a));
+                UITheme.Panel(r, a);
                 var gold = RetroPalette.AgedGold; gold.a = a;
                 var bone = ControlGlyphs.Bone; bone.a = a;
-                RetroGUI.Text(new Rect(r.x + 8, r.y + 4, w - 16, 14), HUDMessages.ItemName, 10, gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-                RetroGUI.Text(new Rect(r.x + 10, r.y + 20, w - 20, h - 24), HUDMessages.ItemLore ?? "", 8, bone,
+                RetroGUI.Text(new Rect(r.x + 10, r.y + 7, w - 20, 14), Loc.T(HUDMessages.ItemName), 10, gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+                RetroGUI.Text(new Rect(r.x + 14, r.y + 23, w - 28, h - 28), Loc.T(HUDMessages.ItemLore ?? ""), 8, bone,
                               TextAnchor.UpperCenter, FontStyle.Italic, true, true);
             }
         }
@@ -191,9 +192,13 @@ namespace HollowFable.UI
         {
             if (!HUDMessages.DeathShown) return;
             float a = Mathf.Clamp01((Time.unscaledTime - HUDMessages.DeathSince - 0.4f) / 1.2f);
-            RetroGUI.Fill(new Rect(0, vh * 0.42f, vw, 34), new Color(0f, 0f, 0f, 0.75f * a));
-            var red = RetroPalette.BloodRed * 1.5f; red.a = a;
-            RetroGUI.Text(new Rect(0, vh * 0.42f, vw, 34), "TE HAS PERDIDO EN EL SUEÑO", 16, red, TextAnchor.MiddleCenter, FontStyle.Bold);
+            // Franja negra con filetes dorados y el lema del canon.
+            RetroGUI.Fill(new Rect(0, vh * 0.4f, vw, 44), new Color(0.03f, 0.027f, 0.043f, 0.85f * a));
+            var gold = UITheme.Gold; gold.a = a * 0.8f;
+            RetroGUI.Fill(new Rect(vw * 0.2f, vh * 0.4f + 2, vw * 0.6f, 1), gold);
+            RetroGUI.Fill(new Rect(vw * 0.2f, vh * 0.4f + 41, vw * 0.6f, 1), gold);
+            var red = new Color32(0xC0, 0x30, 0x48, 255); var rc = (Color)red; rc.a = a;
+            RetroGUI.Text(new Rect(0, vh * 0.4f, vw, 44), Loc.T("TU FÁBULA AÚN NO HA TERMINADO"), 16, rc, TextAnchor.MiddleCenter, FontStyle.Bold);
         }
     }
 }

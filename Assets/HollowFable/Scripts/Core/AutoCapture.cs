@@ -153,6 +153,57 @@ namespace HollowFable.Core
                    && d.progression.echoes == 299, "guardar y cargar conserva rangos, nivel y ecos");
         }
 
+        /// <summary>Pase 4: tema 9-slice, pausa, opciones, interfaz en inglés y pantalla de muerte.</summary>
+        IEnumerator UiStudy(PlayerController player)
+        {
+            player.Motor.Teleport(new Vector3(0f, 0f, -9f), Quaternion.identity);
+            PlayerCamera.Instance?.SnapBehindTarget();
+            yield return new WaitForSecondsRealtime(0.5f);
+
+            PauseMenu.Open();
+            Expect(PauseMenu.IsOpen && Time.timeScale == 0f && !InputRouter.GameplayEnabled, "pausa: detiene el tiempo y bloquea el control");
+            yield return Shot("35_ui_pausa", 0.6f);
+            PauseMenu.Close();
+            Expect(!PauseMenu.IsOpen && Time.timeScale == 1f && InputRouter.GameplayEnabled, "pausa: al cerrar restaura tiempo y control");
+
+            string lang = GameSettings.Language;
+            GameSettings.Language = "en";
+            PauseMenu.Open(true);
+            yield return Shot("36_ui_opciones_en", 0.6f);
+            PauseMenu.Close();
+
+            string[] keys =
+            {
+                "Continuar", "Nueva partida", "Opciones", "Salir", "Reanudar", "Volver al título", "Idioma", "Temblor de cámara",
+                "Volumen general", "ECOS", "TU FÁBULA AÚN NO HA TERMINADO", "Descansar", "Mejorar atributos", "Arrodillarse",
+                "Comerciar", "Nivel {0} · Ecos {1} · Frascos {2}/{3}", "Capilla del Silencio", "Santuario del Patio",
+            };
+            int missing = 0;
+            foreach (var k in keys) if (!Loc.Has(k)) { missing++; _log.AppendLine("  falta traducción: " + k); }
+            Expect(missing == 0 && Loc.T("Reanudar") == "Resume" && Loc.F("Entrar: {0}", "X") == "Enter: X",
+                   "idioma inglés: tabla cargada y textos clave traducidos");
+
+            var shrine = FindAnyObjectByType<Shrine>();
+            if (shrine != null)
+            {
+                shrine.Interact(player);
+                yield return Shot("37_ui_santuario_en", 0.8f);
+                ShrineMenu.Close();
+            }
+            HUDMessages.ShowDeath();
+            yield return Shot("38_ui_muerte_en", 2f);
+            HUDMessages.ClearDeath();
+            GameSettings.Language = lang;
+            Expect(Loc.T("Reanudar") == (lang == "en" ? "Resume" : "Reanudar"), "idioma restaurado tras la prueba");
+
+            int vol = GameSettings.GetVolume("SFX");
+            GameSettings.SetVolume("SFX", vol - 3);
+            bool changed = GameSettings.GetVolume("SFX") == Mathf.Clamp(vol - 3, 0, 10);
+            GameSettings.SetVolume("SFX", vol);
+            Expect(changed && GameSettings.GetVolume("SFX") == vol, "volumen de efectos se guarda y se restaura");
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
+
         void Expect(bool ok, string what)
         {
             _log.AppendLine("  QA " + (ok ? "OK    " : "FALLO ") + what);
@@ -688,6 +739,7 @@ namespace HollowFable.Core
                 }
                 else _log.AppendLine("AVISO: no hay ojos en el cielo del Patio");
 
+                yield return UiStudy(player);
                 yield return AnimStudy(player);
             }
 

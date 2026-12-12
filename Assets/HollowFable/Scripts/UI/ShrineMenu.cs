@@ -221,7 +221,7 @@ namespace HollowFable.UI
             if (PlayerProgressionService.TryUpgrade(_pending))
             {
                 AudioService.Play(Sfx.Heal);
-                HUDMessages.Show(Name(_pending) + " aumenta.");
+                HUDMessages.Show(Loc.F("{0} aumenta.", Name(_pending)));
             }
             else HUDMessages.Show("No tienes ecos suficientes.");
             Show(View.Upgrade);
@@ -233,10 +233,10 @@ namespace HollowFable.UI
         {
             switch (a)
             {
-                case PlayerAttribute.Life: return "Vida";
-                case PlayerAttribute.Strength: return "Fuerza";
-                case PlayerAttribute.Endurance: return "Resistencia";
-                default: return "Magia";
+                case PlayerAttribute.Life: return Loc.T("Vida");
+                case PlayerAttribute.Strength: return Loc.T("Fuerza");
+                case PlayerAttribute.Endurance: return Loc.T("Resistencia");
+                default: return Loc.T("Magia");
             }
         }
 
@@ -262,18 +262,18 @@ namespace HollowFable.UI
                 case PlayerAttribute.Strength:
                 {
                     var (b, n) = PlayerProgressionService.Preview(p, a, WeaponBase());
-                    return "daño físico " + Num(b) + " → " + Num(n);
+                    return Loc.T("daño físico") + " " + Num(b) + " → " + Num(n);
                 }
                 case PlayerAttribute.Endurance:
                 {
                     var (b, n) = PlayerProgressionService.Preview(p, a);
-                    return "estamina " + Num(b) + " → " + Num(n);
+                    return Loc.T("estamina") + " " + Num(b) + " → " + Num(n);
                 }
                 default:
                 {
                     var (b, n) = PlayerProgressionService.Preview(p, a);
                     var (pb, pn) = PlayerProgressionService.PreviewSpellPower(p);
-                    return "maná " + Num(b) + " → " + Num(n) + " · potencia " + Pct(pb) + " → " + Pct(pn);
+                    return Loc.T("maná") + " " + Num(b) + " → " + Num(n) + " · " + Loc.T("potencia") + " " + Pct(pb) + " → " + Pct(pn);
                 }
             }
         }
@@ -300,7 +300,7 @@ namespace HollowFable.UI
         void DrawTravel()
         {
             var fable = CurrentFable;
-            var r = Panel(MainW, TravelHeight, "VIAJAR", fable != null ? fable.id + " · " + fable.displayName : "");
+            var r = Panel(MainW, TravelHeight, Loc.T("VIAJAR"), fable != null ? fable.id + " · " + Loc.T(fable.displayName) : "");
             for (int i = 0; i < _destinations.Count; i++)
                 Row(r, r.y + 38 + i * 16, i == _travelNav.Index, _destinations[i].displayName, null, false);
             Row(r, r.y + 38 + _destinations.Count * 16, _travelNav.Index == _destinations.Count, "Volver", null, false);
@@ -311,31 +311,20 @@ namespace HollowFable.UI
         {
             float vw = RetroGUI.VW, vh = RetroGUI.VH;
             float x = Mathf.Round((vw - w) * 0.5f), y = Mathf.Round(vh * 0.28f);
-            GUI.DrawTexture(RetroGUI.R(x, y, w, h), ControlGlyphs.GetPanelTexture((int)w, (int)h));
-            RetroGUI.Text(new Rect(x, y + 6, w, 14), title, 10, RetroPalette.AgedGold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            RetroGUI.Text(new Rect(x, y + 19, w, 10), subtitle, 7, ControlGlyphs.Bone * 0.8f, TextAnchor.MiddleCenter);
+            UITheme.Panel(new Rect(x, y, w, h));
+            UITheme.Title(new Rect(x, y + 5, w, 14), title);
+            RetroGUI.Text(new Rect(x, y + 20, w, 10), subtitle, 7, ControlGlyphs.Bone * 0.8f, TextAnchor.MiddleCenter);
             return new Rect(x, y, w, h);
         }
 
         static void Row(Rect panel, float ry, bool sel, string left, string right, bool dim)
-        {
-            if (sel) RetroGUI.Fill(new Rect(panel.x + 6, ry, panel.width - 12, 14), new Color(0.19f, 0.08f, 0.37f, 0.9f));
-            var c = sel ? Color.white : ControlGlyphs.Bone * (dim ? 0.5f : 0.85f);
-            c.a = 1f;
-            RetroGUI.Text(new Rect(panel.x + 12, ry, panel.width - 20, 14), (sel ? "› " : "  ") + left, 8, c);
-            if (!string.IsNullOrEmpty(right))
-            {
-                var rc = sel ? RetroPalette.AgedGold * 1.15f : RetroPalette.AgedGold * 0.85f;
-                rc.a = 1f;
-                RetroGUI.Text(new Rect(panel.x + 12, ry, panel.width - 22, 14), right, 7, rc, TextAnchor.MiddleRight);
-            }
-        }
+            => OptionsPanel.MenuRow(panel, ry, sel, Loc.T(left), right, dim);
 
         void DrawMain(GameSession s)
         {
             var p = s.Progression;
-            var r = Panel(MainW, MainH, _shrine.displayName.ToUpperInvariant(),
-                          "Nivel " + p.level + " · Ecos " + s.Echoes + " · Frascos " + s.Flasks + "/" + s.MaxFlasks);
+            var r = Panel(MainW, MainH, Loc.T(_shrine.displayName).ToUpperInvariant(),
+                          Loc.F("Nivel {0} · Ecos {1} · Frascos {2}/{3}", p.level, s.Echoes, s.Flasks, s.MaxFlasks));
             for (int i = 0; i < MainLabels.Length; i++)
             {
                 bool unavailable = i == OptEquip || (i == OptAtrium && !CanReturnToAtrium) || (i == OptTravel && InAtrium);
@@ -349,15 +338,15 @@ namespace HollowFable.UI
             var p = s.Progression;
             int cost = PlayerProgressionService.NextCost(p);
             bool afford = s.Echoes >= cost;
-            var r = Panel(UpW, UpH, "MEJORAR ATRIBUTOS", "Nivel " + p.level + " · Ecos " + s.Echoes);
+            var r = Panel(UpW, UpH, Loc.T("MEJORAR ATRIBUTOS"), Loc.F("Nivel {0} · Ecos {1}", p.level, s.Echoes));
             var costColor = afford ? RetroPalette.AgedGold : RetroPalette.HealthRed * 1.4f;
             costColor.a = 1f;
-            RetroGUI.Text(new Rect(r.x, r.y + 29, r.width, 10), "Siguiente punto: " + cost + " ecos", 7, costColor, TextAnchor.MiddleCenter);
+            RetroGUI.Text(new Rect(r.x, r.y + 31, r.width, 10), Loc.F("Siguiente punto: {0} ecos", cost), 7, costColor, TextAnchor.MiddleCenter);
 
             for (int i = 0; i < Attributes.Length; i++)
             {
                 var a = Attributes[i];
-                Row(r, r.y + 44 + i * 18, i == _upNav.Index, Name(a) + "  " + p.Rank(a), Effect(p, a), false);
+                OptionsPanel.MenuRow(r, r.y + 44 + i * 18, i == _upNav.Index, Name(a) + "  " + p.Rank(a), Effect(p, a));
             }
             Row(r, r.y + 44 + Attributes.Length * 18, _upNav.Index == Attributes.Length, "Volver", null, false);
             Footer(r, "Mejorar", "Volver");
@@ -367,10 +356,10 @@ namespace HollowFable.UI
         {
             var p = s.Progression;
             int cost = PlayerProgressionService.NextCost(p);
-            var r = Panel(UpW, ConfirmH, "¿MEJORAR " + Name(_pending).ToUpperInvariant() + "?",
-                          "Coste " + cost + " ecos · te quedarán " + (s.Echoes - cost));
+            var r = Panel(UpW, ConfirmH, Loc.F("¿MEJORAR {0}?", Name(_pending).ToUpperInvariant()),
+                          Loc.F("Coste {0} ecos · te quedarán {1}", cost, s.Echoes - cost));
             RetroGUI.Text(new Rect(r.x, r.y + 36, r.width, 14), Effect(p, _pending), 8, Color.white, TextAnchor.MiddleCenter);
-            RetroGUI.Text(new Rect(r.x, r.y + 50, r.width, 12), "Nivel " + p.level + " → " + (p.level + 1), 7,
+            RetroGUI.Text(new Rect(r.x, r.y + 50, r.width, 12), Loc.F("Nivel {0} → {1}", p.level, p.level + 1), 7,
                           ControlGlyphs.Bone * 0.8f, TextAnchor.MiddleCenter);
             Footer(r, "Confirmar", "Cancelar");
         }
@@ -383,6 +372,7 @@ namespace HollowFable.UI
             float fx = r.x + 12, fy = r.y + r.height - 28;
             var g1 = ControlGlyphs.ForAction(InputRouter.Submit, scheme);
             fx += ControlGlyphs.Draw(fx, fy, 22, g1, _glyphLight, _glyphDark, sc) + 4;
+            accept = Loc.T(accept); back = Loc.T(back);
             RetroGUI.Text(new Rect(fx, fy, 70, 22), accept, 8, ControlGlyphs.Bone);
             fx += RetroGUI.TextWidth(accept, 8) + 14;
             var g2 = ControlGlyphs.ForAction(InputRouter.Cancel, scheme);

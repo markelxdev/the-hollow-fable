@@ -104,9 +104,14 @@ namespace HollowFable.UI
             if (ghost01 > value01)
                 Fill(new Rect(inner.x, inner.y, Mathf.Round(inner.width * Mathf.Clamp01(ghost01)), inner.height), new Color(0.9f, 0.85f, 0.7f, 0.7f));
             Fill(new Rect(inner.x, inner.y, Mathf.Round(inner.width * Mathf.Clamp01(value01)), inner.height), fill);
-            // Brillo superior de 1 px (look de barra de los 90).
-            Fill(new Rect(inner.x, inner.y, Mathf.Round(inner.width * Mathf.Clamp01(value01)), 1), new Color(1f, 1f, 1f, 0.25f));
-            Frame(v, new Color32(120, 110, 95, 255));
+            // Brillo superior y sombra inferior de 1 px (barra satinada de los 90).
+            float fw = Mathf.Round(inner.width * Mathf.Clamp01(value01));
+            Fill(new Rect(inner.x, inner.y, fw, 1), new Color(1f, 1f, 1f, 0.3f));
+            if (inner.height > 3) Fill(new Rect(inner.x, inner.yMax - 1, fw, 1), new Color(0f, 0f, 0f, 0.35f));
+            Frame(v, UITheme.BarFrame);
+            // Remates dorados en los extremos.
+            Fill(new Rect(v.x - 1, v.y + 1, 1, v.height - 2), UITheme.Gold);
+            Fill(new Rect(v.xMax, v.y + 1, 1, v.height - 2), UITheme.Gold);
         }
     }
 }

@@ -25,29 +25,37 @@ namespace HollowFable.UI
             InputRouter.SetGameplayEnabled(false);
         }
 
-        static string ShakeLabel => "Temblor de cámara: " + (GameSettings.CameraShake ? "Sí" : "No");
+        readonly OptionsPanel _options = new OptionsPanel();
+        bool _inOptions;
+
+        /// <summary>Abre el panel de opciones (también lo usa la prueba automática).</summary>
+        public void ShowOptions(bool show) { _inOptions = show; _options.Reset(); }
 
         string[] Options => _hasSave
-            ? new[] { "Continuar", "Nueva partida", ShakeLabel, "Salir" }
-            : new[] { "Nueva partida", ShakeLabel, "Salir" };
+            ? new[] { "Continuar", "Nueva partida", "Opciones", "Salir" }
+            : new[] { "Nueva partida", "Opciones", "Salir" };
 
         void Update()
         {
             if (cameraRig != null) cameraRig.Rotate(0f, orbitDegreesPerSecond * Time.deltaTime, 0f, Space.World);
             if (_starting || SceneTransition.IsBusy) return;
 
+            if (_inOptions)
+            {
+                if (_options.Tick()) _inOptions = false;
+                return;
+            }
+
             var opts = Options;
             _nav.Tick(opts.Length);
             if (!InputRouter.Submit.WasPressedThisFrame()) return;
 
             AudioService.Play(Sfx.UISelect);
-            if (opts[_nav.Index] == ShakeLabel)
-            {
-                GameSettings.CameraShake = !GameSettings.CameraShake;
-                return;
-            }
             switch (opts[_nav.Index])
             {
+                case "Opciones":
+                    ShowOptions(true);
+                    break;
                 case "Continuar":
                     _starting = true;
                     var s = GameSession.Instance;
@@ -78,15 +86,25 @@ namespace HollowFable.UI
             float pulse = 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 1.3f);
             var gold = RetroPalette.AgedGold * pulse; gold.a = 1f;
             RetroGUI.Text(new Rect(0, vh * 0.2f, vw, 30), "THE HOLLOW FABLE", 26, gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            RetroGUI.Text(new Rect(0, vh * 0.2f + 28, vw, 12), "— una fábula hueca —", 8, RetroPalette.SpectralWhite * 0.85f, TextAnchor.MiddleCenter, FontStyle.Italic);
+            RetroGUI.Text(new Rect(0, vh * 0.2f + 28, vw, 12), Loc.T("— una fábula hueca —"), 8, RetroPalette.SpectralWhite * 0.85f, TextAnchor.MiddleCenter, FontStyle.Italic);
+
+            if (_inOptions)
+            {
+                _options.Draw(Mathf.Round((vw - OptionsPanel.Width) * 0.5f), Mathf.Round(vh * 0.46f), _glyphLight, _glyphDark);
+                return;
+            }
 
             var opts = Options;
+            // Placa 9-slice detrás de las opciones.
+            float pw = 170f, ph = opts.Length * 16 + 14;
+            UITheme.Panel(new Rect(Mathf.Round((vw - pw) * 0.5f), Mathf.Round(vh * 0.56f - 7), pw, ph), 0.88f);
             for (int i = 0; i < opts.Length; i++)
             {
                 bool sel = i == _nav.Index;
                 var c = sel ? Color.white : ControlGlyphs.Bone * 0.7f;
                 c.a = 1f;
-                RetroGUI.Text(new Rect(0, vh * 0.56f + i * 16, vw, 14), sel ? "›  " + opts[i] + "  ‹" : opts[i], 10, c,
+                string label = Loc.T(opts[i]);
+                RetroGUI.Text(new Rect(0, vh * 0.56f + i * 16, vw, 14), sel ? "›  " + label + "  ‹" : label, 10, c,
                               TextAnchor.MiddleCenter, sel ? FontStyle.Bold : FontStyle.Normal);
             }
 
@@ -94,7 +112,7 @@ namespace HollowFable.UI
             float s = RetroGUI.Scale;
             var g = ControlGlyphs.ForAction(InputRouter.Submit, InputDeviceTracker.Current);
             int gw = ControlGlyphs.MeasureWidth(g, _glyphLight, s);
-            string t = "Elegir";
+            string t = Loc.T("Elegir");
             float tw = RetroGUI.TextWidth(t, 9);
             float x = Mathf.Round((vw - (gw + 5 + tw)) * 0.5f);
             ControlGlyphs.Draw(x, vh * 0.56f + opts.Length * 16 + 8, 24, g, _glyphLight, _glyphDark, s);

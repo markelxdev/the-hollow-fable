@@ -1,3 +1,4 @@
+using HollowFable.Core;
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -101,8 +102,8 @@ namespace HollowFable.UI
             var scheme = InputDeviceTracker.Current;
             bool pad = scheme == ControlScheme.Gamepad;
 
-            string header = pad ? "CONTROLES · MANDO" : "CONTROLES · TECLADO Y RATÓN";
-            string hint = ControlGlyphs.NameFor(InputRouter.ToggleControls, scheme) + ": ocultar";
+            string header = Loc.T(pad ? "CONTROLES · MANDO" : "CONTROLES · TECLADO Y RATÓN");
+            string hint = ControlGlyphs.NameFor(InputRouter.ToggleControls, scheme) + ": " + Loc.T("ocultar");
 
             // --- Medidas (unidades virtuales).
             float glyphCol = 0f, labelCol = 0f;
@@ -110,7 +111,7 @@ namespace HollowFable.UI
             {
                 _glyphs[i] = ControlGlyphs.ForAction(Rows[i].Action(), scheme);
                 glyphCol = Mathf.Max(glyphCol, ControlGlyphs.MeasureWidth(_glyphs[i], _glyphLight, s));
-                labelCol = Mathf.Max(labelCol, TextWidth(Rows[i].Label, _label, s));
+                labelCol = Mathf.Max(labelCol, TextWidth(Loc.T(Rows[i].Label), _label, s));
             }
 
             float contentW = Mathf.Max(glyphCol + GlyphGap + labelCol,
@@ -123,7 +124,7 @@ namespace HollowFable.UI
             float py = Mathf.Floor(virtualH - Margin - panelH);
 
             // --- Panel.
-            GUI.DrawTexture(VRect(px, py, panelW, panelH, s), ControlGlyphs.GetPanelTexture(panelW, panelH));
+            UITheme.PanelScreen(VRect(px, py, panelW, panelH, s), s, 0.92f);
 
             // --- Cabecera (parpadea al cambiar de dispositivo).
             float flash = Mathf.Clamp01(1f - (Time.unscaledTime - _schemeChangedAt) / FlashSeconds);
@@ -140,7 +141,7 @@ namespace HollowFable.UI
                 // Glifos centrados en su columna.
                 ControlGlyphs.Draw(gx + Mathf.Floor((glyphCol - gw) * 0.5f), y, RowHeight,
                                    _glyphs[i], _glyphLight, _glyphDark, s);
-                ShadowLabel(VRect(gx + glyphCol + GlyphGap, y, labelCol + 4, RowHeight, s), Rows[i].Label, _label, s);
+                ShadowLabel(VRect(gx + glyphCol + GlyphGap, y, labelCol + 4, RowHeight, s), Loc.T(Rows[i].Label), _label, s);
             }
 
             // --- Pie.

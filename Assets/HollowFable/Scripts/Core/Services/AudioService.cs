@@ -57,6 +57,21 @@ namespace HollowFable.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => _instance = null;
 
+        AtmosphereProfile _zone;
+
+        /// <summary>Reaplica los volúmenes de Opciones a las capas en bucle.</summary>
+        public static void RefreshLevels()
+        {
+            var i = _instance;
+            if (i == null) return;
+            float wind = i._zone != null ? i._zone.windVolume : 0.3f, drone = i._zone != null ? i._zone.droneVolume : 0.16f;
+            i._wind.volume = wind * GameSettings.Volume01("Ambience");
+            i._drone.volume = drone * GameSettings.Volume01("Music");
+        }
+
+        /// <summary>Mezclador HF_Mixer (null si no se pudo crear).</summary>
+        public static AudioMixer Mixer => _instance != null ? _instance._mixer : null;
+
         /// <summary>Grupo del mezclador por nombre (Music, Ambience, SFX, UI); null si no hay mezclador.</summary>
         public static AudioMixerGroup Group(string name)
         {
@@ -78,8 +93,8 @@ namespace HollowFable.Core
                 var snap = i._mixer.FindSnapshot(p.audioSnapshot);
                 if (snap != null) snap.TransitionTo(transition);
             }
-            i._wind.volume = p.windVolume;
-            i._drone.volume = p.droneVolume;
+            i._zone = p;
+            RefreshLevels();
             i._reverb.enabled = p.reverb != AudioReverbPreset.Off;
             if (i._reverb.enabled) i._reverb.reverbPreset = p.reverb;
         }
@@ -148,6 +163,7 @@ namespace HollowFable.Core
             _droneFilter.cutoffFrequency = 900f;
             _drone.pitch = 0.95f;
             if (SceneAtmosphere.Current != null) ApplyZone(SceneAtmosphere.Current.profile, 0f);
+            GameSettings.ApplyVolumes(); // SetFloat del mezclador no funciona en Awake
         }
 
         void LateUpdate()
@@ -175,7 +191,7 @@ namespace HollowFable.Core
             var src = ui ? _instance._uiVoice : _instance._voices[_instance._nextVoice];
             if (!ui) _instance._nextVoice = (_instance._nextVoice + 1) % Voices;
             src.pitch = 1f + UnityEngine.Random.Range(-pitchJitter, pitchJitter);
-            src.PlayOneShot(_instance._clips[sfx], v);
+            src.PlayOneShot(_instance._clips[sfx], v * GameSettings.Volume01("SFX"));
         }
 
         // ---------------------------------------------------------- síntesis

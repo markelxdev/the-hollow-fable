@@ -34,6 +34,7 @@ namespace HollowFable.Core
             Root.AddComponent<PlayerHUD>();
             Root.AddComponent<ShrineMenu>();
             Root.AddComponent<ShopMenu>();
+            Root.AddComponent<PauseMenu>();
             Root.AddComponent<ControlsHUD>();
             Root.AddComponent<AutoCapture>();
         }

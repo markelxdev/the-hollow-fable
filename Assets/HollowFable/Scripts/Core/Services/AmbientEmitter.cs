@@ -20,7 +20,7 @@ namespace HollowFable.Core
             src.clip = AmbientLoops.Get(kind);
             src.loop = true;
             src.playOnAwake = false;
-            src.volume = volume;
+            src.volume = volume * GameSettings.Volume01("Ambience");
             src.spatialBlend = 1f;
             src.rolloffMode = AudioRolloffMode.Linear;
             src.minDistance = minDistance;

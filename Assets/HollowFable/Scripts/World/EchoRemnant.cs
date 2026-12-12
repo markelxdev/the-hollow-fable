@@ -52,7 +52,7 @@ namespace HollowFable.World
         {
             int n = GameSession.Instance != null ? GameSession.Instance.CollectRemnant() : 0;
             AudioService.Play(Sfx.Pickup);
-            HUDMessages.Show("Recuperas " + n + " ecos.");
+            HUDMessages.Show(Loc.F("Recuperas {0} ecos.", n));
             if (visual != null) visual.SetActive(false);
         }
     }

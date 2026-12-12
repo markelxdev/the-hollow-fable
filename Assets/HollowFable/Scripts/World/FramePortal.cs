@@ -48,7 +48,7 @@ namespace HollowFable.World
                         var st = FableProgressionService.FrameStateOf(fableId);
                         var d = Def;
                         string name = d != null ? d.displayName : fableId;
-                        return st == FrameState.Sealed ? "Inspeccionar (" + fableId + ", sellado)" : "Entrar: " + name;
+                        return st == FrameState.Sealed ? Loc.F("Inspeccionar ({0}, sellado)", fableId) : Loc.F("Entrar: {0}", Loc.T(name));
                 }
             }
         }
@@ -87,7 +87,7 @@ namespace HollowFable.World
                     if (st == FrameState.Sealed)
                     {
                         AudioService.Play(Sfx.UISelect);
-                        HUDMessages.ShowItem(def != null ? def.id + " · sellado" : "Sellado",
+                        HUDMessages.ShowItem(def != null ? Loc.F("{0} · sellado", def.id) : "Sellado",
                                              def != null ? def.sealedHint : "Una tela oscura cubre el lienzo.");
                         return;
                     }
@@ -115,7 +115,7 @@ namespace HollowFable.World
                         return;
                     }
                     HUDMessages.ShowItem("La fábula ha encontrado su curso",
-                        (def != null ? def.sealName : "Sello del Margen") + " · Reliquia de Resonancia");
+                        Loc.T(def != null ? def.sealName : "Sello del Margen") + " · " + Loc.T("Reliquia de Resonancia"));
                     Cross(FableCatalog.AtriumScene, "frame_" + fableId);
                     break;
             }
