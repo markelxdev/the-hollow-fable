@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using HollowFable.Fables;
+using HollowFable.Gear;
 using HollowFable.Input;
 using HollowFable.Player;
 using HollowFable.Progression;
@@ -271,6 +272,90 @@ namespace HollowFable.Core
             while (SceneTransition.IsBusy) yield return null; // la pantalla de carga dura lo que haga falta para leerla
             float left = seconds - (Time.unscaledTime - t0);
             if (left > 0f) yield return new WaitForSecondsRealtime(left);
+        }
+
+        /// <summary>V3.3 fase B: casos de la sección F con datos de prueba (validación pura, sin escena).</summary>
+        void GearStudy()
+        {
+            Expect(GearCatalog.Errors().Count == 0, "catálogo de armas sin errores de datos (F2 ≤ F1, pesos en su rango)");
+            var g = new GearSave();
+            string starter = g.AddWeapon(GearCatalog.StarterSword), fine = g.AddWeapon("ESTOQUE_GASTADO"), gold = g.AddWeapon("ESTOQUE_DORADO"),
+                   upgraded = g.AddWeapon("ESTOQUE_GASTADO", 3), col = g.AddWeapon("MANDOBLE_RUDIMENTARIO"),
+                   colA = g.AddWeapon("MANDOBLE_CAMPANA"), colB = g.AddWeapon("MANDOBLE_CAMPANA"),
+                   d1 = g.AddWeapon("DAGA_CEREMONIAL"), d2 = g.AddWeapon("DAGA_CEREMONIAL");
+            g.AddItem(GearCatalog.Shield);
+            g.AddItem(GearCatalog.MinorFlame);
+            GearEvaluation Ev(string r, string l, bool two, int f, bool busy = false, int armor = GearCatalog.ArmorWeight) =>
+                GearValidator.Evaluate(new GearProposal { right = r, left = l, twoHand = two }, f, g, busy, armor);
+            bool Ok(string r, string l, bool two, int f) => Ev(r, l, two, f).IsValid;
+
+            Expect(!Ok(fine, "-", false, 9) && Ok(fine, "-", false, 10) && !Ok(fine, "-", true, 5) && Ok(fine, "-", true, 6), "espada fina: F1 10 y F2 6 en el umbral");
+            Expect(!Ok(col, "-", true, 29) && Ok(col, "-", true, 30), "colosal a dos manos: F29 no, F30 sí");
+            Expect(!Ok(col, "-", false, 39) && Ok(col, "-", false, 40) && Ok(col, GearCatalog.MinorFlame, false, 40), "colosal a una mano: F39 no, F40 sí, también con hechizo");
+            var e24 = Ev(fine, gold, false, 24);
+            var e25 = Ev(fine, gold, false, 25);
+            Expect(e24.Reasons.Contains(GearReason.StrengthDual) && e24.RequiredStrength == 25 && e25.IsValid, "dos espadas finas: F24 no (requiere 25), F25 sí");
+            Expect(e25.Weight == 22 && e25.Capacity2 == 132 && e25.Tier == MobilityTier.Light, "dos finas a F25: carga 22 / 66, ligera");
+            Expect(!Ok(col, fine, false, 62) && Ok(col, fine, false, 63), "colosal + espada fina: F62 no, F63 sí");
+            var e99 = Ev(colA, colB, false, 99);
+            var e100 = Ev(colA, colB, false, 100);
+            Expect(!e99.IsValid && e100.IsValid && e100.Weight == 90 && e100.Capacity2 == 357 && e100.Tier == MobilityTier.Medium,
+                   "dos colosales: F99 no, F100 sí con carga 90 / 178,5 (media)");
+            Expect(!Ok(d1, d2, false, 2) && Ok(d1, d2, false, 3), "doble daga: requiere Fuerza 3");
+            Expect(GearValidator.DualRequirement(10, 10) == 25 && GearValidator.DualRequirement(40, 10) == 63
+                   && GearValidator.DualRequirement(40, 40) == 100 && GearValidator.DualRequirement(1, 1) == 3, "requisito de pareja máx(F1d, F1i, techo(1,25·suma))");
+            var worn = GearCatalog.Def("ESTOQUE_GASTADO");
+            var ritual = GearCatalog.Def("ESTOQUE_DORADO");
+            Expect(GearCatalog.F1(worn) == GearCatalog.F1(ritual) && GearCatalog.F2(worn) == GearCatalog.F2(ritual) && worn.weight == ritual.weight
+                   && worn.rarity != ritual.rarity, "estoque gastado y dorado: mismos requisitos y peso, distinta rareza");
+            var plain = Ev(fine, "-", false, 10);
+            var plus3 = Ev(upgraded, "-", false, 10);
+            Expect(plain.Weight == plus3.Weight && plain.RequiredStrength == plus3.RequiredStrength && plus3.IsValid, "+3 no cambia peso ni requisitos");
+            var twoHand = Ev(col, fine, true, 30);
+            Expect(twoHand.IsValid && twoHand.Weight == 48 && twoHand.Tier == MobilityTier.Medium, "a dos manos el arma pesa una vez y la izquierda guardada no cuenta (48 / 73,5)");
+            Expect(Ev(fine, fine, false, 99).Reasons.Contains(GearReason.DuplicateInstance), "la misma arma no puede ocupar las dos manos");
+            Expect(Ev(GearCatalog.Shield, "-", false, 5).Reasons.Contains(GearReason.InvalidHand), "el escudo no va en la mano derecha");
+            var withShield = Ev(starter, GearCatalog.Shield, false, 1);
+            Expect(withShield.IsValid && withShield.RequiredStrength == 1, "espada corta + escudo a F1: el escudo no es doble arma");
+            Expect(Ev(starter, "-", false, 1, busy: true).Reasons.Contains(GearReason.Busy), "no se cambia de equipo en mitad de una acción");
+            // Límites de carga con F5 (C = 36): 18 = 50 %, 27 = 75 %, 36 = 100 %. La espada corta pesa 5.
+            MobilityTier T(int p) => Ev(starter, "-", false, 5, armor: p - 5).Tier;
+            Expect(T(18) == MobilityTier.Light && T(19) == MobilityTier.Medium && T(27) == MobilityTier.Medium && T(28) == MobilityTier.Heavy
+                   && T(36) == MobilityTier.Heavy && Ev(starter, "-", false, 5, armor: 31).IsValid
+                   && Ev(starter, "-", false, 5, armor: 32).Reasons.Contains(GearReason.OverCapacity), "carga en 50 / 75 / 100 % y sobrecarga");
+            bool monotonic = true;
+            foreach (var (r, l, two) in new[] { (fine, "-", false), (col, "-", true), (colA, colB, false), (fine, gold, false), (starter, GearCatalog.Shield, false) })
+            {
+                int last = int.MaxValue;
+                for (int f = 1; f <= 160; f++)
+                {
+                    int t = (int)Ev(r, l, two, f).Tier;
+                    if (t > last) monotonic = false;
+                    last = t;
+                }
+            }
+            Expect(monotonic, "subir Fuerza con el mismo equipo nunca empeora la movilidad");
+
+            // Cambios atómicos con la cruceta.
+            var h = new GearSave();
+            string hs = h.AddWeapon(GearCatalog.StarterSword), hc = h.AddWeapon("MANDOBLE_RUDIMENTARIO"), hf = h.AddWeapon("ESTOQUE_GASTADO");
+            h.right[0] = hs; h.right[1] = hc;
+            h.left[0] = GearSave.Empty; h.left[1] = hf;
+            Expect(!GearService.CycleRight(h, 1) && h.rightIndex == 0 && !h.twoHand, "rueda sin candidatos válidos: no cambia y no entra en bucle");
+            h.leftIndex = 1;
+            Expect(GearService.CycleRight(h, 30) && h.rightIndex == 1 && h.twoHand && h.leftIndex == 1,
+                   "colosal a F30 con la izquierda ocupada: pasa a dos manos y guarda la izquierda");
+            Expect(!GearService.ToggleGrip(h, 30) && h.twoHand && h.rightIndex == 1 && GearService.Notice.Contains("63"),
+                   "volver a una mano con la izquierda inválida: rechazado sin cambios y con el requisito (63)");
+            Expect(!GearService.CycleLeft(h, 30) && h.leftIndex == 1, "en dos manos la cruceta izquierda no cambia nada");
+            h.right[2] = GearSave.Empty;
+            Expect(GearService.CycleRight(h, 30) && h.rightIndex == 2 && !h.twoHand && h.leftIndex == 1, "vaciar la derecha en dos manos recupera la izquierda válida");
+            var k = new GearSave();
+            string ks = k.AddWeapon(GearCatalog.StarterSword), kc = k.AddWeapon("MANDOBLE_RUDIMENTARIO");
+            k.right[0] = ks;
+            Expect(GearService.AssignSlot(k, 1, true, 1, kc) && k.right[1] == kc, "asignar un arma bloqueada a una ranura inactiva se permite");
+            Expect(!GearService.AssignSlot(k, 1, true, 0, kc) && k.right[0] == ks && k.weapons.Count == 2, "activar un arma bloqueada no: nada cambia y no se pierde nada");
+            Expect(GearSave.NewGame().right[0] != GearSave.NewGame().right[0], "cada arma nueva tiene su propio GUID");
         }
 
         /// <summary>Texto armado con piezas que ya pasaron por Loc (otra cadena vista dentro, o un formato «{0}» rellenado).</summary>
@@ -722,6 +807,9 @@ namespace HollowFable.Core
                 yield return Shot("11_escudo", 1f);
                 shield.Interact(player);
                 Expect(s.HasFlag("C_SHIELD") && !shield.gameObject.activeSelf, "recoger el escudo pone C_SHIELD");
+                var gear = s.Data.gear;
+                Expect(gear.items.Contains(GearCatalog.Shield) && gear.left.Contains(GearCatalog.Shield)
+                       && GearService.Evaluate(gear, GearService.Strength).IsValid, "el escudo pasa al inventario y a una ranura izquierda");
             }
 
             // Campana menor (C03) → reja hacia el corredor violeta.
@@ -1214,6 +1302,7 @@ namespace HollowFable.Core
                             + SystemInfo.systemMemorySize + " MB | " + Screen.width + "×" + Screen.height + " | vSync " + QualitySettings.vSyncCount);
             yield return Shot("01_titulo", 1.5f);
             yield return MenuStudy();
+            GearStudy();
 
             // Nueva partida real: el prólogo empieza y, al saltarlo, la partida arranca en la cripta.
             var title = FindAnyObjectByType<TitleScreen>();
