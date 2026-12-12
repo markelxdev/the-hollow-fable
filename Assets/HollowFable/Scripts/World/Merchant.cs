@@ -29,12 +29,12 @@ namespace HollowFable.World
         [Tooltip("Distancia desde la raíz hasta el punto de compra (delante del mostrador).")]
         public float counterDistance = 1.1f;
 
-        static readonly string[] Greetings =
-        {
-            "¡Psst! ¡Caballero! Pociones frescas, casi sin moho.",
-            "Ecos por brebajes. Trato justo… para mí.",
-            "Je, je. Huelo a ecos en tus bolsillos.",
-        };
+        [Tooltip("Saludos al acercarse, en orden; el último se repite.")]
+        public string[] greetings = { "¡Psst! ¡Caballero! Pociones frescas, casi sin moho." };
+        public string shopLine = "Mira, mira. Todo recién destilado.";
+        public string farewell = "Vuelve antes de pudrirte.";
+        [Tooltip("Flag que se pone al hablar por primera vez (personajes del libro).")]
+        public string metFlag = "";
 
         Quaternion _head0, _armL0, _armR0, _chest0, _neck0, _foreL0, _foreR0, _body0r;
         Vector3 _body0;
@@ -65,6 +65,8 @@ namespace HollowFable.World
         public override void Interact(PlayerController player)
         {
             Talk();
+            var s = GameSession.Instance;
+            if (!string.IsNullOrEmpty(metFlag) && s != null && !s.HasFlag(metFlag)) { s.SetFlag(metFlag); s.Save(); }
             ShopMenu.Open(this);
         }
 
@@ -86,7 +88,7 @@ namespace HollowFable.World
                 bool near = d < 6f;
                 if (near && !_playerNear && t >= _nextGreet && !MenuState.AnyOpen)
                 {
-                    HUDMessages.Show(Loc.T(displayName) + ": " + Loc.T(Greetings[_greet++ % Greetings.Length]), 3.5f);
+                    HUDMessages.Show(Loc.T(displayName) + ": " + Loc.T(greetings[Mathf.Min(_greet++, greetings.Length - 1)]), 3.5f);
                     Talk();
                     _nextGreet = t + 25f;
                 }

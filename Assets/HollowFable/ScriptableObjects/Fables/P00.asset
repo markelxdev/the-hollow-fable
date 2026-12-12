@@ -35,5 +35,6 @@ MonoBehaviour:
   conclusion: Tocar la campana funeraria del altar
   sealName: Sello del Margen P00
   sealedHint: Una capilla de piedra gris. Las velas arden bajo el agua.
+  inspectLine: 
   paintingTop: {r: 0.32, g: 0.38, b: 0.62, a: 1}
   paintingBottom: {r: 0.08, g: 0.08, b: 0.12, a: 1}

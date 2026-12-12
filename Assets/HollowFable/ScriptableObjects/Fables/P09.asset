@@ -25,5 +25,6 @@ MonoBehaviour:
   conclusion: 
   sealName: Sello del Margen P09
   sealedHint: Una tela oscura que nadie ha levantado.
+  inspectLine: 
   paintingTop: {r: 0.12, g: 0.1, b: 0.12, a: 1}
   paintingBottom: {r: 0.04, g: 0.03, b: 0.04, a: 1}

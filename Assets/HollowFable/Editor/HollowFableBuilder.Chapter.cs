@@ -1,3 +1,4 @@
+using System.Linq;
 using HollowFable.AI;
 using HollowFable.Combat;
 using HollowFable.Core.Retro;
@@ -59,7 +60,7 @@ namespace HollowFable.EditorTools
             Solid("Atril", go.transform, B(0.5f, 1.0f, 0.4f), "WoodDark", new Vector3(0, 0.5f, 0));
             Part("Libro", go.transform, B(0.45f, 0.05f, 0.32f), "Bone", new Vector3(0, 1.04f, 0), new Vector3(-15, 0, 0));
             var ins = go.AddComponent<Inscription>();
-            ins.title = title; ins.text = text; ins.verb = verb; ins.radius = 1.8f;
+            ins.title = title; ins.text = text; ins.verb = verb; ins.radius = 1.8f; ins.record = true;
             return ins;
         }
 
@@ -190,29 +191,89 @@ namespace HollowFable.EditorTools
             BuildFrame(world, "Cuadro_P04", new Vector3(45, 0, 67.5f), 180f, "P04", FramePortal.Kind.AtriumFrame);
             Spawn(world, "atrium_center", new Vector3(45, 0, 28), 0f);
 
-            // Mesa de los Márgenes con el libro, y Maevra.
-            var table = Node("MesaDeLosMargenes", world, A("TABLE_BOOK"));
-            Solid("Tablero", table.transform, B(4.4f, 0.2f, 2.2f, 1f), "Wood", new Vector3(0, 1.0f, 0));
-            foreach (var p in new[] { new Vector3(-2, 0, -0.9f), new Vector3(2, 0, -0.9f), new Vector3(-2, 0, 0.9f), new Vector3(2, 0, 0.9f) })
-                Solid("Pata", table.transform, B(0.2f, 0.9f, 0.2f, 1f), "WoodDark", p + Vector3.up * 0.45f);
-            Part("Libro", table.transform, B(0.9f, 0.08f, 0.6f, 2f), "Bone", new Vector3(0, 1.14f, 0));
-            Part("Lomo", table.transform, B(0.06f, 0.1f, 0.62f, 2f), "ClothRed", new Vector3(0, 1.16f, 0));
-            PointGlow(table.transform, new Vector3(0, 1.9f, 0.6f), new Color(1f, 0.75f, 0.45f), 8f, 2f, "GlowFire", 0.8f, 0.1f);
-            var book = table.AddComponent<Inscription>();
-            book.title = "El libro de la Mesa";
-            book.text = "Una página en blanco. Al lado, con otra tinta: «Capilla del Silencio». Debajo, sin secar aún: «Valle de las Campanas».";
-            book.verb = "Mirar el libro";
-            book.radius = 2.6f;
+            BuildMarginTable(world, A("TABLE_BOOK"));
 
+            // Maevra: túnica negra, máscara lisa. Se gira al jugador y habla (Maevra.cs).
             var maevra = Node("Maevra", world, A("MAEVRA"), new Vector3(0, 200, 0));
-            Part("Manto", maevra.transform, K.Prism(6, 0.42f, 0.18f, 1.45f, 1f), "ClothViolet", Vector3.zero);
+            Solid("Tunica", maevra.transform, K.Prism(6, 0.42f, 0.18f, 1.45f, 1f), "ClothRag", Vector3.zero, default, false);
             Part("Torso", maevra.transform, K.Prism(6, 0.2f, 0.16f, 0.3f, 1f), "ClothRag", new Vector3(0, 1.45f, 0));
-            Part("Cabeza", maevra.transform, B(0.2f, 0.24f, 0.22f), "Bone", new Vector3(0, 1.85f, 0));
-            Part("Velo", maevra.transform, K.Prism(6, 0.17f, 0.02f, 0.45f, 1f), "Curtain", new Vector3(0, 1.8f, -0.02f));
+            Part("Capucha", maevra.transform, K.Prism(6, 0.2f, 0.08f, 0.42f, 1f), "ClothRag", new Vector3(0, 1.68f, -0.03f));
+            Part("Mascara", maevra.transform, B(0.17f, 0.22f, 0.04f), "Bone", new Vector3(0, 1.86f, 0.13f));
+            maevra.AddComponent<Maevra>().radius = 2.6f;
 
-            // Forja menor (H04): de momento la caseta del boticario hace de servicio; Nym llega en el bloque D.
-            Place(_pStall, world, A("H_FORGE"), 90f);
+            // H04 forja menor: yunque sin herrero (servicio esencial) y Nym, mercader pequeño con máscara.
+            var forge = Node("ForjaMenor", world, A("H_FORGE"), new Vector3(0, 90, 0));
+            Solid("Base", forge.transform, B(0.9f, 0.6f, 0.6f, 1f), "StoneDark", new Vector3(0, 0.3f, 0));
+            Solid("Yunque", forge.transform, B(1.2f, 0.3f, 0.45f, 2f), "IronDark", new Vector3(0, 0.75f, 0));
+            Part("Cuerno", forge.transform, K.Prism(4, 0.2f, 0.02f, 0.5f, 2f), "IronDark", new Vector3(0.6f, 0.75f, 0), new Vector3(0, 0, -90));
+            PointGlow(forge.transform, new Vector3(-1.2f, 0.6f, 0), new Color(1f, 0.45f, 0.2f), 6f, 1.6f, "GlowFire", 0.5f, 0.2f);
+            forge.AddComponent<Forge>().radius = 2.2f;
+            var nym = Place(_pStall, world, A("NYM"), 90f).GetComponentInChildren<Merchant>();
+            nym.displayName = "Nym";
+            nym.greetings = new[] { "No compro nombres. Pesan demasiado poco.", "Trae lo que puedas soltar." };
+            nym.shopLine = "No compro nombres. Pesan demasiado poco.";
+            nym.farewell = "Trae lo que puedas soltar.";
+            nym.metFlag = "NYM_MET";
+
+            // H05 patio nocturno: fuente pequeña y un muñeco que no da Ecos.
+            var patio = Node("Patio", world, new Vector3(65, 0, 61)).transform;
+            Solid("Pila", patio, K.Prism(8, 1.6f, 1.6f, 0.5f, 1f), "Stone", Vector3.zero, default, false);
+            Part("Agua", patio, K.Prism(8, 1.4f, 1.4f, 0.04f, 1f), "GlowSpectral", new Vector3(0, 0.46f, 0));
+            Solid("Columna", patio, K.Prism(4, 0.22f, 0.16f, 1.4f, 1f), "Stone", new Vector3(0, 0.5f, 0), default, false);
+            var dummy = Node("Muneco", patio, new Vector3(5, 0, -3), new Vector3(0, 220, 0));
+            Solid("Poste", dummy.transform, B(0.2f, 1.6f, 0.2f, 1f), "WoodDark", new Vector3(0, 0.8f, 0));
+            Solid("Saco", dummy.transform, B(0.6f, 0.8f, 0.4f, 1f), "ClothRag", new Vector3(0, 1.3f, 0));
+            Part("Brazos", dummy.transform, B(1.3f, 0.15f, 0.15f, 1f), "WoodDark", new Vector3(0, 1.45f, 0));
+            var dd = dummy.AddComponent<HollowFable.Combat.Damageable>();
+            dd.maxHealth = 100000f;
+            dd.maxPoise = 100000f;
+            dummy.AddComponent<TrainingDummy>();
+
             Log(world, "ATR-L01", "Libro de testimonios", "Firmas que no se parecen entre sí y una sola frase repetida con letras distintas: «Volví».");
+        }
+
+        /// <summary>
+        /// Mesa de los Márgenes (H00): octogonal, dos tonos, cuatro velas y una quinta que se enciende al reparar P01,
+        /// diez asientos irregulares sin nombre (salvo donde están el santuario y Maevra) y el libro en el borde oeste.
+        /// </summary>
+        static void BuildMarginTable(Transform world, Vector3 center)
+        {
+            var table = Node("MesaDeLosMargenes", world, center).transform;
+            Solid("Pie", table, K.Prism(8, 1.2f, 0.9f, 0.9f, 1f), "StoneDark", Vector3.zero, default, false);
+            Solid("Tablero", table, K.Prism(8, 3.4f, 3.4f, 0.2f, 1f), "WoodDark", new Vector3(0, 0.9f, 0), default, false);
+            Part("Damero", table, K.Prism(8, 2.2f, 2.2f, 0.02f, 1f), "Bone", new Vector3(0, 1.1f, 0), new Vector3(0, 22.5f, 0));
+            Part("Centro", table, K.Prism(8, 1.1f, 1.1f, 0.03f, 1f), "ClothViolet", new Vector3(0, 1.1f, 0));
+            for (int i = 0; i < 4; i++)
+            {
+                var a = (45f + 90f * i) * Mathf.Deg2Rad;
+                var p = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 2.7f;
+                Part("Vela", table, K.Prism(6, 0.06f, 0.06f, 0.3f, 2f), "Bone", p + Vector3.up * 1.1f);
+                PointGlow(table, p + Vector3.up * 1.5f, new Color(1f, 0.72f, 0.4f), 5f, 1.1f, "GlowFire", 0.16f, 0.15f);
+            }
+            var fifth = Node("VelaNueva", table, new Vector3(2.7f, 1.1f, 0));
+            Part("Vela", fifth.transform, K.Prism(6, 0.06f, 0.06f, 0.3f, 2f), "Bone", Vector3.zero);
+            PointGlow(fifth.transform, new Vector3(0, 0.4f, 0), new Color(1f, 0.8f, 0.5f), 5f, 1.4f, "GlowFire", 0.18f, 0.15f);
+            var candleGate = table.gameObject.AddComponent<FlagGate>();
+            candleGate.gateId = "V_ROPE_RELEASED";
+            candleGate.blocker = fifth;
+            candleGate.showWhenOpen = true;
+
+            var keepClear = new[] { A("SANT_H_00"), A("MAEVRA"), center + new Vector3(-4.6f, 0, 0) }; // y el paso al libro
+            for (int i = 0; i < 10; i++)
+            {
+                float ang = 36f * i, a = ang * Mathf.Deg2Rad;
+                var p = center + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 4.6f;
+                if (keepClear.Any(k => Vector3.Distance(new Vector3(k.x, 0, k.z), p) < 1.6f)) continue;
+                var seat = Node("Asiento_" + i, table, p - center, new Vector3(0, 270f - ang + (i * 37 % 11 - 5), 0)).transform;
+                float back = 1.1f + (i * 53 % 7) * 0.12f; // irregulares
+                Solid("Asiento", seat, B(0.8f, 0.5f, 0.7f, 1f), "StoneDark", new Vector3(0, 0.25f, 0));
+                Solid("Respaldo", seat, B(0.8f, back, 0.15f, 1f), "StoneDark", new Vector3(0, 0.5f + back / 2f, -0.3f));
+            }
+
+            var book = Node("Libro", table, new Vector3(-2.6f, 1.1f, 0), new Vector3(0, -90, 0));
+            Part("Tapas", book.transform, B(0.7f, 0.07f, 0.5f, 2f), "Bone", new Vector3(0, 0.04f, 0), new Vector3(-8, 0, 0));
+            Part("Lomo", book.transform, B(0.06f, 0.09f, 0.52f, 2f), "ClothRed", new Vector3(0, 0.05f, 0));
+            book.AddComponent<MarginBook>().radius = 2.4f;
         }
 
         // ======================================================== P01: Valle de las Campanas

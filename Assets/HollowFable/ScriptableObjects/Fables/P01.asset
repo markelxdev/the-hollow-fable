@@ -38,5 +38,6 @@ MonoBehaviour:
   conclusion: Liberar la cuerda de la campana real
   sealName: Sello del Margen P01
   sealedHint: "Torres altas sobre caminos de piedra. Una procesi\xF3n que no se disuelve."
+  inspectLine: Un camino que no llega a su fin.
   paintingTop: {r: 0.5, g: 0.52, b: 0.5, a: 1}
   paintingBottom: {r: 0.22, g: 0.26, b: 0.16, a: 1}

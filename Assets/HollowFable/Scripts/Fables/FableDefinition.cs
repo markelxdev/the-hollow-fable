@@ -42,6 +42,8 @@ namespace HollowFable.Fables
 
         [Header("Marco en el Atrio")]
         [TextArea] public string sealedHint = "";
+        [Tooltip("Texto al inspeccionar el cuadro abierto (si vacío, sealedHint).")]
+        [TextArea] public string inspectLine = "";
         public Color paintingTop = new Color(0.2f, 0.2f, 0.4f);
         public Color paintingBottom = new Color(0.05f, 0.05f, 0.1f);
 

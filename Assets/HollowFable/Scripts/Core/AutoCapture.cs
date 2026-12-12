@@ -770,7 +770,7 @@ namespace HollowFable.Core
             Expect(player != null && Vector3.Distance(player.transform.position, new Vector3(22f, 0f, 35f)) < 0.6f,
                    "llegada al Atrio en ARRIVAL_P00 (22, 0, 35)");
             yield return Shot("17_atrio_llegada", 6f);
-            Expect(FindAnyObjectByType<Merchant>() != null, "servicio de tienda en la forja menor del Atrio");
+            yield return AtriumServices(player, s);
 
             var p02 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P02");
             p02.Interact(player);
@@ -779,8 +779,12 @@ namespace HollowFable.Core
 
             var p01 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P01");
             Face(player, p01.transform.position + p01.transform.forward * 2.4f, p01.transform.position);
+            p01.Interact(player);
+            Expect(ChoiceMenu.IsOpen && ChoiceMenu.Body == "Un camino que no llega a su fin.", "inspeccionar P01: «Un camino que no llega a su fin» con la opción Entrar");
             yield return Shot("18_galeria_tierra", 1f);
-            yield return Travel(() => p01.Interact(player), 6f);
+            ChoiceMenu.Pick(1);
+            Expect(Active == FableCatalog.AtriumScene && !ChoiceMenu.IsOpen, "apartarse no cruza");
+            yield return Travel(() => { p01.Interact(player); ChoiceMenu.Pick(0); }, 6f);
             player = PlayerController.Instance;
             Expect(Active == "ValleDeLasCampanas" && FableProgressionService.FrameStateOf("P01") == FrameState.InProgress
                    && player != null && Vector3.Distance(player.transform.position, new Vector3(50f, 0f, 25f)) < 0.6f,
@@ -797,7 +801,7 @@ namespace HollowFable.Core
 
             // Revisitar P00: aparece en C09, el jefe sigue vencido y salir de nuevo no duplica el sello.
             var p00 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P00");
-            yield return Travel(() => p00.Interact(player), 6f);
+            yield return Travel(() => { p00.Interact(player); ChoiceMenu.Pick(0); }, 6f);
             player = PlayerController.Instance;
             var bossAgain = Find<BossEncounter>(b => b.fableId == "P00");
             Expect(Active == "SilentChapel" && (bossAgain == null || !bossAgain.gameObject.activeSelf), "revisitar la Capilla: el jefe no vuelve");
@@ -820,11 +824,104 @@ namespace HollowFable.Core
             yield return Travel(() => SceneTransition.Load(FableCatalog.AtriumScene, "frame_P01"), 9f);
             Expect(!FableProgressionService.PendingPresentation("P02") && FableProgressionService.State("P02").presentationShown,
                    "al llegar al Atrio se presenta la apertura de P02");
+            Expect(GameObject.Find("VelaNueva") != null, "con P01 reparado se enciende una vela nueva en la mesa");
+            var maevraBack = FindAnyObjectByType<Maevra>();
+            player = PlayerController.Instance;
+            if (maevraBack != null && player != null)
+            {
+                maevraBack.Interact(player);
+                bool r1 = ChoiceMenu.Body != null && ChoiceMenu.Body.Contains("Has vuelto");
+                ChoiceMenu.Pick(0);
+                Expect(r1 && ChoiceMenu.Body != null && ChoiceMenu.Body.Contains("árboles"), "Maevra al volver de P01: «Has vuelto…» y «…lo que dicen los árboles»");
+                ChoiceMenu.Pick(2);
+            }
+            var bookBack = FindAnyObjectByType<MarginBook>();
+            Expect(bookBack != null && MarginBook.Page(4).Contains("¿Quién dio la orden?") && MarginBook.Page(0).Contains("P01 · Valle de las Campanas — reparada"),
+                   "libro tras P01: sello de P01 y la pregunta «¿Quién dio la orden?» sin respuesta");
             p02 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P02");
             player = PlayerController.Instance;
             p02.Interact(player);
             yield return Shot("21_p02_fin_capitulo", 1.2f);
             Expect(Active == FableCatalog.AtriumScene, "P02 abierto muestra «Fin del capítulo disponible» y no se cruza");
+        }
+
+        /// <summary>Bloque D: Maevra, libro de la Mesa, forja sin herrero, Nym y el muñeco del patio.</summary>
+        IEnumerator AtriumServices(PlayerController player, GameSession s)
+        {
+            Expect(GameObject.Find("VelaNueva") == null, "vela nueva apagada antes de reparar P01");
+            var maevra = FindAnyObjectByType<Maevra>();
+            Expect(maevra != null && !s.HasFlag(Maevra.Greeted), "Maevra junto a la mesa, aún sin hablar");
+            if (maevra != null)
+            {
+                Face(player, maevra.transform.position + new Vector3(-1.5f, 0f, -3.5f), maevra.transform.position);
+                yield return new WaitForSecondsRealtime(0.6f);
+                Expect(s.HasFlag(Maevra.Greeted), "a menos de 5 m Maevra dice su primera línea");
+                yield return Shot("17a_maevra", 0.6f);
+                maevra.Interact(player);
+                Expect(ChoiceMenu.IsOpen && ChoiceMenu.Options.Length == 3, "Interactuar: tres respuestas silenciosas");
+                yield return Shot("17b_maevra_opciones", 0.6f);
+                ChoiceMenu.Pick(-1);
+                Expect(!ChoiceMenu.IsOpen && InputRouter.GameplayEnabled && !s.HasFlag(Maevra.PortalsReal), "cerrar el diálogo no encierra; la línea esencial se repite");
+                maevra.Interact(player);
+                ChoiceMenu.Pick(2);
+                Expect(ChoiceMenu.IsOpen && s.HasFlag(Maevra.PortalsReal), "cualquier respuesta lleva a M02 y registra K_PORTALS_REAL");
+                ChoiceMenu.Pick(0);
+                ChoiceMenu.Pick(0);
+                Expect(ChoiceMenu.IsOpen && ChoiceMenu.Body.Contains("pertenece"), "pregunta opcional: «¿Mi nombre?»");
+                ChoiceMenu.Pick(2);
+                Expect(!ChoiceMenu.IsOpen, "despedirse cierra el diálogo");
+            }
+
+            var log = Find<Inscription>(i => i.title == "Libro de testimonios");
+            if (log != null) log.Interact(player);
+            var book = FindAnyObjectByType<MarginBook>();
+            Expect(book != null, "libro en la Mesa");
+            if (book != null)
+            {
+                Face(player, book.transform.position + new Vector3(-1.7f, -1.1f, 0f), book.transform.position);
+                book.Interact(player);
+                string page = ChoiceMenu.Body ?? "";
+                Expect(page.Contains("P00 · Capilla del Silencio — reparada") && page.Contains("P01 · Valle de las Campanas — abierta")
+                       && page.Contains("P02–P09") && !page.Contains("Bosque"), "libro · Fábulas: P00 reparada, P01 abierta, P02–P09 sellados sin nombre");
+                yield return Shot("17c_libro", 0.6f);
+                ChoiceMenu.Pick(1);
+                Expect(ChoiceMenu.Body != null && ChoiceMenu.Body.Contains("Libro de testimonios") && !ChoiceMenu.Body.Contains("Códice"),
+                       "libro · Testimonios: solo los registros leídos");
+                ChoiceMenu.Pick(2);
+                Expect(ChoiceMenu.Body != null && ChoiceMenu.Body.Contains("Sacristán Ciego") && ChoiceMenu.Body.Contains("párpados"), "libro · Criaturas: jefe y élite vencidos");
+                ChoiceMenu.Pick(5);
+            }
+
+            var forge = FindAnyObjectByType<Forge>();
+            Expect(forge != null, "forja menor sin herrero");
+            if (forge != null)
+            {
+                if (s.Echoes < forge.cost) s.AddEchoes(forge.cost);
+                int before = s.Echoes;
+                float mul = player.Hitbox.damageMultiplier;
+                Face(player, forge.transform.position + new Vector3(-1.8f, 0f, -0.6f), forge.transform.position);
+                forge.Interact(player);
+                yield return Shot("17d_forja", 0.6f);
+                ChoiceMenu.Pick(0);
+                Expect(s.HasFlag(Forge.WeaponPlusOne) && s.Echoes == before - forge.cost && Mathf.Approximately(player.Hitbox.damageMultiplier, mul * Forge.Bonus),
+                       "forjar +1: −150 ecos y daño ×1,1");
+                forge.Interact(player);
+                Expect(ChoiceMenu.IsOpen && ChoiceMenu.Options.Length == 1, "la forja no da un segundo +1");
+                ChoiceMenu.Pick(-1);
+            }
+
+            var nym = Find<Merchant>(m => m.displayName == "Nym");
+            Expect(nym != null && Vector3.Distance(nym.transform.position, Marker("NYM")) < 3f, "Nym en la forja menor");
+
+            var dummy = FindAnyObjectByType<TrainingDummy>();
+            Expect(dummy != null, "muñeco en el patio");
+            if (dummy != null)
+            {
+                var dmg = dummy.GetComponent<Combat.Damageable>();
+                int e0 = s.Echoes;
+                dmg.ApplyDamage(new Combat.DamageInfo { Amount = 500f, Direction = Vector3.forward, HitPoint = dmg.Center });
+                Expect(!dmg.IsDead && dmg.Health01 >= 0.999f && s.Echoes == e0, "muñeco del patio: aguanta y no da ecos");
+            }
         }
 
         IEnumerator Run()

@@ -25,5 +25,6 @@ MonoBehaviour:
   conclusion: 
   sealName: Sello del Margen P06
   sealedHint: "Agua s\xF3lida, turquesa, y una sombra muy grande debajo."
+  inspectLine: 
   paintingTop: {r: 0.2, g: 0.65, b: 0.7, a: 1}
   paintingBottom: {r: 0.05, g: 0.25, b: 0.3, a: 1}

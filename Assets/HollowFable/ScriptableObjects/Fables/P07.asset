@@ -25,5 +25,6 @@ MonoBehaviour:
   conclusion: 
   sealName: Sello del Margen P07
   sealedHint: Dos perfiles dormidos en la cordillera.
+  inspectLine: 
   paintingTop: {r: 0.2, g: 0.22, b: 0.5, a: 1}
   paintingBottom: {r: 0.12, g: 0.12, b: 0.18, a: 1}

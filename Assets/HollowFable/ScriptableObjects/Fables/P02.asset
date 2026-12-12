@@ -25,5 +25,6 @@ MonoBehaviour:
   conclusion: 
   sealName: Sello del Margen P02
   sealedHint: "Bajo la tela se adivinan troncos con algo parecido a p\xE1rpados."
+  inspectLine: 
   paintingTop: {r: 0.12, g: 0.35, b: 0.5, a: 1}
   paintingBottom: {r: 0.08, g: 0.2, b: 0.1, a: 1}

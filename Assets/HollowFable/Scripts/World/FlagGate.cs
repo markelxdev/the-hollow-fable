@@ -13,11 +13,14 @@ namespace HollowFable.World
         public string gateId;
         [Tooltip("Lo que se aparta al abrir (barrotes y su collider).")]
         public GameObject blocker;
+        [Tooltip("Al revés: el objeto aparece cuando se cumple el flag (vela nueva, señal).")]
+        public bool showWhenOpen;
 
         void Update()
         {
             bool open = FableProgressionService.Flag(gateId);
-            if (blocker != null && blocker.activeSelf == open) blocker.SetActive(!open);
+            bool show = open == showWhenOpen;
+            if (blocker != null && blocker.activeSelf != show) blocker.SetActive(show);
         }
 
         // Estado de prueba del blockout (bloque B): abrir sin el mecanismo que aún no existe.

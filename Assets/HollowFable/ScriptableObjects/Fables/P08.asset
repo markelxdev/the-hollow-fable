@@ -25,5 +25,6 @@ MonoBehaviour:
   conclusion: 
   sealName: Sello del Margen P08
   sealedHint: Piedra rojiza y una puerta de cadenas.
+  inspectLine: 
   paintingTop: {r: 0.45, g: 0.15, b: 0.12, a: 1}
   paintingBottom: {r: 0.15, g: 0.06, b: 0.05, a: 1}

@@ -216,3 +216,39 @@ Música y sonido sintetizados en el propio juego || Music and sound synthesised 
 Gracias por jugar. || Thank you for playing.
 Fin del capítulo disponible || End of available chapter
 {0} · la tela ha caído || {0} · the cloth has fallen
+
+# --- Atrio (capítulo I, bloque D)
+«No esperaba que nadie atravesara ese marco». || “I did not expect anyone to cross that frame.”
+«Un refugio. Aquello era una capilla, no un sueño. Algo allí no sabía terminar. Tú has dejado que terminara». || “A refuge. That was a chapel, not a dream. Something there had forgotten how to end. You let it end.”
+«Hay otros lugares. Los llamamos fábulas porque nadie ha podido llevarlos más allá de la misma página. Si vuelves de ellos, la mesa seguirá aquí». || “There are other places. We call them fables because no one has carried them beyond the same page. If you return, this table will still be here.”
+«No puedo darte uno que no me pertenece». || “I cannot give you a name that is not mine to give.”
+«Busca un camino que no pueda continuar. Averigua qué lo detiene». || “Find a road that cannot go on. Learn what keeps it there.”
+«El cuadro de las campanas ya no está cubierto». || “The painting of the bells is uncovered now.”
+«Has vuelto. Mira el marco. No estaba así cuando partiste». || “You returned. Look at the frame. It did not look like that when you left.”
+«El camino ha vuelto a abrirse. Ahora escucha lo que dicen los árboles». || “The road has opened again. Now listen to what the trees have to say.”
+¿Dónde estoy? || Where am I?
+¿Qué era ese lugar? || What was that place?
+No responder || Say nothing
+¿Mi nombre? || My name?
+¿Qué debo hacer? || What should I do?
+Despedirse || Take your leave
+Hablar || Talk
+No compro nombres. Pesan demasiado poco. || I do not buy names. They weigh too little.
+Trae lo que puedas soltar. || Bring what you can let go of.
+Un camino que no llega a su fin. || A road that does not reach its end.
+El camino aún no se ha abierto. || The road has not opened yet.
+Entrar || Enter
+Apartarse || Step away
+Elegir || Choose
+Cerrar || Close
+Libro de la Mesa || Book of the Table
+Abrir el libro || Open the book
+Fábulas || Fables
+Testimonios || Testimonies
+Criaturas || Creatures
+Personajes || Characters
+Preguntas || Questions
+¿Quién dio la orden? || Who gave the order?
+Páginas en blanco, todavía. || Blank pages, for now.
+Forja menor || Lesser forge
+Forjar +1 || Forge +1

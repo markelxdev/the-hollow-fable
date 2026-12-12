@@ -25,5 +25,6 @@ MonoBehaviour:
   conclusion: 
   sealName: Sello del Margen P05
   sealedHint: Una fuente octogonal sobre un suelo de damero.
+  inspectLine: 
   paintingTop: {r: 0.4, g: 0.25, b: 0.7, a: 1}
   paintingBottom: {r: 0.18, g: 0.1, b: 0.3, a: 1}

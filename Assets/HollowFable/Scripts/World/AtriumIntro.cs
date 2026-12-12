@@ -7,9 +7,8 @@ using UnityEngine;
 namespace HollowFable.World
 {
     /// <summary>
-    /// Primera llegada al Atrio (canon V3, P00 §6): título de capítulo y el diálogo breve de Maevra.
-    /// Al volver de un cuadro reparado por primera vez, una línea distinta. Las respuestas silenciosas
-    /// del Desnombrado (menú) quedan pendientes.
+    /// Primera llegada al Atrio: solo el título (Maevra habla al acercarse, ver <see cref="Maevra"/>).
+    /// En llegadas posteriores presenta una vez los cuadros recién abiertos.
     /// </summary>
     public sealed class AtriumIntro : MonoBehaviour
     {
@@ -24,19 +23,6 @@ namespace HollowFable.World
             s.Save();
             yield return new WaitForSeconds(1.2f);
             HUDMessages.ShowItem("El Atrio de las Fábulas", "Es el primer lugar donde no oyes enemigos.", 4.5f);
-            yield return new WaitForSeconds(4.8f);
-            string[] lines =
-            {
-                "Maevra: «No esperaba que nadie atravesara ese marco».",
-                "Maevra: «Un refugio. Aquello era una capilla, no un sueño. Algo allí no sabía terminar. Tú has dejado que terminara».",
-                "Maevra: «Hay otros lugares. Los llamamos fábulas porque nadie ha podido llevarlos más allá de la misma página».",
-                "Maevra: «Si vuelves de ellos, la mesa seguirá aquí».",
-            };
-            foreach (var l in lines)
-            {
-                HUDMessages.Show(l, 4.2f);
-                yield return new WaitForSeconds(4.4f);
-            }
         }
 
         /// <summary>Llegada a salvo con un cuadro recién desbloqueado (P02 tras P01): se presenta una sola vez.</summary>

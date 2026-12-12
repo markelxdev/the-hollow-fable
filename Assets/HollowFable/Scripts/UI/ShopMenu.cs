@@ -62,7 +62,7 @@ namespace HollowFable.UI
             _instance._merchant = merchant;
             _instance._nav.Index = 0;
             _instance._openedAt = Time.unscaledTime;
-            _instance._line = "Mira, mira. Todo recién destilado.";
+            _instance._line = merchant.shopLine;
             IsOpen = true;
             InputRouter.SetGameplayEnabled(false);
         }
@@ -125,7 +125,7 @@ namespace HollowFable.UI
         void Leave()
         {
             AudioService.Play(Sfx.UISelect);
-            HUDMessages.Show(Loc.T(_merchant.displayName) + ": " + Loc.T("Vuelve antes de pudrirte."), 2.5f);
+            HUDMessages.Show(Loc.T(_merchant.displayName) + ": " + Loc.T(_merchant.farewell), 2.5f);
             Close();
         }
 

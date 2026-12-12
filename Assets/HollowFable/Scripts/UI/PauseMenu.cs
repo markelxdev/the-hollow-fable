@@ -63,7 +63,7 @@ namespace HollowFable.UI
 
         void Update()
         {
-            bool others = ShrineMenu.IsOpen || ShopMenu.IsOpen;
+            bool others = ShrineMenu.IsOpen || ShopMenu.IsOpen || ChoiceMenu.IsOpen;
             if (others) _otherMenuFrame = Time.frameCount;
 
             if (!_open)

@@ -108,7 +108,7 @@ namespace HollowFable.Player
             Vitals.maxHealth = PlayerProgressionService.MaxHealth(p);
             Stamina.max = PlayerProgressionService.MaxStamina(p);
             Mana.max = PlayerProgressionService.MaxMana(p);
-            Hitbox.damageMultiplier = PlayerProgressionService.PhysicalMultiplier(p);
+            Hitbox.damageMultiplier = PlayerProgressionService.PhysicalMultiplier(p) * Forge.WeaponMultiplier;
             Vitals.ResetVitals();
             Stamina.Refill();
             Mana.Refill();
@@ -125,7 +125,7 @@ namespace HollowFable.Player
             Vitals.SetMaxHealth(PlayerProgressionService.MaxHealth(p));
             Stamina.SetMax(PlayerProgressionService.MaxStamina(p));
             Mana.SetMax(PlayerProgressionService.MaxMana(p));
-            Hitbox.damageMultiplier = PlayerProgressionService.PhysicalMultiplier(p);
+            Hitbox.damageMultiplier = PlayerProgressionService.PhysicalMultiplier(p) * Forge.WeaponMultiplier;
         }
 
         void StoreResources(SaveData data)

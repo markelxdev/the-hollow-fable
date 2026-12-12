@@ -54,7 +54,7 @@ namespace HollowFable.World
         }
 
         public override bool CanInteract(PlayerController player) =>
-            base.CanInteract(player) && !_crossing && !SceneTransition.IsBusy && BossEncounter.Engaged == null;
+            base.CanInteract(player) && !MenuState.AnyOpen && !_crossing && !SceneTransition.IsBusy && BossEncounter.Engaged == null;
 
         void Start() => Refresh();
 
@@ -84,11 +84,13 @@ namespace HollowFable.World
             {
                 case Kind.AtriumFrame:
                     var st = FableProgressionService.FrameStateOf(fableId);
+                    // Inspeccionar un cuadro también registra el hecho de que llevan a lugares reales.
+                    if (GameSession.Instance != null && FableProgressionService.HubUnlocked) GameSession.Instance.SetFlag(Maevra.PortalsReal);
                     if (st == FrameState.Sealed)
                     {
                         AudioService.Play(Sfx.UISelect);
                         HUDMessages.ShowItem(def != null ? Loc.F("{0} · sellado", def.id) : "Sellado",
-                                             def != null ? def.sealedHint : "Una tela oscura cubre el lienzo.");
+                                             Loc.T("El camino aún no se ha abierto.") + (def != null ? " " + Loc.T(def.sealedHint) : ""));
                         return;
                     }
                     if (def == null || !def.IsPlayable)
@@ -97,7 +99,8 @@ namespace HollowFable.World
                         HUDMessages.ShowItem("Fin del capítulo disponible", "El pigmento aún está fresco: no se puede cruzar todavía.");
                         return;
                     }
-                    Cross(def.entryScene, def.entrySpawnId);
+                    ChoiceMenu.Open(def.displayName, string.IsNullOrEmpty(def.inspectLine) ? def.sealedHint : def.inspectLine,
+                                    new[] { "Entrar", "Apartarse" }, i => { if (i == 0) Cross(def.entryScene, def.entrySpawnId); });
                     break;
 
                 case Kind.ReturnThreshold:

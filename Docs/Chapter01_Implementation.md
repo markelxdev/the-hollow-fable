@@ -115,8 +115,35 @@ probado a mano.
 
 Protagonista: vuelve a la locomoción original de Mixamo (petición del usuario); las tomas hechas a mano quedan sin usar.
 
+## Bloque D — Atrio
+
+- **Mesa de los Márgenes** (H00): octogonal de 3,4 m de radio con damero y centro violeta, cuatro velas y una quinta
+  que se enciende con P01 reparado (`FlagGate` con `showWhenOpen`). Diez asientos irregulares a 4,6 m, sin nombres;
+  se omiten los que chocan con el santuario H-S0, Maevra o el paso al libro. *Desviación*: el JSON pide radio 5 m,
+  pero H-S0 (40,0,32) y Maevra (49,0,40) quedan a 5,8 y 6,4 m del centro; el radio 5 se cumple contando los asientos.
+- **Libro** (`MarginBook`, borde oeste): pestañas Fábulas, Testimonios, Criaturas, Personajes y Preguntas. Solo muestra
+  lo visto: estados de los cuadros (P02–P09 sellados sin nombre), registros leídos (`Inscription.record` → flag
+  `LOG:<título>`), jefe y élite vencidos, Maevra y Nym si se les conoce, y «¿Quién dio la orden?» tras P01.
+- **Maevra** (`Maevra`): se gira a menos de 5 m y dice M01; con Interactuar, tres respuestas silenciosas que llevan a
+  M02 (registra K_PORTALS_REAL) y M03, más «¿Mi nombre?» y «¿Qué debo hacer?». Cerrar no encierra a nadie. Antes de
+  P01 repite «El cuadro de las campanas…»; al volver con P01 reparado, sus dos líneas de retorno (una vez).
+- **Panel de elección** (`ChoiceMenu`): uno solo para diálogo, libro, forja e inspección de cuadros.
+- **Forja menor** (H04): yunque sin herrero, +1 por 150 Ecos (daño ×1,1, una sola vez, guardado como WEAPON_+1).
+- **Nym** (30,0,15): la caseta del mercader con sus dos líneas; vende las pociones existentes.
+- **Patio** (H05): fuente octogonal pequeña y un muñeco que aguanta golpes y no da Ecos.
+- **Cuadros**: inspeccionar P01 muestra «Un camino que no llega a su fin.» con Entrar / Apartarse; P02 sellado dice
+  «El camino aún no se ha abierto.». Inspeccionar un cuadro también registra K_PORTALS_REAL.
+- Primera llegada: solo el título «El Atrio de las Fábulas»; Maevra ya no recita sola.
+
+Pruebas ejecutadas (build de Windows + `-hfCapture`): **0 errores, 92 QA OK**, con Maevra (saludo, cerrar y repetir,
+M02, opcionales), las pestañas del libro, la forja, Nym, el muñeco, inspección y cruce de P01, la vela y las líneas de
+retorno tras P01.
+
+Omitido a propósito: lanza, catalizador, hechizo de ascua y resina de Nym (el juego no tiene esos sistemas); el escudo
+básico de Nym (el escudo de C01 se puede recoger volviendo a P00); materiales de la forja (no hay sistema de
+materiales); Osric y P01-FACT (bloques E/F); voz de Maevra; inglés solo para las líneas nuevas que da la especificación.
+
 ## Plan de los bloques siguientes
 
-- **D — Atrio**: mesa, libro, Nym/forja, patio, galería de la Tierra (P01 en 79,0,29; P02/P03 marcos).
 - **E / F — Valle**: zonas bajas, luego torre y Rey; la cuerda llama a `CommitResolution("P01")`, que ya deja P02 elegible.
 - **G / H** — arte, narrativa, QA.

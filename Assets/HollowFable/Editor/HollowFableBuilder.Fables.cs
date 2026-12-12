@@ -70,6 +70,7 @@ namespace HollowFable.EditorTools
                 _catalog = ScriptableObject.CreateInstance<FableCatalog>();
                 AssetDatabase.CreateAsset(_catalog, catPath);
             }
+            list[1].inspectLine = "Un camino que no llega a su fin.";
             _catalog.fables = list.ToArray();
             // Lienzo de los umbrales que llevan al Atrio: una sala iluminada.
             K.Painting("Atrio", new Color(0.95f, 0.75f, 0.45f), new Color(0.35f, 0.2f, 0.15f), new Color(1f, 0.95f, 0.8f));
