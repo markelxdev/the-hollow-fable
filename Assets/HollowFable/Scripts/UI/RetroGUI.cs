@@ -75,6 +75,39 @@ namespace HollowFable.UI
             GUI.Label(r, text, st);
         }
 
+        static readonly Dictionary<long, GUIStyle> SerifStyles = new Dictionary<long, GUIStyle>();
+
+        /// <summary>Texto con la serif del sistema (UITheme.Serif); si no hay, la fuente normal.</summary>
+        public static void SerifText(Rect virtualRect, string text, int size, Color color,
+                                     TextAnchor anchor = TextAnchor.MiddleCenter, FontStyle fontStyle = FontStyle.Normal, bool shadow = true)
+        {
+            var font = UITheme.Serif;
+            if (font == null) { Text(virtualRect, text, size, color, anchor, fontStyle, shadow); return; }
+            float s = Scale;
+            long key = ((long)size << 32) ^ ((long)anchor << 24) ^ ((long)fontStyle << 16) ^ ((long)(s * 4f) << 2);
+            if (!SerifStyles.TryGetValue(key, out var st))
+            {
+                st = new GUIStyle(Style(size, anchor, fontStyle)) { font = font };
+                SerifStyles[key] = st;
+            }
+            var r = R(virtualRect.x, virtualRect.y, virtualRect.width, virtualRect.height);
+            if (shadow)
+            {
+                st.normal.textColor = new Color(0f, 0f, 0f, 0.85f * color.a);
+                GUI.Label(new Rect(r.x + s, r.y + s, r.width, r.height), text, st);
+            }
+            st.normal.textColor = color;
+            GUI.Label(r, text, st);
+        }
+
+        public static float SerifWidth(string text, int size, FontStyle fontStyle = FontStyle.Normal)
+        {
+            var font = UITheme.Serif;
+            if (font == null) return TextWidth(text, size, fontStyle);
+            var st = new GUIStyle(Style(size, TextAnchor.MiddleLeft, fontStyle)) { font = font };
+            return st.CalcSize(new GUIContent(text)).x / Scale;
+        }
+
         public static float TextWidth(string text, int size, FontStyle fontStyle = FontStyle.Normal)
         {
             return Style(size, TextAnchor.MiddleLeft, fontStyle).CalcSize(new GUIContent(text)).x / Scale;

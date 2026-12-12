@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Titulo
   m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Core.Retro.AtmosphereProfile
   fogColor: {r: 0.101960786, g: 0.078431375, b: 0.34509805, a: 1}
-  fogStart: 8
-  fogEnd: 34
+  fogStart: 16
+  fogEnd: 70
   ambientSky: {r: 0.36862746, g: 0.30588236, b: 0.7764706, a: 1}
   ambientEquator: {r: 0.22745098, g: 0.17254902, b: 0.5019608, a: 1}
   ambientGround: {r: 0.08627451, g: 0.07058824, b: 0.14901961, a: 1}
@@ -27,16 +27,16 @@ MonoBehaviour:
   cobalt: {r: 0.12941177, g: 0.06666667, b: 0.8117647, a: 1}
   nebula: {r: 0.24705882, g: 0.08235294, b: 0.3019608, a: 1}
   nebulaAmount: 0.25
-  stars: 0.8
+  stars: 0.9
   cloudCover: 0.5
   cloudScale: 0.55
   cloudSpeed: 0.012
-  moonDirection: {x: 0.3, y: 0.45, z: 0.85}
+  moonDirection: {x: 0.1, y: 0.3, z: 0.95}
   moonColor: {r: 0.69803923, g: 0.7058824, b: 0.83137256, a: 1}
   moonHalo: {r: 0.34509805, g: 0.41960785, b: 0.9137255, a: 1}
-  moonSize: 0.0042
+  moonSize: 0.0058
   moonLight: {r: 0.54901963, g: 0.5882353, b: 0.9098039, a: 1}
-  moonLightIntensity: 0.75
+  moonLightIntensity: 0.8
   warmLight: {r: 0.9411765, g: 0.5176471, b: 0.2509804, a: 1}
   warmIntensity: 3.4
   warmRange: 1.5
@@ -44,5 +44,5 @@ MonoBehaviour:
   rimIntensity: 1
   audioSnapshot: Exterior
   windVolume: 0.35
-  droneVolume: 0.16
+  droneVolume: 0.03
   reverb: 0

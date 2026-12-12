@@ -18,6 +18,27 @@ namespace HollowFable.UI
         public static readonly Color BgBottom = new Color32(0x08, 0x07, 0x0B, 255);
 
         const int Size = 32, Border = 10;
+
+        static Font _serif;
+        static bool _serifTried;
+
+        /// <summary>
+        /// Serif clásica del sistema para títulos (Georgia, Palatino, Book Antiqua o Times); no se
+        /// incluye en el juego, se pide al sistema operativo. Null si no hay ninguna.
+        /// </summary>
+        public static Font Serif
+        {
+            get
+            {
+                if (_serifTried) return _serif;
+                _serifTried = true;
+                var wanted = new[] { "Georgia", "Palatino Linotype", "Book Antiqua", "Times New Roman" };
+                var installed = Font.GetOSInstalledFontNames();
+                foreach (var w in wanted)
+                    if (System.Array.IndexOf(installed, w) >= 0) { _serif = Font.CreateDynamicFontFromOSFont(w, 32); break; }
+                return _serif;
+            }
+        }
         static Texture2D _panel;
 
         static Texture2D PanelTexture
@@ -92,8 +113,8 @@ namespace HollowFable.UI
         /// <summary>Título de panel en oro con línea separadora.</summary>
         public static void Title(Rect v, string text, int size = 10)
         {
-            RetroGUI.Text(new Rect(v.x, v.y, v.width, size + 4), text, size, Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            float lw = Mathf.Min(v.width - 40f, RetroGUI.TextWidth(text, size, FontStyle.Bold) + 40f);
+            RetroGUI.SerifText(new Rect(v.x, v.y, v.width, size + 4), text, size + 1, Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            float lw = Mathf.Min(v.width - 40f, RetroGUI.SerifWidth(text, size + 1, FontStyle.Bold) + 40f);
             RetroGUI.Fill(new Rect(Mathf.Round(v.x + (v.width - lw) * 0.5f), v.y + size + 5, Mathf.Round(lw), 1), GoldDark);
         }
 

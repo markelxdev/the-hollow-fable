@@ -10,6 +10,7 @@ namespace HollowFable.Core
         Fire,   // crepitar de brasero o antorcha (fuente 3D)
         Water,  // goteo y borboteo de agua quieta (fuente 3D)
         Drone,  // zumbido grave nocturno (provisional de la música)
+        MenuMusic, // tema melancólico del menú: pad en la menor y campanillas
     }
 
     /// <summary>
@@ -80,6 +81,8 @@ namespace HollowFable.Core
                         return 0.5f * bed * (0.7f + 0.3f * Mathf.Sin(t * 2.1f)) + 0.35f * drop;
                     });
                 }
+                case LoopSfx.MenuMusic:
+                    return MenuTheme();
                 default:
                 {
                     float len = 8f; // múltiplo de los periodos
@@ -93,6 +96,56 @@ namespace HollowFable.Core
         }
 
         static float Sin(float t, float f) => Mathf.Sin(2f * Mathf.PI * f * t);
+
+        // Tema del menú (32 s): Lam – Fa – Do – Mim, 8 s por acorde con fundidos de 2 s, y una melodía
+        // de campanillas inarmónicas que cae lentamente. Todo periódico en 32 s para que el bucle cierre.
+        static readonly float[][] Chords =
+        {
+            new[] { 110f, 130.81f, 164.81f, 220f },
+            new[] { 87.31f, 110f, 130.81f, 174.61f },
+            new[] { 130.81f, 164.81f, 196f, 261.63f },
+            new[] { 82.41f, 98f, 123.47f, 164.81f },
+        };
+        static readonly float[] BellTimes = { 0f, 3f, 6f, 8f, 11f, 14f, 16f, 19f, 22f, 24f, 27f, 30f };
+        static readonly float[] BellNotes = { 659.25f, 523.25f, 440f, 523.25f, 440f, 349.23f, 392f, 659.25f, 523.25f, 493.88f, 392f, 329.63f };
+
+        static float Pad(float[] chord, float t)
+        {
+            float v = 0f;
+            foreach (float f in chord)
+                v += Sin(t, f) + 0.3f * Sin(t, f * 2.003f) + 0.12f * Sin(t, f * 3f) + 0.5f * Sin(t, f * 1.004f);
+            return v / chord.Length;
+        }
+
+        static float Bell(float t, float f)
+        {
+            if (t < 0f) return 0f;
+            float env = Mathf.Exp(-t * 1.3f) * Mathf.Clamp01(t * 200f);
+            return env * (Sin(t, f) + 0.45f * Sin(t, f * 2.01f) * Mathf.Exp(-t * 2f) + 0.25f * Sin(t, f * 2.76f) * Mathf.Exp(-t * 3f)
+                          + 0.1f * Sin(t, f * 5.4f) * Mathf.Exp(-t * 6f));
+        }
+
+        static AudioClip MenuTheme()
+        {
+            const float len = 32f;
+            return Loop("menu", len, (t, i) =>
+            {
+                float tm = t % len;
+                int c = Mathf.FloorToInt(tm / 8f);
+                float u = tm - c * 8f;
+                float k = Mathf.SmoothStep(0f, 1f, u / 2f);
+                float pad = Pad(Chords[c], t) * k + Pad(Chords[(c + 3) % 4], t) * (1f - k);
+                pad *= 0.8f + 0.2f * Mathf.Sin(2f * Mathf.PI * t / 4f);
+                float bells = 0f;
+                for (int n = 0; n < BellTimes.Length; n++)
+                {
+                    float dt = tm - BellTimes[n];
+                    if (dt < 0f) dt += len; // la cola de las últimas notas suena sobre el inicio
+                    if (dt < 6f) bells += Bell(dt, BellNotes[n]);
+                }
+                return 0.22f * pad + 0.16f * bells;
+            });
+        }
 
         /// <summary>Genera len + fundido y cruza la cola con el inicio para que el bucle no haga clic.</summary>
         static AudioClip Loop(string name, float len, Func<float, int, float> sample)

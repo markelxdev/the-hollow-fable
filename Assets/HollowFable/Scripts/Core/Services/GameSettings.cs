@@ -16,6 +16,13 @@ namespace HollowFable.Core
             set { PlayerPrefs.SetInt(ShakeKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
+        /// <summary>Deriva lenta de la cámara en el menú principal (opción de accesibilidad).</summary>
+        public static bool MenuCameraDrift
+        {
+            get => PlayerPrefs.GetInt("hf.menuDrift", 1) == 1;
+            set { PlayerPrefs.SetInt("hf.menuDrift", value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
         /// <summary>Idioma de la interfaz: "es" (por defecto) o "en".</summary>
         public static string Language
         {

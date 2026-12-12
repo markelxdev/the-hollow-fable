@@ -153,6 +153,50 @@ namespace HollowFable.Core
                    && d.progression.echoes == 299, "guardar y cargar conserva rangos, nivel y ecos");
         }
 
+        /// <summary>Pase 5: menú principal (escaparate), paneles, idioma inglés y deriva de cámara.</summary>
+        IEnumerator MenuStudy()
+        {
+            var menu = FindAnyObjectByType<TitleScreen>();
+            Expect(menu != null && Active == "MainMenu", "la partida arranca en la escena MainMenu");
+            if (menu == null) yield break;
+            Expect(!TitleScreen.ContinueEnabled, "Continuar deshabilitado sin partida guardada");
+            Expect(UITheme.Serif != null, "tipografía serif del sistema disponible para el título");
+            var music = menu.GetComponent<AudioSource>();
+            Expect(music != null && music.isPlaying && music.clip != null && music.clip.length >= 30f, "música del menú en bucle (32 s)");
+            var cam = Camera.main != null ? Camera.main.transform : null;
+            Vector3 p0 = cam != null ? cam.position : Vector3.zero;
+            yield return new WaitForSecondsRealtime(1.5f);
+            Expect(cam != null && (cam.position - p0).sqrMagnitude > 1e-5f, "la cámara del menú deriva lentamente");
+            menu.ShowPanel(2);
+            yield return Shot("01b_menu_cargar", 0.5f);
+            menu.ShowPanel(3);
+            yield return Shot("01c_menu_creditos", 0.5f);
+            menu.ShowPanel(1);
+            yield return Shot("01d_menu_opciones", 0.5f);
+            menu.ShowPanel(0);
+            string lang = GameSettings.Language;
+            GameSettings.Language = "en";
+            yield return Shot("01e_menu_en", 0.5f);
+            Expect(Loc.T("Un mundo que olvidó cómo terminar") == "A world that forgot how to end" && Loc.T("Cargar partida") == "Load Game",
+                   "menú principal traducido al inglés");
+            GameSettings.Language = lang;
+            if (cam != null)
+            {
+                // Primer plano del Desnombrado y la campana en el umbral.
+                var menuCam = Camera.main;
+                menu.enabled = false;
+                var knight = GameObject.Find("Desnombrado");
+                if (knight != null)
+                {
+                    Vector3 k = knight.transform.position;
+                    cam.position = k + new Vector3(-2.6f, 1.6f, -3.4f);
+                    cam.rotation = Quaternion.LookRotation(k + Vector3.up * 2.6f + Vector3.forward * 2f - cam.position);
+                    yield return Shot("01f_menu_umbral", 0.8f);
+                }
+                menu.enabled = true;
+            }
+        }
+
         /// <summary>Pase 4: tema 9-slice, pausa, opciones, interfaz en inglés y pantalla de muerte.</summary>
         IEnumerator UiStudy(PlayerController player)
         {
@@ -639,6 +683,7 @@ namespace HollowFable.Core
             yield return new WaitForSecondsRealtime(1f);
             DumpDevices("título");
             yield return Shot("01_titulo", 1.5f);
+            yield return MenuStudy();
 
             GameSession.Instance.NewGame();
             SceneTransition.Load("PrototypeArena", "default");

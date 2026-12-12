@@ -93,7 +93,8 @@ namespace HollowFable.UI
 
         void OnGUI()
         {
-            if (!_visible) return;
+            // En el menú principal la composición manda: el panel solo aparece en partida.
+            if (!_visible || TitleScreen.Active) return;
 
             // Escalado entero para que cada "píxel" virtual sea un bloque nítido.
             float s = Mathf.Max(1f, Mathf.Floor(Screen.height / VirtualHeight));

@@ -11,8 +11,8 @@ namespace HollowFable.UI
     /// </summary>
     public sealed class OptionsPanel
     {
-        public const float Width = 250f, Height = 178f;
-        const int RowLang = 0, RowShake = 1, RowVol0 = 2, RowBack = 6;
+        public const float Width = 260f, Height = 194f;
+        const int RowLang = 0, RowShake = 1, RowDrift = 2, RowVol0 = 3, RowBack = 7;
         static readonly string[] VolumeLabels = { "Volumen general", "Música", "Ambiente", "Efectos" };
 
         readonly MenuNavigator _nav = new MenuNavigator();
@@ -42,6 +42,11 @@ namespace HollowFable.UI
                 GameSettings.CameraShake = !GameSettings.CameraShake;
                 AudioService.Play(Sfx.UISelect);
             }
+            else if (i == RowDrift && (submit || h != 0))
+            {
+                GameSettings.MenuCameraDrift = !GameSettings.MenuCameraDrift;
+                AudioService.Play(Sfx.UISelect);
+            }
             else if (i >= RowVol0 && i < RowBack && h != 0)
             {
                 string g = GameSettings.VolumeGroups[i - RowVol0];
@@ -61,13 +66,14 @@ namespace HollowFable.UI
             float ry = y + 30;
             Row(r, ry, RowLang, Loc.T("Idioma"), GameSettings.Language == "en" ? "English" : "Español");
             Row(r, ry + 16, RowShake, Loc.T("Temblor de cámara"), Loc.T(GameSettings.CameraShake ? "Sí" : "No"));
+            Row(r, ry + 32, RowDrift, Loc.T("Cámara del menú en movimiento"), Loc.T(GameSettings.MenuCameraDrift ? "Sí" : "No"));
             for (int k = 0; k < VolumeLabels.Length; k++)
             {
-                float yy = ry + 32 + k * 16;
+                float yy = ry + 48 + k * 16;
                 Row(r, yy, RowVol0 + k, Loc.T(VolumeLabels[k]), null);
                 VolumeBar(new Rect(x + Width - 92, yy + 4, 80, 6), GameSettings.GetVolume(GameSettings.VolumeGroups[k]), _nav.Index == RowVol0 + k);
             }
-            Row(r, ry + 32 + VolumeLabels.Length * 16, RowBack, Loc.T("Volver"), null);
+            Row(r, ry + 48 + VolumeLabels.Length * 16, RowBack, Loc.T("Volver"), null);
 
             // Pie: ←→ cambiar · ○ volver.
             float sc = RetroGUI.Scale;

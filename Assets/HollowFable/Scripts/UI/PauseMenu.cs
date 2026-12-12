@@ -103,7 +103,7 @@ namespace HollowFable.UI
             }
         }
 
-        public const string TitleScene = "Bootstrap";
+        public const string TitleScene = "MainMenu";
 
         void OnDisable()
         {

@@ -13,7 +13,7 @@ Canon único: [Docs/THE_HOLLOW_FABLE_V3.txt](Docs/THE_HOLLOW_FABLE_V3.txt) · re
 
 ## Cómo empezar
 1. Abrir la carpeta con Unity Hub (Unity 6000.6).
-2. Abrir `Assets/HollowFable/Scenes/Bootstrap.unity` (título) o directamente `PrototypeArena.unity`, y darle a Play.
+2. Abrir `Assets/HollowFable/Scenes/MainMenu.unity` (menú principal) o directamente `PrototypeArena.unity`, y darle a Play.
 3. Si se borra algo generado: menú **Hollow Fable → Construir prototipo** lo regenera todo (texturas, materiales, mallas, armas, prefabs, escenas, URP).
 4. Ejecutable: `Builds/Windows/TheHollowFable.exe` (o menú **Hollow Fable → Compilar Windows**).
 
@@ -80,6 +80,8 @@ Estado frente al canon V3: incrementos **B** (render limpio y Lucidez eliminada)
 - texturas pintadas por código a 128 px (Pase 2): piedra en ladrillo cobalto/índigo moteada de verde y magenta con borde superior iluminado; damero de losas hueso/gris con musgo en manchas (Patio, Capilla, título); damero negro/cobalto (Atrio); adoquín redondeado (caminos); musgo; teja de escama verde azulado (`RoofTeal`) y pizarra (`RoofSlate`); rosetón de vidriera rojo y azul emisivo;
 - arquitectura de las referencias: torres con tejado cónico y ventanas encendidas, fachada con rosetón sobre la puerta norte del Patio, rosetón en el ábside de la Capilla, antorchas de pared con crepitar 3D, musgo, árboles secos y cadenas; casitas de piedra con pizarra y ventanas cálidas en el Valle.
 
+**Menú principal** (Pase 5): escena `MainMenu` (sustituye a `Bootstrap`) construida en tiempo real: nave de catedral sin techo abierta al cielo cobalto, damero, rosetones con haces de luz, antorchas y braseros, la campana inmóvil en el arco apuntado y el Desnombrado de espaldas en el umbral frente a la luna y las torres. Cámara con deriva lenta (desactivable en Opciones: «Cámara del menú en movimiento»), título en serif dorada del sistema (Georgia/Palatino/Times) con el subtítulo «Un mundo que olvidó cómo terminar», menú Nueva partida / Continuar (deshabilitado sin partida) / Cargar partida / Opciones / Créditos / Salir, tema musical sintetizado de 32 s (`LoopSfx.MenuMusic`), fundido de entrada y salida con la música apagándose. La prueba automática añade `01b`–`01f` y seis comprobaciones QA.
+
 **Interfaz** (Pase 4): tema común `UITheme` con panel 9-slice de oro envejecido `#BA9355` (filete claro, relieve y rombos en las esquinas) sobre fondo `#15131C` → `#08070B`, usado en santuario, tienda, controles, prompts, Ecos, pausa y título. Barras del HUD con los tonos del canon: vida `#861F32`, estamina `#35603C`, maná `#192D8E`, con remates dorados. **Pausa** con OPTIONS / Esc (`PauseMenu`): Reanudar, Opciones y Volver al título; detiene el tiempo. **Opciones** (`OptionsPanel`, también desde el título): idioma, temblor de cámara y volumen general, música, ambiente y efectos, guardados en PlayerPrefs. **Idioma**: español por defecto e inglés completo (`Loc`, tabla en `Resources/Localization/en.txt`, «español || inglés» por línea); la muerte muestra «TU FÁBULA AÚN NO HA TERMINADO» / «YOUR TALE IS NOT YET ENDED». La prueba automática añade `35_ui_pausa`, `36_ui_opciones_en`, `37_ui_santuario_en`, `38_ui_muerte_en` y cinco comprobaciones QA.
 
 **Efectos y sensación de golpe** (Pase 3): partículas aditivas lisas configuradas por código (`VfxService`, shader `HollowFable/Particle`, materiales en `Resources/Vfx`). Impacto con chispas, icor violeta, destello y luz breve; parry con anillo de estrellas del color del visor; motas verde-doradas al curarse; ceniza y motas al morir un enemigo; polvo al esquivar. Cada fuego tiene llama animada y brasas (`AmbientVfx`), y el título, el Patio, la Capilla y el Atrio tienen polvo de estrellas que titila. **Hitstop** (`HitStop`, tiempo real): 35 ms golpe ligero, 55 ms pesado, 50 ms parry, 30 ms al recibir. **Temblor de cámara** desactivable desde el título («Temblor de cámara: Sí/No», `GameSettings`, PlayerPrefs). La prueba automática añade `32_vfx_impacto`, `33_vfx_parry`, `34_vfx_curar` y tres comprobaciones QA.
@@ -90,14 +92,14 @@ Los personajes usan normales suavizadas. La UI conserva los glifos de píxel en 
 
 **Audio** (sintetizado a 22 kHz, sin assets): mezclador `Resources/Audio/HF_Mixer` creado por el builder (`AudioMixerBuilder`, por reflexión sobre la API interna del editor) con grupos Master → Music, Ambience, SFX y UI, volúmenes expuestos `VolMaster/VolMusic/VolAmbience/VolSFX/VolUI` y snapshots Exterior, Interior y Atrio. Capas en bucle (`AmbientLoops`): dron (Music) y viento (Ambience); fuego en cada brasero y agua en la charca como fuentes 3D (`AmbientEmitter`). Reverberación de piedra (`AudioReverbZone` que sigue al oyente) en la Capilla y el Atrio. Si el mezclador no se pudiera crear, el builder lo avisa y el audio sale sin grupos.
 
-**Escenas**: `Bootstrap` (título: Continuar / Nueva partida / Salir), `PrototypeArena` (Patio de las Voces: santuario, verja-atajo, plaza con pilares y braseros, charca violeta, reliquia, grieta), `SilentChapel` (Capilla Silenciosa: bancos, antorchas, altar, estatua gigante, el Sacristán, la campana funeraria, el pasaje y una cripta con el marco de salida y su propio atajo de vuelta), `AtrioDeLasFabulas` y `ValleDeLasCampanas`.
+**Escenas**: `MainMenu` (menú principal en 3D: Nueva partida / Continuar / Cargar partida / Opciones / Créditos / Salir), `PrototypeArena` (Patio de las Voces: santuario, verja-atajo, plaza con pilares y braseros, charca violeta, reliquia, grieta), `SilentChapel` (Capilla Silenciosa: bancos, antorchas, altar, estatua gigante, el Sacristán, la campana funeraria, el pasaje y una cripta con el marco de salida y su propio atajo de vuelta), `AtrioDeLasFabulas` y `ValleDeLasCampanas`.
 
 ## Arquitectura (`Assets/HollowFable/`)
 
 ```
 Art/          Shaders (Sky, Glow, SkyEye, Painting, BlobShadow), Textures, Materials, Meshes (generados)
 Prefabs/      Jugador, Huecos, Santuario, CasetaMercader, Estatua, Reliquia, Verja, Grieta, Puerta, Brasero…
-Scenes/       Bootstrap, PrototypeArena, SilentChapel, AtrioDeLasFabulas, ValleDeLasCampanas
+Scenes/       MainMenu, PrototypeArena, SilentChapel, AtrioDeLasFabulas, ValleDeLasCampanas
 ScriptableObjects/Weapons/   EspadaHueca, GarraHueca, GarraDesfigurada, CampanaDelSacristan (datos separados de la lógica)
 ScriptableObjects/Fables/    P00…P09 (FableDefinition)
 Settings/     URP asset + renderer

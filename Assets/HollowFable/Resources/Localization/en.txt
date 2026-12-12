@@ -3,7 +3,7 @@
 
 # --- Title, pause, options
 Continuar || Continue
-Nueva partida || New game
+Nueva partida || New Game
 Opciones || Options
 Salir || Quit
 Elegir || Select
@@ -196,3 +196,21 @@ Sello del Margen P07 || Margin Seal P07
 Sello del Margen P08 || Margin Seal P08
 Sello del Margen P09 || Margin Seal P09
 Espada hueca || Hollow Sword
+
+# --- Main menu (Pase 5)
+Un mundo que olvidó cómo terminar || A world that forgot how to end
+Cargar partida || Load Game
+Créditos || Credits
+CARGAR PARTIDA || LOAD GAME
+CRÉDITOS || CREDITS
+Ranura 1 || Slot 1
+Ranura vacía || Empty slot
+Cargar || Load
+Nivel {0} || Level {0}
+Cámara del menú en movimiento || Menu camera drift
+Un prototipo de fábula oscura en tiempo real || A real-time dark fable prototype
+El Desnombrado · Gúmer, el boticario || The Unnamed · Gúmer, the Apothecary
+Animaciones de captura: Mixamo (Sword and Shield Pack) || Motion-capture animation: Mixamo (Sword and Shield Pack)
+Motor: Unity 6 · URP || Engine: Unity 6 · URP
+Música y sonido sintetizados en el propio juego || Music and sound synthesised in-game
+Gracias por jugar. || Thank you for playing.

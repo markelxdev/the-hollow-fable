@@ -123,6 +123,48 @@ namespace HollowFable.EditorTools
             var star = SaveTexture("T_Star4", 64, Star4, 1, clamp: true);
             ParticleMat("M_ParticleSoft", glow, 1f);
             ParticleMat("M_ParticleStar", star, 1.2f);
+
+            // Haces de luz de las vidrieras (Pase 5): aditivos, más intensos arriba y con vetas suaves.
+            ShaftMat("LightShaftBlue", SaveTexture("T_ShaftBlue", 64, (x, y) => Shaft(x, y, new Color(0.45f, 0.55f, 1f)), 1, clamp: true), 1.0f);
+            ShaftMat("LightShaftWarm", SaveTexture("T_ShaftWarm", 64, (x, y) => Shaft(x, y, new Color(1f, 0.62f, 0.32f)), 1, clamp: true), 0.5f);
+        }
+
+        static Color Shaft(int x, int y, Color tint)
+        {
+            float u = (x + 0.5f) / 64f, v = (y + 0.5f) / 64f;
+            float across = Mathf.Exp(-Mathf.Pow((u - 0.5f) / 0.27f, 2f));
+            float streak = 0.8f + 0.2f * Mathf.Sin(u * 37f) * Mathf.Sin(u * 13f + 1f);
+            float along = Mathf.Pow(v, 1.4f) * Mathf.Clamp01((1f - v) * 12f + 0.3f);
+            float k = across * streak * along;
+            return new Color(tint.r * k, tint.g * k, tint.b * k, 1f);
+        }
+
+        void ShaftMat(string name, Texture2D tex, float intensity)
+        {
+            var shader = Shader.Find("HollowFable/Particle");
+            var m = LoadOrCreate<Material>(MatDir + "/M_" + name + ".mat", () => new Material(shader));
+            m.shader = shader;
+            m.SetTexture("_MainTex", tex);
+            m.SetFloat("_Intensity", intensity);
+            m.renderQueue = 3000;
+            EditorUtility.SetDirty(m);
+            _materials[name] = m;
+        }
+
+        /// <summary>Plano con el pivote en su borde superior (haz que cuelga de una ventana), con color de vértice.</summary>
+        public Mesh ShaftQuad()
+        {
+            const string key = "shaft_quad";
+            if (_meshes.TryGetValue(key, out var cached)) return cached;
+            var m = new Mesh
+            {
+                vertices = new[] { new Vector3(-0.5f, -1f, 0), new Vector3(0.5f, -1f, 0), new Vector3(0.5f, 0f, 0), new Vector3(-0.5f, 0f, 0) },
+                uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) },
+                colors = new[] { Color.white, Color.white, Color.white, Color.white },
+                triangles = new[] { 0, 2, 1, 0, 3, 2 },
+            };
+            m.RecalculateBounds();
+            return SaveMesh(key, m);
         }
 
         static void ParticleMat(string name, Texture2D tex, float intensity)

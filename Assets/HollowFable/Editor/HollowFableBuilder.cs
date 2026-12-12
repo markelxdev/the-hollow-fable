@@ -24,7 +24,7 @@ namespace HollowFable.EditorTools
     ///   Menú: Hollow Fable → Construir prototipo
     ///   Batch: Unity -batchmode -executeMethod HollowFable.EditorTools.HollowFableBuilder.BuildAllBatch
     /// Genera texturas, materiales, mallas, armas (ScriptableObjects), prefabs, las escenas
-    /// Bootstrap / PrototypeArena / SilentChapel, URP y los ajustes del proyecto.
+    /// MainMenu / PrototypeArena / SilentChapel, URP y los ajustes del proyecto.
     /// </summary>
     public static partial class HollowFableBuilder
     {
@@ -76,7 +76,7 @@ namespace HollowFable.EditorTools
 
             var scenes = new List<EditorBuildSettingsScene>
             {
-                new EditorBuildSettingsScene(BuildBootstrap(), true),
+                new EditorBuildSettingsScene(BuildMainMenu(), true),
                 new EditorBuildSettingsScene(BuildArena(), true),
                 new EditorBuildSettingsScene(BuildChapel(), true),
                 new EditorBuildSettingsScene(BuildAtrium(), true),
@@ -367,6 +367,22 @@ namespace HollowFable.EditorTools
             var cc = root.AddComponent<CharacterController>();
             cc.height = KnightHeight - 0.06f; cc.radius = 0.38f; cc.center = new Vector3(0, (KnightHeight - 0.06f) * 0.5f, 0); cc.stepOffset = 0.38f; cc.slopeLimit = 50f;
 
+            var rig = KnightVisual(root);
+
+            var pc = root.AddComponent<PlayerController>();
+            root.AddComponent<Mana>();
+            pc.weapon = _sword;
+            pc.rig = rig;
+            var dmg = root.GetComponent<Damageable>();
+            dmg.team = Team.Player; dmg.maxHealth = 100; dmg.maxPoise = 35; dmg.centerHeight = KnightHeight * 0.62f;
+            root.GetComponent<Hitbox>().height = KnightHeight * 0.6f;
+            root.AddComponent<BlobShadow>().material = K.BlobShadow;
+            return root;
+        }
+
+        /// <summary>Aspecto completo del Desnombrado (modelo, esqueleto, clips, capa, visor y contorno), sin control de juego.</summary>
+        static CharacterRig KnightVisual(GameObject root)
+        {
             GameObject body, torso, head, armL, armR, legL, legR;
             _knightInst = null;
             if (_knightModel != null && _mKnight != null)
@@ -419,14 +435,14 @@ namespace HollowFable.EditorTools
             // Clips de captura (Mixamo) sobre el esqueleto: sustituyen la animación procedural del jugador.
             if (_knightInst != null) HumanoidClips.Attach(root, rig, _knightModel, _knightInst, Root + "/Art/Animations/Caballero_Avatar.asset");
             if (_knightInst != null) KnightVisorAndRim(root, _knightInst);
+            return rig;
+        }
 
-            var pc = root.AddComponent<PlayerController>();
-            root.AddComponent<Mana>();
-            pc.weapon = _sword;
-            pc.rig = rig;
-            var dmg = root.GetComponent<Damageable>();
-            dmg.team = Team.Player; dmg.maxHealth = 100; dmg.maxPoise = 35; dmg.centerHeight = KnightHeight * 0.62f;
-            root.GetComponent<Hitbox>().height = KnightHeight * 0.6f;
+        /// <summary>Caballero en la pose de reposo, para el escaparate del menú (sin CharacterController ni PlayerController).</summary>
+        static GameObject ShowcaseKnight(Transform parent, Vector3 pos, float yaw)
+        {
+            var root = Node("Desnombrado", parent, pos, new Vector3(0, yaw, 0));
+            KnightVisual(root);
             root.AddComponent<BlobShadow>().material = K.BlobShadow;
             return root;
         }
@@ -1048,38 +1064,122 @@ namespace HollowFable.EditorTools
 
         // ---------------------------------------------------------------- Bootstrap
 
-        static string BuildBootstrap()
+        /// <summary>
+        /// Menú principal (Pase 5): umbral de una catedral sin techo que se abre al cielo cobalto. Damero en la
+        /// nave, rosetones con haces de luz, antorchas, la campana inmóvil en el arco y el Desnombrado de
+        /// espaldas recortado contra la luna. Espacio negativo arriba para el título y a la izquierda para el menú.
+        /// </summary>
+        static string BuildMainMenu()
         {
-            var scene = NewScene("Titulo", out var world);
-            // Título: el cielo del castillo (8989cf49) con la luna delante del santuario.
+            var scene = NewScene("MenuPrincipal", out var world);
             Atmosphere(Profile("Titulo", p =>
             {
-                p.fogColor = H(0x1A1458); p.fogStart = 8f; p.fogEnd = 34f;
+                p.fogColor = H(0x1A1458); p.fogStart = 16f; p.fogEnd = 70f;
                 p.ambientSky = H(0x5E4EC6); p.ambientEquator = H(0x3A2C80); p.ambientGround = H(0x161226);
-                p.moonDirection = new Vector3(0.3f, 0.45f, 0.85f); p.moonSize = 0.0042f;
-                p.moonLightIntensity = 0.75f;
-                p.stars = 0.8f;
+                p.moonDirection = new Vector3(0.1f, 0.3f, 0.95f); p.moonSize = 0.0058f;
+                p.moonLightIntensity = 0.8f;
+                p.stars = 0.9f;
+                p.droneVolume = 0.03f; // la música del menú ocupa ese hueco
             }));
 
-            Solid("Suelo", world, K.Box(new Vector3(40, 1, 40), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
-            Place(_pShrine, world, Vector3.zero, 200f).GetComponent<Shrine>().shrineId = "title_shrine";
-            Stardust(world, new Vector3(0, 3.5f, 0), new Vector3(26f, 7f, 26f), 12f, H(0xA4AAE8), H(0xB7DDF5));
-            for (int i = 0; i < 7; i++)
-            {
-                float a = i / 7f * Mathf.PI * 2f;
-                Pillar(world, new Vector3(Mathf.Sin(a) * 7.5f, 0, Mathf.Cos(a) * 7.5f), i % 3 == 0 ? 2f : 5f, i % 3 == 0, i);
-            }
-            Place(_pStatue, world, new Vector3(-4, 0, 5), 150f);
-            Place(_pStatue, world, new Vector3(4.5f, 0, 4.5f), 215f);
-            Place(_pBrazier, world, new Vector3(-2.5f, 0, -2f));
-            Place(_pBrazier, world, new Vector3(2.5f, 0, -2f));
+            // Nave y terraza.
+            Solid("Suelo", world, K.Box(new Vector3(16, 1, 26), 0.25f), "Floor", new Vector3(0, -0.5f, -3f));
+            Solid("Terraza", world, K.Box(new Vector3(16, 1, 14), 0.5f), "Flagstone", new Vector3(0, -0.5f, 16f));
+            WallBox(world, "MuroIzq", new Vector3(-8.6f, 6f, -3f), new Vector3(1.2f, 12f, 26f));
+            WallBox(world, "MuroDer", new Vector3(8.6f, 6f, -3f), new Vector3(1.2f, 12f, 26f));
+            WallBox(world, "MuroFondo", new Vector3(0f, 6f, -16.5f), new Vector3(18f, 12f, 1.2f));
+            Crenellations(world, new Vector3(-8.6f, 0, -15f), new Vector3(-8.6f, 0, 9f), 12f);
+            Crenellations(world, new Vector3(8.6f, 0, -15f), new Vector3(8.6f, 0, 9f), 12f);
 
-            var rig = Node("CamaraOrbita", null, Vector3.zero);
-            MakeCamera(rig.transform, new Vector3(0, 2.6f, -8f), new Vector3(9, 0, 0));
-            var title = new GameObject("Titulo").AddComponent<TitleScreen>();
-            title.cameraRig = rig.transform;
+            // Fachada con el gran arco apuntado (abertura de 6 x 10 m).
+            WallBox(world, "FachadaIzq", new Vector3(-5.8f, 7f, 9f), new Vector3(5.6f, 14f, 1.6f), "StoneDark");
+            WallBox(world, "FachadaDer", new Vector3(5.8f, 7f, 9f), new Vector3(5.6f, 14f, 1.6f), "StoneDark");
+            WallBox(world, "Dintel", new Vector3(0f, 12.9f, 9f), new Vector3(6.4f, 2.2f, 1.6f), "StoneDark");
+            Part("DovelaIzq", world, B(4.2f, 0.9f, 1.6f, 1f), "StoneDark", new Vector3(-1.75f, 10.9f, 9f), new Vector3(0, 0, 32f));
+            Part("DovelaDer", world, B(4.2f, 0.9f, 1.6f, 1f), "StoneDark", new Vector3(1.75f, 10.9f, 9f), new Vector3(0, 0, -32f));
+            Part("Clave", world, K.Prism(4, 0.45f, 0f, 0.7f, 1f), "Gold", new Vector3(0, 11.9f, 8.1f), new Vector3(90, 0, 0));
+            Part("MolduraIzq", world, B(0.18f, 10f, 0.3f, 1f), "Bronze", new Vector3(-3.05f, 5f, 8.15f));
+            Part("MolduraDer", world, B(0.18f, 10f, 0.3f, 1f), "Bronze", new Vector3(3.05f, 5f, 8.15f));
+
+            // Campana inmóvil colgada del arco.
+            HangingChain(world, new Vector3(0, 11.6f, 9f), 2.4f);
+            Part("Campana", world, K.Prism(12, 0.95f, 0.38f, 1.35f, 1f), "Bronze", new Vector3(0, 7.85f, 9f));
+            Part("Corona", world, K.Prism(8, 0.3f, 0.18f, 0.25f, 1f), "Bronze", new Vector3(0, 9.2f, 9f));
+            Part("Badajo", world, K.Prism(8, 0.12f, 0.05f, 0.5f, 1f), "IronDark", new Vector3(0, 7.55f, 9f));
+
+            // Columnas de la nave con antorchas hacia el centro.
+            foreach (float z in new[] { -12f, -7f, -2f, 3f })
+            {
+                Pillar(world, new Vector3(-4.8f, 0, z), 8f, false, 0);
+                Pillar(world, new Vector3(4.8f, 0, z), 8f, false, 0);
+            }
+            foreach (float z in new[] { -7f, 3f })
+            {
+                WallTorch(world, new Vector3(-4.15f, 3.2f, z), 90f);
+                WallTorch(world, new Vector3(4.15f, 3.2f, z), -90f);
+            }
+            Place(_pBrazier, world, new Vector3(-2.1f, 0, 5.6f));
+            Place(_pBrazier, world, new Vector3(2.1f, 0, 5.6f));
+
+            // Rosetones altos y sus haces de luz sobre el damero.
+            var violet = new Color(0.55f, 0.4f, 1f);
+            foreach (float z in new[] { -6f, 1f })
+            {
+                RoseWindowAt(world, new Vector3(-7.95f, 8.2f, z), -90f, 3f, violet);
+                RoseWindowAt(world, new Vector3(7.95f, 8.2f, z), 90f, 3f, violet);
+                LightShaft(world, new Vector3(-7.6f, 8.2f, z), new Vector3(-1.8f, 0f, z + 1.5f), 2.6f, "LightShaftBlue");
+                LightShaft(world, new Vector3(7.6f, 8.2f, z), new Vector3(1.8f, 0f, z + 1.5f), 2.6f, "LightShaftBlue");
+            }
+            // Luz de luna que entra por el arco.
+            LightShaft(world, new Vector3(0f, 10.5f, 9.6f), new Vector3(0f, 0f, 1f), 5.2f, "LightShaftBlue");
+
+            // Terraza: balaustrada, estatuas que vigilan y torres lejanas recortadas contra el cielo.
+            WallBox(world, "Balaustrada", new Vector3(0f, 0.55f, 22.6f), new Vector3(16f, 1.1f, 0.5f), "StoneDark");
+            Place(_pStatue, world, new Vector3(-5.5f, 0, 14f), 120f);
+            Place(_pStatue, world, new Vector3(5.5f, 0, 14f), 240f);
+            Tower(world, new Vector3(-15f, -6f, 38f), 2.4f, 18f, "RoofSlate", 1);
+            Tower(world, new Vector3(13f, -8f, 46f), 2.8f, 22f, "RoofTeal", 2);
+            Tower(world, new Vector3(-4f, -10f, 62f), 2f, 20f, "RoofSlate", 3);
+            DeadTree(world, new Vector3(6.2f, 0, 18.5f), 4);
+
+            MossPatch(world, new Vector3(-2.5f, 0, -4f), new Vector2(1.6f, 1.1f), 20f);
+            MossPatch(world, new Vector3(3.1f, 0, 1.5f), new Vector2(1.2f, 0.9f), -35f);
+            MossPatch(world, new Vector3(-6f, 0, 6.5f), new Vector2(1.4f, 2f), 5f);
+            Stardust(world, new Vector3(0, 4.5f, -2f), new Vector3(12f, 8f, 22f), 16f, H(0xA4AAE8), H(0xE1A049));
+            Stardust(world, new Vector3(0, 5f, 15f), new Vector3(16f, 9f, 12f), 10f, H(0xA4AAE8), H(0xB7DDF5));
+
+            // El Desnombrado en el umbral, de espaldas, mirando la luna.
+            ShowcaseKnight(world, new Vector3(0.5f, 0f, 6.3f), 10f);
+
+            var cam = MakeCamera(null, new Vector3(0.8f, 1.7f, -5.5f), new Vector3(-12.8f, -3.2f, 0f));
+            var title = new GameObject("MenuPrincipal").AddComponent<TitleScreen>();
+            title.cameraRig = cam.transform;
             title.firstScene = "PrototypeArena";
-            return Save(scene, "Bootstrap");
+            // La escena de título anterior (Bootstrap) queda sustituida por MainMenu.
+            AssetDatabase.DeleteAsset(SceneDir + "/Bootstrap.unity");
+            return Save(scene, "MainMenu");
+        }
+
+        /// <summary>Haz de luz aditivo (dos planos cruzados) que cae de 'from' a 'to'.</summary>
+        static void LightShaft(Transform parent, Vector3 from, Vector3 to, float width, string mat)
+        {
+            Vector3 dir = to - from;
+            float len = dir.magnitude;
+            dir /= len;
+            Vector3 side = Vector3.Cross(dir, Vector3.forward).sqrMagnitude > 0.01f ? Vector3.Cross(dir, Vector3.forward).normalized : Vector3.right;
+            for (int k = 0; k < 2; k++)
+            {
+                Vector3 normal = Vector3.Cross(side, dir).normalized;
+                if (k == 1) normal = side;
+                var go = Node("Haz", parent, from);
+                go.transform.rotation = Quaternion.LookRotation(normal, -dir);
+                go.transform.localScale = new Vector3(width, len, 1f);
+                go.AddComponent<MeshFilter>().sharedMesh = K.ShaftQuad();
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = K.M(mat);
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
         }
 
         // ------------------------------------------------------------- PrototypeArena
@@ -1360,7 +1460,7 @@ namespace HollowFable.EditorTools
             {
                 scenes = new[]
                 {
-                    SceneDir + "/Bootstrap.unity", SceneDir + "/PrototypeArena.unity", SceneDir + "/SilentChapel.unity",
+                    SceneDir + "/MainMenu.unity", SceneDir + "/PrototypeArena.unity", SceneDir + "/SilentChapel.unity",
                     SceneDir + "/" + AtriumScene + ".unity", SceneDir + "/" + ValleyScene + ".unity",
                 },
                 locationPathName = Path.Combine(dir, "TheHollowFable.exe"),
