@@ -62,6 +62,7 @@ namespace HollowFable.EditorTools
 
             ConfigureProject();
             ConfigureURP();
+            AudioMixerBuilder.Build(Root + "/Resources/Audio/HF_Mixer.mixer");
 
             K = new RetroAssetKit();
             K.BuildTexturesAndMaterials();
@@ -157,6 +158,7 @@ namespace HollowFable.EditorTools
             SetSerialized(aso, "m_AdditionalLightShadowsSupported", 0);
             SetSerialized(aso, "m_AdditionalLightsRenderingMode", 1); // PerPixel
             SetSerialized(aso, "m_AdditionalLightsPerObjectLimit", 8);
+            SetSerialized(aso, "m_SupportsLightLayers", 1); // capas de render: el contorno solo toca al Desnombrado
             SetSerialized(aso, "m_UpscalingFilter", 0);
             aso.ApplyModifiedPropertiesWithoutUndo();
             var rso = new SerializedObject(renderer);
@@ -221,6 +223,9 @@ namespace HollowFable.EditorTools
 
         // ================================================================ helpers
 
+        static AtmosphereProfile _defaultAtmo;
+        static AtmosphereProfile DefaultAtmo => _defaultAtmo != null ? _defaultAtmo : (_defaultAtmo = ScriptableObject.CreateInstance<AtmosphereProfile>());
+
         /// <summary>Luz puntual cálida (o del color dado) con destello aditivo y parpadeo opcional.</summary>
         static GameObject PointGlow(Transform parent, Vector3 pos, Color color, float range, float intensity,
                                     string glowMat, float glowSize, float flicker)
@@ -228,6 +233,15 @@ namespace HollowFable.EditorTools
             var go = Node("Luz", parent, pos);
             var light = go.AddComponent<Light>();
             light.type = LightType.Point;
+            bool warm = color.r > color.b * 1.5f;
+            if (warm)
+            {
+                // Fuego de las referencias: naranja saturado (#E68F5D) que baña muro y suelo en 3-5 m.
+                var p = _atmo != null ? _atmo : DefaultAtmo;
+                color = Color.Lerp(color, p.warmLight, 0.6f);
+                intensity *= p.warmIntensity;
+                range *= p.warmRange;
+            }
             light.color = color;
             light.range = range;
             light.intensity = intensity;
@@ -246,6 +260,13 @@ namespace HollowFable.EditorTools
                 f.target = light;
                 f.glow = glow.transform;
                 f.amount = flicker;
+                if (warm && glowMat == "GlowFire")
+                {
+                    go.AddComponent<AudioSource>().playOnAwake = false;
+                    var e = go.AddComponent<AmbientEmitter>();
+                    e.kind = LoopSfx.Fire;
+                    e.volume = 0.45f;
+                }
             }
             return go;
         }
@@ -386,6 +407,7 @@ namespace HollowFable.EditorTools
             if (_knightInst != null) RigKnightSkin(root, rig, _knightInst);
             // Clips de captura (Mixamo) sobre el esqueleto: sustituyen la animación procedural del jugador.
             if (_knightInst != null) HumanoidClips.Attach(root, rig, _knightModel, _knightInst, Root + "/Art/Animations/Caballero_Avatar.asset");
+            if (_knightInst != null) KnightVisorAndRim(root, _knightInst);
 
             var pc = root.AddComponent<PlayerController>();
             root.AddComponent<Mana>();
@@ -413,6 +435,27 @@ namespace HollowFable.EditorTools
             legR = inst["Thigh.R"].gameObject;
             // El GLB no trae arma: espada procedural en el puño derecho.
             Sword(inst["Hand.R"], new Vector3(0.01f, -0.07f, 0.03f));
+        }
+
+        /// <summary>
+        /// Visor en V #B7DDF5 (emisivo, sin quemar) sobre la celada y luz de contorno fría que solo
+        /// ilumina al Desnombrado (capa de render "Personaje"), para separarlo del fondo nocturno.
+        /// </summary>
+        static void KnightVisorAndRim(GameObject root, SkinnedModel.Instance inst)
+        {
+            var head = inst["Head"];
+            // Rendija en V: dos barras finas que bajan hacia el centro de la celada.
+            // Coordenadas medidas en caballero.hfskin.json (frente de la celada en y≈1.60, z≈0.20; hueso Head en y 1.409, z 0.083).
+            var visor = Node("Visor", head, Vector3.zero);
+            foreach (int sgn in new[] { -1, 1 })
+            {
+                Part(sgn < 0 ? "VisorL" : "VisorR", visor.transform, B(0.1f, 0.02f, 0.014f), "Visor",
+                     new Vector3(0.043f * sgn, 0.198f, 0.128f), new Vector3(0f, -24f * sgn, 22f * sgn));
+            }
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                r.renderingLayerMask = 1u | RimLight.CharacterLayer;
+            var rim = Node("LuzContorno", root.transform, new Vector3(0, 1.75f, 1f)).AddComponent<Light>();
+            rim.gameObject.AddComponent<RimLight>().target = root.transform;
         }
 
         /// <summary>Articulaciones extra y capa con física para el caballero con esqueleto.</summary>
@@ -788,26 +831,49 @@ namespace HollowFable.EditorTools
             return path;
         }
 
+        const string AtmoDir = Root + "/ScriptableObjects/Atmosfera";
+        static AtmosphereProfile _atmo;
+
+        /// <summary>Perfil de atmósfera guardado como asset: parte de los valores por defecto (la Biblia) y aplica los cambios.</summary>
+        static AtmosphereProfile Profile(string name, System.Action<AtmosphereProfile> set)
+        {
+            RetroAssetKit.EnsureFolder(AtmoDir);
+            string path = AtmoDir + "/" + name + ".asset";
+            var p = AssetDatabase.LoadAssetAtPath<AtmosphereProfile>(path);
+            if (p == null)
+            {
+                p = ScriptableObject.CreateInstance<AtmosphereProfile>();
+                AssetDatabase.CreateAsset(p, path);
+            }
+            var fresh = ScriptableObject.CreateInstance<AtmosphereProfile>();
+            EditorUtility.CopySerialized(fresh, p);
+            Object.DestroyImmediate(fresh);
+            p.name = name;
+            set?.Invoke(p);
+            EditorUtility.SetDirty(p);
+            return p;
+        }
+
+        static Color H(int rgb) => AtmosphereProfile.Hex(rgb);
+
         /// <summary>
-        /// Noche N64: niebla coloreada, ambiente en degradado, cielo pintado y luz de luna real.
+        /// Noche N64 a partir del perfil: niebla coloreada, ambiente en tres tonos, cielo pintado y luna real.
         /// Se aplica también a RenderSettings de la escena en el editor (así el build conserva las variantes de niebla).
         /// </summary>
-        static SceneAtmosphere Atmosphere(Color fog, float start, float end, Color ambientSky, Color ambientEquator, Color ambientGround,
-                                          Color zenith, Color clouds, Vector3 moonDir, Color moonLight, float moonIntensity)
+        static SceneAtmosphere Atmosphere(AtmosphereProfile p)
         {
+            _atmo = p;
             var a = new GameObject("Atmosfera").AddComponent<SceneAtmosphere>();
-            a.fogColor = fog; a.fogStart = start; a.fogEnd = end;
-            a.ambientSky = ambientSky; a.ambientEquator = ambientEquator; a.ambientGround = ambientGround;
-            a.skyZenith = zenith; a.cloudColor = clouds; a.moonDirection = moonDir.normalized;
+            a.profile = p;
             a.Apply();
             RenderSettings.skybox = K.Sky;
 
             var moon = new GameObject("Luna").AddComponent<Light>();
             moon.type = LightType.Directional;
-            moon.color = moonLight;
-            moon.intensity = moonIntensity;
+            moon.color = p.moonLight;
+            moon.intensity = p.moonLightIntensity;
             moon.shadows = LightShadows.None;
-            moon.transform.rotation = Quaternion.LookRotation(-moonDir.normalized);
+            moon.transform.rotation = Quaternion.LookRotation(-p.moonDirection.normalized);
             RenderSettings.sun = moon;
             return a;
         }
@@ -889,10 +955,15 @@ namespace HollowFable.EditorTools
         static string BuildBootstrap()
         {
             var scene = NewScene("Titulo", out var world);
-            Atmosphere(new Color(0.13f, 0.08f, 0.3f), 8f, 34f,
-                       new Color(0.32f, 0.26f, 0.62f), new Color(0.2f, 0.14f, 0.36f), new Color(0.07f, 0.06f, 0.11f),
-                       new Color(0.03f, 0.03f, 0.2f), new Color(0.34f, 0.24f, 0.7f), new Vector3(0.3f, 0.45f, 0.85f),
-                       new Color(0.62f, 0.68f, 1f), 0.75f);
+            // Título: el cielo del castillo (8989cf49) con la luna delante del santuario.
+            Atmosphere(Profile("Titulo", p =>
+            {
+                p.fogColor = H(0x1A1458); p.fogStart = 8f; p.fogEnd = 34f;
+                p.ambientSky = H(0x5E4EC6); p.ambientEquator = H(0x3A2C80); p.ambientGround = H(0x161226);
+                p.moonDirection = new Vector3(0.3f, 0.45f, 0.85f); p.moonSize = 0.0042f;
+                p.moonLightIntensity = 0.75f;
+                p.stars = 0.8f;
+            }));
 
             Solid("Suelo", world, K.Box(new Vector3(40, 1, 40), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
             Place(_pShrine, world, Vector3.zero, 200f).GetComponent<Shrine>().shrineId = "title_shrine";
@@ -919,10 +990,14 @@ namespace HollowFable.EditorTools
         static string BuildArena()
         {
             var scene = NewScene("PatioDeLasVoces", out var world);
-            Atmosphere(new Color(0.16f, 0.12f, 0.42f), 16f, 64f,
-                       new Color(0.42f, 0.36f, 0.8f), new Color(0.3f, 0.22f, 0.5f), new Color(0.12f, 0.1f, 0.18f),
-                       new Color(0.02f, 0.04f, 0.22f), new Color(0.3f, 0.25f, 0.68f), new Vector3(-0.45f, 0.5f, 0.75f),
-                       new Color(0.6f, 0.68f, 1f), 0.85f);
+            // Patio: castillo bajo cielo cobalto con luna (8989cf49, images1); antorchas naranjas.
+            Atmosphere(Profile("Patio", p =>
+            {
+                p.fogColor = H(0x1C1650); p.fogStart = 16f; p.fogEnd = 64f;
+                p.ambientSky = H(0x6852D4); p.ambientEquator = H(0x40308C); p.ambientGround = H(0x1A1430);
+                p.moonDirection = new Vector3(-0.45f, 0.5f, 0.75f);
+                p.moonLightIntensity = 0.85f;
+            }));
 
             // Suelo y murallas exteriores (con almenas).
             Solid("Suelo", world, K.Box(new Vector3(64, 1, 64), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
@@ -1003,6 +1078,10 @@ namespace HollowFable.EditorTools
 
             // Charca violeta (decorado): refleja la luna.
             Part("CharcaVioleta", world, K.Box(new Vector3(7, 0.06f, 7), 0.25f), "PoolViolet", new Vector3(18, 0.03f, 13));
+            var agua = Node("SonidoAgua", world, new Vector3(18, 0.4f, 13));
+            agua.AddComponent<AudioSource>().playOnAwake = false;
+            var ae = agua.AddComponent<AmbientEmitter>();
+            ae.kind = LoopSfx.Water; ae.volume = 0.5f; ae.minDistance = 2f; ae.maxDistance = 11f;
 
             // Ojos en el cielo que siguen al jugador (ambientación).
             BuildSkyEyes(world);
@@ -1018,10 +1097,19 @@ namespace HollowFable.EditorTools
         static string BuildChapel()
         {
             var scene = NewScene("CapillaSilenciosa", out var world);
-            Atmosphere(new Color(0.2f, 0.1f, 0.34f), 12f, 44f,
-                       new Color(0.4f, 0.3f, 0.62f), new Color(0.3f, 0.2f, 0.44f), new Color(0.12f, 0.09f, 0.16f),
-                       new Color(0.03f, 0.02f, 0.14f), new Color(0.25f, 0.16f, 0.45f), new Vector3(0.3f, 0.6f, 0.7f),
-                       new Color(0.55f, 0.6f, 0.95f), 0.45f);
+            // Capilla: interior violeta con vidriera roja y haz de luz (images7). Reverberación de piedra.
+            Atmosphere(Profile("Capilla", p =>
+            {
+                p.fogColor = H(0x2E1A47); p.fogStart = 12f; p.fogEnd = 44f;
+                p.ambientSky = H(0x6A46A4); p.ambientEquator = H(0x46306E); p.ambientGround = H(0x1C1228);
+                p.skyZenith = H(0x120A2E); p.skyMid = H(0x2A1440); p.skyGround = H(0x0E0911);
+                p.cloudShadow = H(0x24112E); p.cloudLit = H(0x3F154D); p.cloudRim = H(0x93403E); p.cobalt = H(0x3A1A8C);
+                p.nebulaAmount = 0.5f;
+                p.moonDirection = new Vector3(0.3f, 0.6f, 0.7f);
+                p.moonLight = H(0x9A8CF0); p.moonLightIntensity = 0.45f;
+                p.rimColor = H(0x9088FF);
+                p.audioSnapshot = "Interior"; p.windVolume = 0.12f; p.reverb = AudioReverbPreset.StoneCorridor;
+            }));
 
             Solid("Suelo", world, K.Box(new Vector3(24, 1, 48), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
             Solid("Techo", world, K.Box(new Vector3(26, 1, 50), 0.25f), "StoneDark", new Vector3(0, 9.5f, 0));

@@ -72,13 +72,15 @@ Estado frente al canon V3: incrementos **B** (render limpio y Lucidez eliminada)
   `PlayerProgression` guarda nivel, rangos, Ecos y los recursos actuales (vida, estamina y maná viajan entre escenas).
 
 **Dirección artística** (N64 / CGI 90 liso, según el canon y `Docs/ArtReferences/`): materiales `URP/Simple Lit` (Blinn-Phong) con especular suave y sin normal maps. Texturas pequeñas (64–128 px las del mundo, 256 px las de los modelos) con filtrado **trilineal** y mipmaps, nunca Point. Noche saturada:
-- cielo pintado (`HollowFable/Sky`) cobalto/violeta con nubes y luna;
-- niebla lineal coloreada y ambiente en degradado (`SceneAtmosphere`);
-- luz de luna direccional;
-- luces puntuales cálidas con parpadeo (`LightFlicker`) en braseros, antorchas, santuario, farol y grieta, más destellos aditivos (`HollowFable/Glow`);
+- un **perfil de atmósfera** por escena (`AtmosphereProfile`, assets en `ScriptableObjects/Atmosfera/`: Titulo, Patio, Capilla, Atrio, Valle) con los colores medidos en las referencias: cielo, niebla, ambiente en tres tonos, luna, fuego, contorno y sonido de la zona. `SceneAtmosphere` lo aplica;
+- cielo pintado procedural (`HollowFable/Sky`, sin texturas): degradado índigo/cobalto, nubes en remolino con interior iluminado y borde lavanda hacia la luna, acentos cobalto, nebulosa, estrellas que titilan (algunas con destello en cruz) y luna con cráteres y halo;
+- luz de luna direccional fría y luces puntuales cálidas (#F08440) con parpadeo (`LightFlicker`) que bañan muro y suelo, más destellos aditivos (`HollowFable/Glow`);
+- el Desnombrado se separa del fondo con una luz de contorno fría (`RimLight`) que solo toca su capa de render, y un visor en V emisivo #B7DDF5;
 - sombras "blob" de borde suave.
 
-Los personajes usan normales suavizadas. La UI conserva los glifos de píxel en sus marcos. Audio sintetizado (22 kHz) con un dron nocturno.
+Los personajes usan normales suavizadas. La UI conserva los glifos de píxel en sus marcos.
+
+**Audio** (sintetizado a 22 kHz, sin assets): mezclador `Resources/Audio/HF_Mixer` creado por el builder (`AudioMixerBuilder`, por reflexión sobre la API interna del editor) con grupos Master → Music, Ambience, SFX y UI, volúmenes expuestos `VolMaster/VolMusic/VolAmbience/VolSFX/VolUI` y snapshots Exterior, Interior y Atrio. Capas en bucle (`AmbientLoops`): dron (Music) y viento (Ambience); fuego en cada brasero y agua en la charca como fuentes 3D (`AmbientEmitter`). Reverberación de piedra (`AudioReverbZone` que sigue al oyente) en la Capilla y el Atrio. Si el mezclador no se pudiera crear, el builder lo avisa y el audio sale sin grupos.
 
 **Escenas**: `Bootstrap` (título: Continuar / Nueva partida / Salir), `PrototypeArena` (Patio de las Voces: santuario, verja-atajo, plaza con pilares y braseros, charca violeta, reliquia, grieta), `SilentChapel` (Capilla Silenciosa: bancos, antorchas, altar, estatua gigante, el Sacristán, la campana funeraria, el pasaje y una cripta con el marco de salida y su propio atajo de vuelta), `AtrioDeLasFabulas` y `ValleDeLasCampanas`.
 

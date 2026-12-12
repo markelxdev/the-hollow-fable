@@ -73,6 +73,8 @@ namespace HollowFable.EditorTools
             Mat("Spectral", white, new Color(0.3f, 0.4f, 0.45f), 0.3f, new Color(0.55f, 0.8f, 0.95f));
             Mat("Rift", white, new Color(0.1f, 0.05f, 0.2f), 0f, new Color(0.5f, 0.22f, 0.95f), cullOff: true);
             Mat("Eyes", white, Color.black, 0f, new Color(1f, 0.15f, 0.12f));
+            // Visor del Desnombrado: #B7DDF5 sin pasar de 1 (no quema con HDR apagado).
+            Mat("Visor", white, Color.black, 0f, new Color(0.718f, 0.867f, 0.961f));
             Mat("PoolViolet", floor, new Color(0.15f, 0.12f, 0.35f), 0.6f, new Color(0.1f, 0.06f, 0.26f));
             Mat("PotionAmber", white, new Color(0.35f, 0.18f, 0.05f), 0.6f, new Color(0.95f, 0.6f, 0.15f));
             Mat("PotionGreen", white, new Color(0.1f, 0.25f, 0.08f), 0.6f, new Color(0.45f, 0.85f, 0.3f));

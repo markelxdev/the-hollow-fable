@@ -303,10 +303,16 @@ namespace HollowFable.EditorTools
         static string BuildAtrium()
         {
             var scene = NewScene("AtrioDeLasFabulas", out var world);
-            Atmosphere(new Color(0.16f, 0.12f, 0.36f), 20f, 70f,
-                       new Color(0.48f, 0.42f, 0.78f), new Color(0.34f, 0.27f, 0.52f), new Color(0.16f, 0.13f, 0.2f),
-                       new Color(0.02f, 0.03f, 0.2f), new Color(0.32f, 0.24f, 0.68f), new Vector3(0.2f, 0.55f, 0.8f),
-                       new Color(0.62f, 0.68f, 1f), 0.6f);
+            // Atrio: cielo estrellado con nebulosa y pocas nubes (image y los vídeos de referencia).
+            Atmosphere(Profile("Atrio", p =>
+            {
+                p.fogColor = H(0x1B1450); p.fogStart = 20f; p.fogEnd = 70f;
+                p.ambientSky = H(0x5E50C2); p.ambientEquator = H(0x3A2C70); p.ambientGround = H(0x161226);
+                p.nebula = H(0x5020D2); p.nebulaAmount = 0.45f; p.stars = 1f; p.cloudCover = 0.58f;
+                p.moonDirection = new Vector3(0.2f, 0.55f, 0.8f);
+                p.moonLightIntensity = 0.6f;
+                p.audioSnapshot = "Atrio"; p.windVolume = 0.18f; p.reverb = AudioReverbPreset.Hallway;
+            }));
             world.gameObject.AddComponent<FableSceneGuard>().fableId = "";
             world.gameObject.AddComponent<AtriumIntro>();
 
@@ -378,10 +384,18 @@ namespace HollowFable.EditorTools
         static string BuildValley()
         {
             var scene = NewScene("ValleDeLasCampanas", out var world);
-            Atmosphere(new Color(0.3f, 0.3f, 0.36f), 18f, 70f,
-                       new Color(0.5f, 0.5f, 0.6f), new Color(0.34f, 0.33f, 0.36f), new Color(0.16f, 0.16f, 0.12f),
-                       new Color(0.12f, 0.14f, 0.3f), new Color(0.5f, 0.42f, 0.4f), new Vector3(-0.3f, 0.35f, 0.9f),
-                       new Color(0.85f, 0.8f, 0.75f), 0.8f);
+            // Valle: aldea bajo nubes cobalto con ventanas cálidas (LmpwZw1); canon gris, marrón y verde apagado.
+            Atmosphere(Profile("Valle", p =>
+            {
+                p.fogColor = H(0x262844); p.fogStart = 18f; p.fogEnd = 70f;
+                p.ambientSky = H(0x646896); p.ambientEquator = H(0x44465E); p.ambientGround = H(0x222218);
+                p.skyZenith = H(0x0A072B); p.skyMid = H(0x19144D); p.skyGround = H(0x0E1012);
+                p.cloudShadow = H(0x1A1C3A); p.cloudLit = H(0x3A3E7A); p.cloudRim = H(0xA4AAE8); p.cobalt = H(0x2A2C8A);
+                p.nebulaAmount = 0.08f; p.stars = 0.45f; p.cloudCover = 0.38f;
+                p.moonDirection = new Vector3(-0.3f, 0.35f, 0.9f); p.moonSize = 0.0042f;
+                p.moonLight = H(0xA6ACD8); p.moonLightIntensity = 0.85f;
+                p.windVolume = 0.45f;
+            }));
             world.gameObject.AddComponent<FableSceneGuard>().fableId = "P01";
 
             Solid("Suelo", world, K.Box(new Vector3(70, 1, 70), 0.2f), "Grass", new Vector3(0, -0.5f, 0));

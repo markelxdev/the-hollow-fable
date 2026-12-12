@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Audio;
+using HollowFable.Core.Retro;
 
 namespace HollowFable.Core
 {
@@ -30,7 +32,8 @@ namespace HollowFable.Core
 
     /// <summary>
     /// Audio retro sintetizado por código (22 kHz, ruido y ondas cuadradas), sin assets.
-    /// Incluye un dron ambiental nocturno filtrado.
+    /// Mezclador Resources/Audio/HF_Mixer (grupos Master, Music, Ambience, SFX, UI y un snapshot por zona),
+    /// capas de ambiente en bucle (dron y viento) y reverberación de piedra según el perfil de atmósfera.
     /// Uso: AudioService.Play(Sfx.Hit, posicion).
     /// </summary>
     public sealed class AudioService : MonoBehaviour
@@ -43,17 +46,51 @@ namespace HollowFable.Core
 
         readonly Dictionary<Sfx, AudioClip> _clips = new Dictionary<Sfx, AudioClip>();
         AudioSource[] _voices;
+        AudioSource _uiVoice;
         int _nextVoice;
-        AudioSource _drone;
+        AudioSource _drone, _wind;
         AudioLowPassFilter _droneFilter;
+        AudioReverbZone _reverb;
+        AudioMixer _mixer;
+        readonly Dictionary<string, AudioMixerGroup> _groups = new Dictionary<string, AudioMixerGroup>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => _instance = null;
+
+        /// <summary>Grupo del mezclador por nombre (Music, Ambience, SFX, UI); null si no hay mezclador.</summary>
+        public static AudioMixerGroup Group(string name)
+        {
+            if (_instance == null || _instance._mixer == null) return null;
+            if (_instance._groups.TryGetValue(name, out var g)) return g;
+            var found = _instance._mixer.FindMatchingGroups("Master/" + name);
+            g = found != null && found.Length > 0 ? found[0] : null;
+            _instance._groups[name] = g;
+            return g;
+        }
+
+        /// <summary>Aplica el sonido de la zona: snapshot, capas de ambiente y reverberación.</summary>
+        public static void ApplyZone(AtmosphereProfile p, float transition = 1.5f)
+        {
+            if (_instance == null || p == null) return;
+            var i = _instance;
+            if (i._mixer != null)
+            {
+                var snap = i._mixer.FindSnapshot(p.audioSnapshot);
+                if (snap != null) snap.TransitionTo(transition);
+            }
+            i._wind.volume = p.windVolume;
+            i._drone.volume = p.droneVolume;
+            i._reverb.enabled = p.reverb != AudioReverbPreset.Off;
+            if (i._reverb.enabled) i._reverb.reverbPreset = p.reverb;
+        }
 
         void Awake()
         {
             if (_instance != null && _instance != this) { Destroy(this); return; }
             _instance = this;
+
+            _mixer = Resources.Load<AudioMixer>("Audio/HF_Mixer");
+            if (_mixer == null) Debug.LogWarning("[HollowFable] Sin mezclador Resources/Audio/HF_Mixer: el audio sale sin grupos.");
 
             _voices = new AudioSource[Voices];
             for (int i = 0; i < Voices; i++)
@@ -63,18 +100,46 @@ namespace HollowFable.Core
                 src.spatialBlend = 0f;
                 _voices[i] = src;
             }
+            _uiVoice = gameObject.AddComponent<AudioSource>();
+            _uiVoice.playOnAwake = false;
+            _uiVoice.spatialBlend = 0f;
+            _uiVoice.reverbZoneMix = 0f;
 
             foreach (Sfx s in Enum.GetValues(typeof(Sfx))) _clips[s] = Build(s);
 
             var droneGo = new GameObject("Drone");
             droneGo.transform.SetParent(transform, false);
             _drone = droneGo.AddComponent<AudioSource>();
-            _drone.clip = BuildDrone();
+            _drone.clip = AmbientLoops.Get(LoopSfx.Drone);
             _drone.loop = true;
-            _drone.volume = 0.22f;
+            _drone.volume = 0.16f;
             _drone.spatialBlend = 0f;
+            _drone.reverbZoneMix = 0f;
             _droneFilter = droneGo.AddComponent<AudioLowPassFilter>();
+
+            var windGo = new GameObject("Viento");
+            windGo.transform.SetParent(transform, false);
+            _wind = windGo.AddComponent<AudioSource>();
+            _wind.clip = AmbientLoops.Get(LoopSfx.Wind);
+            _wind.loop = true;
+            _wind.volume = 0.3f;
+            _wind.spatialBlend = 0f;
+            _wind.reverbZoneMix = 0f;
+
+            // Reverberación de piedra: zona que sigue al oyente (se activa en interiores).
+            var revGo = new GameObject("Reverberacion");
+            revGo.transform.SetParent(transform, false);
+            _reverb = revGo.AddComponent<AudioReverbZone>();
+            _reverb.minDistance = 500f;
+            _reverb.maxDistance = 600f;
+            _reverb.enabled = false;
+
+            foreach (var v in _voices) v.outputAudioMixerGroup = Group("SFX");
+            _uiVoice.outputAudioMixerGroup = Group("UI");
+            _drone.outputAudioMixerGroup = Group("Music");
+            _wind.outputAudioMixerGroup = Group("Ambience");
             _drone.Play();
+            _wind.Play();
         }
 
         void Start()
@@ -82,7 +147,13 @@ namespace HollowFable.Core
             // Dron nocturno constante: grave y discreto (sin dependencia de ninguna estadística).
             _droneFilter.cutoffFrequency = 900f;
             _drone.pitch = 0.95f;
-            _drone.volume = 0.18f;
+            if (SceneAtmosphere.Current != null) ApplyZone(SceneAtmosphere.Current.profile, 0f);
+        }
+
+        void LateUpdate()
+        {
+            var listener = Camera.main;
+            if (listener != null) _reverb.transform.position = listener.transform.position;
         }
 
         /// <summary>Reproduce un efecto. Con posición, se atenúa con la distancia a la cámara.</summary>
@@ -100,8 +171,9 @@ namespace HollowFable.Core
                     if (v <= 0.01f) return;
                 }
             }
-            var src = _instance._voices[_instance._nextVoice];
-            _instance._nextVoice = (_instance._nextVoice + 1) % Voices;
+            bool ui = sfx == Sfx.UIMove || sfx == Sfx.UISelect;
+            var src = ui ? _instance._uiVoice : _instance._voices[_instance._nextVoice];
+            if (!ui) _instance._nextVoice = (_instance._nextVoice + 1) % Voices;
             src.pitch = 1f + UnityEngine.Random.Range(-pitchJitter, pitchJitter);
             src.PlayOneShot(_instance._clips[sfx], v);
         }
@@ -139,16 +211,6 @@ namespace HollowFable.Core
                 case Sfx.EnemyAlert: return Mix("alert", 0.4f, (t, i) => 0.3f * Square(i, Mathf.Lerp(180f, 120f, t / 0.4f)) * Env(t, 0.02f, 0.4f));
             }
             return Mix("silence", 0.05f, (t, i) => 0f);
-        }
-
-        static AudioClip BuildDrone()
-        {
-            const float len = 8f; // múltiplo de los periodos para que el bucle no "clique"
-            return Mix("drone", len, (t, i) =>
-                0.35f * Sine(i, 55f) +
-                0.25f * Sine(i, 82.5f) * (0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * t / len * 2f)) +
-                0.12f * Sine(i, 110.25f) +
-                0.08f * Rand());
         }
 
         // Ruido filtrado (paso bajo de un polo) con envolvente y "brillo" variable.

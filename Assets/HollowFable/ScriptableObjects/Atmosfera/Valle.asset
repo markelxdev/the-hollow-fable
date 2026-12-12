@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fca0ce49ed304e409c62729dcea1d29, type: 3}
+  m_Name: Valle
+  m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Core.Retro.AtmosphereProfile
+  fogColor: {r: 0.14901961, g: 0.15686275, b: 0.26666668, a: 1}
+  fogStart: 18
+  fogEnd: 70
+  ambientSky: {r: 0.39215687, g: 0.40784314, b: 0.5882353, a: 1}
+  ambientEquator: {r: 0.26666668, g: 0.27450982, b: 0.36862746, a: 1}
+  ambientGround: {r: 0.13333334, g: 0.13333334, b: 0.09411765, a: 1}
+  skyZenith: {r: 0.039215688, g: 0.02745098, b: 0.16862746, a: 1}
+  skyMid: {r: 0.09803922, g: 0.078431375, b: 0.3019608, a: 1}
+  skyGround: {r: 0.05490196, g: 0.0627451, b: 0.07058824, a: 1}
+  cloudShadow: {r: 0.101960786, g: 0.10980392, b: 0.22745098, a: 1}
+  cloudLit: {r: 0.22745098, g: 0.24313726, b: 0.47843137, a: 1}
+  cloudRim: {r: 0.6431373, g: 0.6666667, b: 0.9098039, a: 1}
+  cobalt: {r: 0.16470589, g: 0.17254902, b: 0.5411765, a: 1}
+  nebula: {r: 0.24705882, g: 0.08235294, b: 0.3019608, a: 1}
+  nebulaAmount: 0.08
+  stars: 0.45
+  cloudCover: 0.38
+  cloudScale: 0.55
+  cloudSpeed: 0.012
+  moonDirection: {x: -0.3, y: 0.35, z: 0.9}
+  moonColor: {r: 0.69803923, g: 0.7058824, b: 0.83137256, a: 1}
+  moonHalo: {r: 0.34509805, g: 0.41960785, b: 0.9137255, a: 1}
+  moonSize: 0.0042
+  moonLight: {r: 0.6509804, g: 0.6745098, b: 0.84705883, a: 1}
+  moonLightIntensity: 0.85
+  warmLight: {r: 0.9411765, g: 0.5176471, b: 0.2509804, a: 1}
+  warmIntensity: 3.4
+  warmRange: 1.5
+  rimColor: {r: 0.4862745, g: 0.5254902, b: 1, a: 1}
+  rimIntensity: 1
+  audioSnapshot: Exterior
+  windVolume: 0.45
+  droneVolume: 0.16
+  reverb: 0
