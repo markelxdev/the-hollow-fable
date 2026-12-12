@@ -1,6 +1,6 @@
 # Cómo colaborar en The Hollow Fable
 
-Repositorio privado: `https://github.com/MarkelMB/the-hollow-fable`. Cada persona trabaja en su rama con su IA
+Repositorio privado de la organización markelxdev: `https://github.com/markelxdev/the-hollow-fable`. Cada persona trabaja en su rama con su IA
 (Claude Code, Codex, Antigravity…), y solo el dueño (MarkelMB) mete cambios en `main`, revisando cada Pull Request.
 Las reglas para las IAs están en [AGENTS.md](../AGENTS.md). Claude Code las lee desde `CLAUDE.md` y Antigravity
 desde `GEMINI.md`; los dos apuntan a `AGENTS.md`.
@@ -28,13 +28,14 @@ desde `GEMINI.md`; los dos apuntan a `AGENTS.md`.
 
 Límite honesto: con GitHub gratis y repo privado, el servidor no puede *impedir* un push a `main` de alguien que se
 salte el bloqueo local a propósito (`--no-verify`). Lo detecta y avisa, y todo se puede revertir. Para un bloqueo
-total en el servidor hace falta GitHub Pro (unos 4 $/mes). Con Pro, en Settings → Branches se protege `main`:
+total en el servidor, la organización necesita el plan GitHub Team. Con él, en Settings → Rules se protege `main`:
 PR obligatorio, 1 aprobación y la comprobación «Guardia del PR» en verde.
 
 ## Para el dueño (MarkelMB): invitar a alguien
 
-1. En GitHub: **Settings → Collaborators → Add people**, y escribe su usuario de GitHub. O desde una terminal:
-   `gh api -X PUT repos/MarkelMB/the-hollow-fable/collaborators/<usuario>`
+1. En el repositorio: **Settings → Collaborators and teams → Add people**, escribe su usuario de GitHub y dale el rol
+   **Write**. Ser miembro de la organización no basta: por defecto los miembros solo pueden leer. O desde una terminal:
+   `gh api -X PUT repos/markelxdev/the-hollow-fable/collaborators/<usuario> -f permission=push`
 2. Crea un Issue por tarea (**Issues → New issue → Tarea**) y asígnaselo. Indica la zona y los archivos, para que
    nadie más los toque a la vez.
 3. Cuando abra su PR, revísalo, mira que «Guardia del PR» esté en verde y pulsa **Squash and merge**.
@@ -54,14 +55,14 @@ PR obligatorio, 1 aprobación y la comprobación «Guardia del PR» en verde.
 
 ## Para quien colabora: primera vez
 
-1. Acepta la invitación del correo de GitHub (o en `https://github.com/MarkelMB/the-hollow-fable/invitations`).
+1. Acepta la invitación del correo de GitHub (o en `https://github.com/markelxdev/the-hollow-fable/invitations`).
 2. Instala:
    - Git (en Windows, *Git for Windows*, que trae Git Bash y `sh`);
    - GitHub CLI (`gh`) y ejecuta `gh auth login`;
    - Unity Hub con **Unity 6000.6.12f1** exacta: otra versión reimporta y cambia archivos.
 3. Clona y prepara (sustituye `ana` por tu nombre corto en minúsculas):
    ```
-   gh repo clone MarkelMB/the-hollow-fable
+   gh repo clone markelxdev/the-hollow-fable
    cd the-hollow-fable
    sh tools/setup.sh ana
    ```
