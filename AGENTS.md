@@ -81,6 +81,8 @@ Lo comprueban el bloqueo local y la guardia del PR. Tras fusionar, el dueño reg
 - Compilar y regenerar: `sh tools/regenerar.sh` (Unity cerrado). Al final aparece `[HollowFable] Prototipo construido.`
 - QA automática (Windows): `sh tools/regenerar.sh --qa` hace la build de Windows y ejecuta el recorrido `-hfCapture`.
   Escribe `Logs/qa/log.txt`, cuya primera línea es `errores: N`. Las líneas `QA FALLO` son errores.
+  **No toques el teclado ni el ratón mientras corre**: el juego los recibe y estropea el recorrido.
+  Si el log muestra líneas `[input]`, repite la prueba.
 
 ## 6. Si algo sale mal
 

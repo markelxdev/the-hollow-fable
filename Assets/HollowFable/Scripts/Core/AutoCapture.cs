@@ -877,7 +877,9 @@ namespace HollowFable.Core
             player = PlayerController.Instance;
             Expect(Active == FableCatalog.AtriumScene && player != null && Vector3.Distance(player.transform.position, new Vector3(72f, 0f, 29f)) < 0.6f,
                    "marco final → Atrio en ARRIVAL_P01 (72, 0, 29)");
-            Expect(Find<DialogueNPC>(n => n.displayName == "Osric") != null, "Osric invitado aparece en el patio del Atrio");
+            int osrics = 0;
+            foreach (var n in FindObjectsByType<DialogueNPC>(FindObjectsSortMode.None)) if (n.displayName == "Osric") osrics++;
+            Expect(osrics == 1, "Osric invitado aparece en el patio del Atrio, una sola vez");
             Expect(!FableProgressionService.PendingPresentation("P02") && FableProgressionService.State("P02").presentationShown,
                    "al llegar al Atrio se presenta la apertura de P02");
             Expect(GameObject.Find("VelaNueva") != null, "con P01 reparado se enciende una vela nueva en la mesa");
@@ -1133,6 +1135,12 @@ namespace HollowFable.Core
             var st = FableProgressionService.State("P01");
             Expect(st.bossResolved && !st.resolutionCommitted && rite.ActiveAdds == 0 && !bossGate.blocker.activeSelf && ropeGate.blocker.activeSelf,
                    "Rey vencido: los convocados se retiran, se abre el paso a la cuerda; P01 aún sin reparar");
+            // 13.I: guardar y cargar entre el Rey y la cuerda.
+            s.Save();
+            s.LoadGame();
+            st = FableProgressionService.State("P01");
+            Expect(st.bossResolved && !st.resolutionCommitted && !FableProgressionService.PendingPresentation("P02") && !FableProgressionService.IsUnlocked("P02"),
+                   "guardar y cargar tras el Rey y antes de la cuerda: Rey vencido, sin sello ni P02");
 
             Face(player, rope.transform.position + new Vector3(0f, 0f, -2.2f), rope.transform.position);
             rope.Interact(player);
@@ -1140,6 +1148,16 @@ namespace HollowFable.Core
             Expect(st.conclusionActed && st.resolutionCommitted && !ropeGate.blocker.activeSelf && !rope.passageWall.activeSelf
                    && FableProgressionService.Flag("V_ROPE_RELEASED") && FableProgressionService.Flag("V_BOSS_DEFEATED"),
                    "liberar la cuerda: conclusión y reparación de P01 en el mismo paso; V12 abierto");
+            int echoesAfterRope = s.Echoes;
+            rope.Interact(player);
+            yield return new WaitForSecondsRealtime(0.2f);
+            Expect(s.Echoes == echoesAfterRope && FableProgressionService.State("P01").resolutionCommitted, "repetir la cuerda no da nada otra vez");
+            // 13.I: cerrar el juego tras la cuerda y antes de volver.
+            s.Save();
+            s.LoadGame();
+            st = FableProgressionService.State("P01");
+            Expect(st.resolutionCommitted && FableProgressionService.PendingPresentation("P02"),
+                   "guardar y cargar tras la cuerda: P01 reparado y la presentación de P02 sigue pendiente");
             yield return Shot("42_cuerda_liberada", 1.2f);
             Expect(MarginBook.Page(0).Contains("campana real dirigía"), "el libro registra P01-FACT");
             var proc = FindAnyObjectByType<Procession>();
@@ -1164,8 +1182,27 @@ namespace HollowFable.Core
                 ChoiceMenu.Pick(0);
                 Expect(s.HasFlag("OSRIC_INVITED"), "invitar a Osric pone OSRIC_INVITED");
                 ChoiceMenu.Pick(-1);
+                yield return new WaitForSecondsRealtime(0.2f);
+                Expect(!osric.gameObject.activeInHierarchy, "Osric invitado deja el Valle");
             }
             else Expect(false, "Osric en V01 al volver");
+
+            // 13.D: muerte, depósito de Ecos y segunda muerte (lógica de partida, sin matar al jugador del recorrido).
+            int e0 = s.Echoes, lvl = s.Data.progression.level;
+            Vector3 at = player.transform.position;
+            s.OnPlayerDeath(at);
+            Expect(s.Echoes == 0 && s.Data.hasRemnant && s.Data.remnantEchoes == e0, "muerte: los Ecos quedan en el suelo");
+            int got = s.CollectRemnant(), again = s.CollectRemnant();
+            Expect(got == e0 && again == 0 && s.Echoes == e0 && s.Data.progression.level == lvl
+                   && FableProgressionService.State("P00").resolutionCommitted && FableProgressionService.State("P01").resolutionCommitted,
+                   "Ecos recuperables una sola vez; no se pierden sellos ni nivel");
+            s.AddEchoes(-s.Echoes + 40);
+            s.OnPlayerDeath(at);
+            s.AddEchoes(10);
+            s.OnPlayerDeath(at);
+            Expect(s.Data.hasRemnant && s.Data.remnantEchoes == 10, "una segunda muerte sustituye el depósito anterior");
+            s.CollectRemnant();
+            s.AddEchoes(-s.Echoes + e0);
         }
 
         IEnumerator Run()
