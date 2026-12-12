@@ -1,4 +1,3 @@
-using HollowFable.AI;
 using HollowFable.Core;
 using HollowFable.Player;
 using HollowFable.UI;
@@ -7,8 +6,9 @@ using UnityEngine;
 namespace HollowFable.World
 {
     /// <summary>
-    /// Santuario: descansar restaura vida, estamina y frascos, guarda la partida,
-    /// hace reaparecer a los enemigos y abre el menú del santuario.
+    /// Santuario del Silencio: al interactuar abre su menú (Descansar, Mejorar atributos…).
+    /// Descansar restaura los tres recursos y los frascos, guarda y hace reaparecer a los enemigos.
+    /// Tocarlo lo marca como descubierto (flag "shrine:&lt;id&gt;", para Viajar).
     /// Necesita un SpawnPoint con el mismo id delante.
     /// </summary>
     public sealed class Shrine : Interactable
@@ -20,7 +20,7 @@ namespace HollowFable.World
 
         Vector3 _flameScale;
 
-        public override string Prompt => "Descansar";
+        public override string Prompt => "Arrodillarse";
 
         void Start()
         {
@@ -39,9 +39,7 @@ namespace HollowFable.World
 
         public override void Interact(PlayerController player)
         {
-            player.RestoreAll();
-            if (GameSession.Instance != null) GameSession.Instance.RestAt(shrineId);
-            EnemyBrain.ResetAll();
+            if (GameSession.Instance != null) GameSession.Instance.SetFlag("shrine:" + shrineId);
             AudioService.Play(Sfx.Shrine);
             ShrineMenu.Open(this);
         }

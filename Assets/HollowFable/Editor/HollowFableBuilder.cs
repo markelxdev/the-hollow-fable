@@ -6,6 +6,7 @@ using HollowFable.Combat;
 using HollowFable.Core;
 using HollowFable.Core.Retro;
 using HollowFable.Player;
+using HollowFable.Progression;
 using HollowFable.UI;
 using HollowFable.World;
 using UnityEditor;
@@ -63,6 +64,7 @@ namespace HollowFable.EditorTools
             K = new RetroAssetKit();
             K.BuildTexturesAndMaterials();
             BuildWeapons();
+            BuildProgressionBalance();
             BuildPrefabs();
             AssetDatabase.SaveAssets();
 
@@ -75,6 +77,16 @@ namespace HollowFable.EditorTools
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+        }
+
+        /// <summary>Datos de balance de los cuatro atributos (Resources/ProgressionBalance), con las cifras del canon.</summary>
+        static void BuildProgressionBalance()
+        {
+            string dir = Root + "/Resources";
+            RetroAssetKit.EnsureFolder(dir);
+            string path = dir + "/ProgressionBalance.asset";
+            if (AssetDatabase.LoadAssetAtPath<ProgressionBalance>(path) == null)
+                AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<ProgressionBalance>(), path);
         }
 
         // ================================================================= proyecto
@@ -365,6 +377,7 @@ namespace HollowFable.EditorTools
             rig.armL = armL.transform; rig.armR = armR.transform; rig.legL = legL.transform; rig.legR = legR.transform;
 
             var pc = root.AddComponent<PlayerController>();
+            root.AddComponent<Mana>();
             pc.weapon = _sword;
             pc.rig = rig;
             var dmg = root.GetComponent<Damageable>();

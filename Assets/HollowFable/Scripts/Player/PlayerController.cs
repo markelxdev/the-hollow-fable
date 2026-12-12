@@ -1,6 +1,7 @@
 using HollowFable.AI;
 using HollowFable.Combat;
 using HollowFable.Core;
+using HollowFable.Progression;
 using HollowFable.Input;
 using HollowFable.UI;
 using HollowFable.World;
@@ -52,6 +53,7 @@ namespace HollowFable.Player
         public CharacterMotor Motor { get; private set; }
         public Damageable Vitals { get; private set; }
         public Stamina Stamina { get; private set; }
+        public Mana Mana { get; private set; }
         public Hitbox Hitbox { get; private set; }
         public PlayerInteractor Interactor { get; private set; }
         public PlayerStateMachine Machine { get; private set; }
@@ -69,6 +71,8 @@ namespace HollowFable.Player
             Motor = GetComponent<CharacterMotor>();
             Vitals = GetComponent<Damageable>();
             Stamina = GetComponent<Stamina>();
+            Mana = GetComponent<Mana>();
+            if (Mana == null) Mana = gameObject.AddComponent<Mana>();
             Hitbox = GetComponent<Hitbox>();
             Interactor = GetComponent<PlayerInteractor>();
 
@@ -80,15 +84,62 @@ namespace HollowFable.Player
             Vitals.Parried += OnParried;
 
             Machine = new PlayerStateMachine();
+
+            GameSession.BeforeSave += StoreResources;
+            PlayerProgressionService.Upgraded += OnUpgraded;
         }
 
         void OnDestroy()
         {
+            GameSession.BeforeSave -= StoreResources;
+            PlayerProgressionService.Upgraded -= OnUpgraded;
+            // Al cambiar de escena los recursos actuales viajan en la partida (sin escribir a disco).
+            if (GameSession.Instance != null) StoreResources(GameSession.Instance.Data);
             if (Instance == this) Instance = null;
+        }
+
+        // ------------------------------------------------------------ atributos
+
+        /// <summary>Fija máximos y multiplicadores desde los cuatro atributos y restaura los recursos guardados.</summary>
+        void ApplyProgression()
+        {
+            var p = PlayerProgressionService.Current;
+            if (p == null) return;
+            Vitals.maxHealth = PlayerProgressionService.MaxHealth(p);
+            Stamina.max = PlayerProgressionService.MaxStamina(p);
+            Mana.max = PlayerProgressionService.MaxMana(p);
+            Hitbox.damageMultiplier = PlayerProgressionService.PhysicalMultiplier(p);
+            Vitals.ResetVitals();
+            Stamina.Refill();
+            Mana.Refill();
+            if (p.hpCurrent > 0f) Vitals.SetHealth(p.hpCurrent);
+            if (p.staminaCurrent >= 0f) Stamina.Set(p.staminaCurrent);
+            if (p.manaCurrent >= 0f) Mana.Set(p.manaCurrent);
+        }
+
+        void OnUpgraded(PlayerAttribute a)
+        {
+            var p = PlayerProgressionService.Current;
+            if (p == null) return;
+            // La mejora se nota al momento: el aumento del máximo se suma al valor actual.
+            Vitals.SetMaxHealth(PlayerProgressionService.MaxHealth(p));
+            Stamina.SetMax(PlayerProgressionService.MaxStamina(p));
+            Mana.SetMax(PlayerProgressionService.MaxMana(p));
+            Hitbox.damageMultiplier = PlayerProgressionService.PhysicalMultiplier(p);
+        }
+
+        void StoreResources(SaveData data)
+        {
+            var p = data.progression;
+            if (Vitals.IsDead) { p.MarkResourcesFull(); return; }
+            p.hpCurrent = Vitals.Health;
+            p.staminaCurrent = Mathf.Max(0f, Stamina.Value);
+            p.manaCurrent = Mana.Value;
         }
 
         void Start()
         {
+            ApplyProgression();
             PlaceAtSpawn();
             Machine.Change(new LocomotionState(this));
         }
@@ -227,6 +278,7 @@ namespace HollowFable.Player
                 PlaceAtSpawn();
                 Vitals.ResetVitals();
                 Stamina.Refill();
+                Mana.Refill();
                 EnemyBrain.ResetAll();
                 EchoRemnant.Refresh();
                 Machine.Change(new LocomotionState(this));
@@ -234,11 +286,12 @@ namespace HollowFable.Player
             }, 0.6f);
         }
 
-        /// <summary>Restaura vida, estamina y frascos (santuario).</summary>
+        /// <summary>Restaura vida, estamina y maná (santuario).</summary>
         public void RestoreAll()
         {
             Vitals.ResetVitals();
             Stamina.Refill();
+            Mana.Refill();
         }
 
         void PlaceAtSpawn()

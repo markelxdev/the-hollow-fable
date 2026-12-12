@@ -107,6 +107,7 @@ GameObject:
   - component: {fileID: 5269281928914362424}
   - component: {fileID: 332470397487317665}
   - component: {fileID: 7820375459829674243}
+  - component: {fileID: 533572775585428067}
   - component: {fileID: 19207459371561526}
   m_Layer: 0
   m_Name: Jugador_Caballero
@@ -237,6 +238,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Combat.Hitbox
   height: 1.1
+  damageMultiplier: 1
 --- !u!114 &332470397487317665
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -270,6 +272,19 @@ MonoBehaviour:
   dodgeCost: 20
   parryCost: 12
   healFraction: 0.45
+--- !u!114 &533572775585428067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 561831120862920176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6b5f8642751c424a9f5186526b1918b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Combat.Mana
+  max: 60
 --- !u!114 &19207459371561526
 MonoBehaviour:
   m_ObjectHideFlags: 0

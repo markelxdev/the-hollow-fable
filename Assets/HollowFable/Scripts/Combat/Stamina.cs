@@ -45,5 +45,15 @@ namespace HollowFable.Combat
         }
 
         public void Refill() => Value = max;
+
+        public void Set(float value) => Value = Mathf.Clamp(value, -max * 0.3f, max);
+
+        /// <summary>Cambia el máximo; la diferencia se suma (o resta) al valor actual.</summary>
+        public void SetMax(float newMax)
+        {
+            float delta = newMax - max;
+            max = newMax;
+            Value = Mathf.Min(max, Value + delta);
+        }
     }
 }

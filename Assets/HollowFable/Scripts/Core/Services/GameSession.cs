@@ -1,4 +1,5 @@
 using System;
+using HollowFable.Progression;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -14,10 +15,13 @@ namespace HollowFable.Core
 
         public static event Action<int> EchoesChanged;
         public static event Action<int> FlasksChanged;
+        /// <summary>Justo antes de escribir el guardado: el jugador vuelca sus recursos actuales.</summary>
+        public static event Action<SaveData> BeforeSave;
 
         public SaveData Data { get; private set; } = SaveData.NewGame();
 
-        public int Echoes => Data.echoes;
+        public int Echoes => Data.progression.echoes;
+        public PlayerProgression Progression => Data.progression;
         public int Flasks => Data.flasks;
         public int MaxFlasks => Data.maxFlasks;
 
@@ -27,6 +31,7 @@ namespace HollowFable.Core
             Instance = null;
             EchoesChanged = null;
             FlasksChanged = null;
+            BeforeSave = null;
         }
 
         void Awake()
@@ -47,13 +52,13 @@ namespace HollowFable.Core
         public void AddEchoes(int amount)
         {
             if (amount == 0) return;
-            Data.echoes = Mathf.Max(0, Data.echoes + amount);
-            EchoesChanged?.Invoke(Data.echoes);
+            Data.progression.echoes = Mathf.Max(0, Data.progression.echoes + amount);
+            EchoesChanged?.Invoke(Data.progression.echoes);
         }
 
         public bool TrySpendEchoes(int amount)
         {
-            if (Data.echoes < amount) return false;
+            if (Data.progression.echoes < amount) return false;
             AddEchoes(-amount);
             return true;
         }
@@ -115,11 +120,11 @@ namespace HollowFable.Core
         /// </summary>
         public void OnPlayerDeath(Vector3 position)
         {
-            Data.hasRemnant = Data.echoes > 0;
+            Data.hasRemnant = Data.progression.echoes > 0;
             Data.remnantScene = SceneManager.GetActiveScene().name;
             Data.remnantPosition = position;
-            Data.remnantEchoes = Data.echoes;
-            AddEchoes(-Data.echoes);
+            Data.remnantEchoes = Data.progression.echoes;
+            AddEchoes(-Data.progression.echoes);
             RefillFlasks();
             Save();
         }
@@ -140,7 +145,7 @@ namespace HollowFable.Core
         {
             SaveService.Delete();
             Data = SaveData.NewGame();
-            EchoesChanged?.Invoke(Data.echoes);
+            EchoesChanged?.Invoke(Data.progression.echoes);
             FlasksChanged?.Invoke(Data.flasks);
         }
 
@@ -148,11 +153,15 @@ namespace HollowFable.Core
         {
             if (!SaveService.TryLoad(out var data)) return false;
             Data = data;
-            EchoesChanged?.Invoke(Data.echoes);
+            EchoesChanged?.Invoke(Data.progression.echoes);
             FlasksChanged?.Invoke(Data.flasks);
             return true;
         }
 
-        public void Save() => SaveService.Save(Data);
+        public void Save()
+        {
+            BeforeSave?.Invoke(Data);
+            SaveService.Save(Data);
+        }
     }
 }

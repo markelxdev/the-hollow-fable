@@ -24,7 +24,7 @@ El juego detecta el dispositivo automáticamente:
 - **Si hay un mando conectado** (al arrancar o al enchufarlo) todo se muestra con los **botones de PS4**: ✕, Círculo, Cuadrado, Triángulo, L1/R1, L2/R2, L3/R3, OPTIONS, SHARE.
 - Al desconectar el último mando, o al usar teclado/ratón, vuelve a mostrar teclas y ratón.
 - Cualquier mando (DualShock 4, DualSense, Xbox, genérico) se muestra con la nomenclatura de PS4.
-- Panel de controles abajo a la izquierda (F1 / SHARE lo oculta). Los prompts ("△ Descansar") y los menús también usan los glifos del dispositivo activo.
+- Panel de controles abajo a la izquierda (F1 / SHARE lo oculta). Los prompts ("△ Arrodillarse") y los menús también usan los glifos del dispositivo activo.
 
 | Acción                     | Teclado + Ratón     | Mando (PS4)      |
 |----------------------------|---------------------|------------------|
@@ -42,14 +42,24 @@ El juego detecta el dispositivo automáticamente:
 
 ## Qué hay implementado
 
-Estado frente al canon V3: incremento **B** hecho (render limpio y Lucidez eliminada). Pendiente: **C** (cuatro atributos, HUD de tres barras y menú de santuario del canon) y **D** (fábulas P00–P09 y Atrio).
+Estado frente al canon V3: incrementos **B** (render limpio y Lucidez eliminada) y **C** (cuatro atributos, HUD de tres barras y menú de santuario) hechos. Pendiente: **D** (fábulas P00–P09 y Atrio).
 
 - **Combate** con compromiso de animación: estamina, poise (romperla aturde), parry (ventana corta; deja al enemigo vulnerable a un crítico x2), ataque ligero (combo) y pesado, esquiva con i-frames / paso atrás, correr, **curación comprometida** (lenta, interrumpible, el frasco se gasta igual), fijado de objetivo.
-- **Santuarios**: restauran vida/estamina/frascos, guardan, reaparecen enemigos y abren el menú (provisional hasta el incremento C): *Avivar el frasco* (+1 frasco) y *Levantarse*.
+- **Progresión de cuatro atributos** (únicos, canon V3): **Vida** (+10 HP), **Fuerza** (+3 % de daño físico de todas las armas), **Resistencia** (+5 estamina) y **Magia** (+5 maná y +3 % de potencia mágica). Valores a nivel 1: 100 HP, 100 estamina y 60 maná. Nivel = 1 + puntos comprados; el siguiente punto cuesta 100 + 50 × puntos ya comprados en Ecos, igual para los cuatro. Las cifras viven en `Resources/ProgressionBalance.asset`; los máximos se calculan, no se guardan.
+- **HUD**: arriba a la izquierda, exactamente tres barras (Vida roja, Estamina verde, Maná azul) que se alargan al subir su atributo; debajo, los frascos.
+- **Santuarios del Silencio**: al arrodillarte se abre *Descansar | Mejorar atributos | Equipamiento y hechizos | Viajar | Regresar al Atrio | Salir*.
+  - *Descansar* restaura los tres recursos y los frascos, guarda y hace reaparecer a los enemigos.
+  - *Mejorar atributos* muestra nivel, Ecos, el coste del siguiente punto y las cuatro filas con el valor anterior → nuevo. Cada compra pide confirmación, debita Ecos y guarda.
+  - *Equipamiento*, *Viajar* y *Regresar al Atrio* aparecen atenuados: no tienen sistema detrás hasta el incremento D.
+  - El santuario ya no ofrece *Avivar el frasco*, que no está en el canon.
 - **Gúmer, el boticario** (duende de `duende.glb`): tiene su caseta contra la muralla sur del Patio, a la derecha de la entrada. Con △/E abres su tienda de pociones, que se pagan con Ecos: *Poción de Ámbar* (rellena un frasco, 60) y *Brebaje Turbio* (vida y estamina al máximo, 90). Te saluda al acercarte, te sigue con la mirada y gesticula al hablar.
 - **Muerte**: los Ecos quedan en el suelo (recuperables una vez), reapareces en el último santuario.
 - **Atajos** (verjas que sólo se abren desde un lado, se guardan), **reliquias** con Ecos y lore, **IA** con vista/oído, persecución, ataques telegrafiados y correa. Las estatuas giran la cabeza al acercarte y les arden los ojos de cerca.
-- **Guardado** versionado (v2): escritura atómica con copia `.bak`; una partida v1 se respalda como `.v1.bak` y se migra quitando el campo de Lucidez sin tocar lo demás.
+- **Guardado** versionado (v3): escritura atómica con copia `.bak`. Una partida antigua se respalda como `.vN.bak` antes de migrarla:
+  - v1 → v2: se quita la Lucidez (no era comprable, así que no hay Ecos que devolver);
+  - v2 → v3: los Ecos pasan a `PlayerProgression` y los cuatro rangos empiezan en 0 (no había puntos que trasladar).
+
+  `PlayerProgression` guarda nivel, rangos, Ecos y los recursos actuales (vida, estamina y maná viajan entre escenas).
 
 **Dirección artística** (N64 / CGI 90 liso, según el canon y `Docs/ArtReferences/`): materiales `URP/Simple Lit` (Blinn-Phong) con especular suave y sin normal maps. Texturas pequeñas (64–128 px las del mundo, 256 px las de los modelos) con filtrado **trilineal** y mipmaps, nunca Point. Noche saturada:
 - cielo pintado (`HollowFable/Sky`) cobalto/violeta con nubes y luna;
@@ -76,7 +86,8 @@ Scripts/
               ServiceBootstrap), Input (InputRouter, InputDeviceTracker, ControlGlyphs),
               Retro (SceneAtmosphere, LightFlicker, BlobShadow, paleta), CharacterRig/Motor
   Player/     PlayerController, PlayerStates (máquina de estados), PlayerCamera, PlayerInteractor
-  Combat/     Damageable (vida/poise), Stamina, Hitbox, WeaponData
+  Combat/     Damageable (vida/poise), Stamina, Mana, Hitbox, WeaponData
+  Progression/ PlayerProgression, PlayerProgressionService, ProgressionBalance
   AI/         EnemyBrain, Perception
   World/      Merchant, Shrine, Relic, ShortcutGate, SceneDoor, WatchingStatue, EchoRemnant, SpawnPoint
   UI/         PlayerHUD, ControlsHUD, ShrineMenu, ShopMenu, MenuState, TitleScreen, HUDMessages, RetroGUI
@@ -115,4 +126,4 @@ El resultado, `*.hfmodel.json`, lo lee el builder. Si cambias un modelo, vuelve 
 & ".\Builds\Windows\TheHollowFable.exe" -hfCapture "$env:TEMP\hf_capturas" -screen-width 1280 -screen-height 720 -screen-fullscreen 0
 ```
 
-Recorre título, arena, prompt y menú del santuario, la caseta y la tienda del boticario (con primeros planos del duende y del caballero), la iluminación nocturna de la plaza, la grieta y los braseros, y la capilla; guarda 15 capturas y un `log.txt` (errores, dispositivos e input detectado) y se cierra. Usa un guardado temporal en esa carpeta.
+Recorre título, arena, prompt y menú del santuario, la pantalla de atributos, la caseta y la tienda del boticario (con primeros planos del duende y del caballero), la iluminación nocturna de la plaza, la grieta y los braseros, y la capilla; guarda 16 capturas y un `log.txt` (errores, dispositivos, input detectado y el **QA de progresión**: base, efecto y coste de cada atributo, compra fallida sin gasto, y guardado/carga de rangos; un fallo cuenta como error) y se cierra. Usa un guardado temporal en esa carpeta.

@@ -13,6 +13,8 @@ namespace HollowFable.Combat
     public sealed class Hitbox : MonoBehaviour
     {
         public float height = 1.1f;
+        [Tooltip("Multiplicador de daño físico del dueño (Fuerza en el jugador).")]
+        public float damageMultiplier = 1f;
 
         static readonly Collider[] Buffer = new Collider[24];
 
@@ -60,7 +62,7 @@ namespace HollowFable.Combat
                 _hit.Add(target);
                 var info = new DamageInfo
                 {
-                    Amount = _attack.damage,
+                    Amount = _attack.damage * damageMultiplier,
                     PoiseDamage = _attack.poiseDamage,
                     Heavy = _heavy,
                     Attacker = _owner,

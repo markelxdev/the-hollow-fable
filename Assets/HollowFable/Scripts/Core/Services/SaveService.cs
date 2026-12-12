@@ -1,19 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using HollowFable.Progression;
 using UnityEngine;
 
 namespace HollowFable.Core
 {
     /// <summary>
     /// Estado persistente de la partida (JSON).
-    /// Versión 2 (canon V3): se elimina el campo de Lucidez de la versión 1.
-    /// JsonUtility ignora los campos desconocidos, así que una partida v1 se lee sin pérdida.
+    ///   v1 → v2: se elimina la Lucidez (sin equivalencia: no era comprable ni se convierte en Ecos).
+    ///   v2 → v3: los Ecos pasan a <see cref="PlayerProgression"/>, que añade los cuatro rangos (a 0:
+    ///            no había puntos comprados que trasladar ni coste que devolver) y los recursos actuales.
+    /// JsonUtility ignora los campos desconocidos, así que una partida antigua se lee sin pérdida.
     /// </summary>
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int version = CurrentVersion;
 
@@ -21,7 +24,8 @@ namespace HollowFable.Core
         public string sceneName = "";
         public string shrineId = "";
 
-        public int echoes;
+        public PlayerProgression progression = new PlayerProgression();
+
         public int maxFlasks = 3;
         public int flasks = 3;
 
@@ -78,23 +82,28 @@ namespace HollowFable.Core
         {
             data = null;
             if (!Exists) return false;
-            if (!TryRead(FilePath, out data))
+            string source = FilePath;
+            if (!TryRead(FilePath, out data, out string json))
             {
                 // Guardado dañado: se intenta la copia anterior y se conserva el archivo dañado para revisarlo.
                 Debug.LogWarning("[SaveService] Guardado dañado; se intenta la copia de seguridad.");
-                if (!File.Exists(BackupPath) || !TryRead(BackupPath, out data)) return false;
+                if (!File.Exists(BackupPath) || !TryRead(BackupPath, out data, out json)) return false;
                 File.Copy(FilePath, FilePath + ".corrupt", true);
+                source = BackupPath;
             }
-            if (data.version < SaveData.CurrentVersion) Migrate(data);
+            if (data.progression == null) data.progression = new PlayerProgression();
+            if (data.version < SaveData.CurrentVersion) Migrate(data, json, source);
             return true;
         }
 
-        static bool TryRead(string path, out SaveData data)
+        static bool TryRead(string path, out SaveData data, out string json)
         {
             data = null;
+            json = null;
             try
             {
-                data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
+                json = File.ReadAllText(path);
+                data = JsonUtility.FromJson<SaveData>(json);
                 if (data == null) return false;
                 if (data.flags == null) data.flags = new List<string>();
                 return true;
@@ -106,20 +115,36 @@ namespace HollowFable.Core
             }
         }
 
+        /// <summary>Campos de versiones anteriores que ya no existen en <see cref="SaveData"/>.</summary>
+        [Serializable]
+        sealed class LegacyFields
+        {
+            public int echoes = -1; // v1–v2: Ecos en la raíz del guardado
+        }
+
         /// <summary>
-        /// v1 → v2: la Lucidez desaparece (no tiene equivalencia en Ecos ni en atributos);
-        /// el resto de campos se conserva tal cual. Se respalda el archivo original antes de reescribirlo.
+        /// Migra a la versión actual (ver <see cref="SaveData"/>); el resto de campos se conserva tal cual.
+        /// Se respalda el archivo original antes de reescribirlo.
         /// </summary>
-        static void Migrate(SaveData data)
+        static void Migrate(SaveData data, string json, string sourcePath)
         {
             string backup = FilePath + ".v" + data.version + ".bak";
+            if (data.version < 3)
+            {
+                // Mismo texto ya leído: no puede fallar aquí si SaveData se pudo leer.
+                var legacy = JsonUtility.FromJson<LegacyFields>(json);
+                if (legacy != null && legacy.echoes > 0) data.progression.echoes = legacy.echoes;
+                data.progression.level = 1 + data.progression.PointsBought;
+            }
             try
             {
-                if (!File.Exists(backup)) File.Copy(FilePath, backup);
+                if (!File.Exists(backup)) File.Copy(sourcePath, backup);
             }
             catch (Exception e)
             {
-                Debug.LogError("[SaveService] No se pudo respaldar la partida antigua; no se migra: " + e.Message);
+                // Sin copia no se reescribe el disco; los datos migrados quedan en memoria
+                // y el archivo antiguo sigue intacto hasta el próximo guardado del jugador.
+                Debug.LogError("[SaveService] No se pudo respaldar la partida antigua; no se reescribe ahora: " + e.Message);
                 return;
             }
             Debug.Log("[SaveService] Partida v" + data.version + " migrada a v" + SaveData.CurrentVersion + " (copia: " + Path.GetFileName(backup) + ").");

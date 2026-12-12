@@ -1,29 +1,54 @@
+using HollowFable.AI;
 using HollowFable.Core;
 using HollowFable.Core.Retro;
 using HollowFable.Input;
+using HollowFable.Player;
+using HollowFable.Progression;
 using HollowFable.World;
 using UnityEngine;
 
 namespace HollowFable.UI
 {
     /// <summary>
-    /// Menú del santuario (provisional hasta los cuatro atributos del canon V3):
-    ///   - Avivar el frasco: Ecos → +1 frasco máximo.
-    ///   - Levantarse.
+    /// Menú del Santuario del Silencio (canon V3, Parte IV):
+    ///   Descansar | Mejorar atributos | Equipamiento y hechizos | Viajar | Regresar al Atrio | Salir.
+    /// "Mejorar atributos" muestra Ecos, coste del siguiente punto, nivel y las cuatro filas con el valor
+    /// anterior → nuevo; cada compra se confirma, debita Ecos y guarda. Mejorar no cambia el progreso de cuadros.
+    /// Equipamiento, Viajar y el Atrio aún no tienen sistema detrás: se muestran atenuados y lo dicen.
     /// </summary>
     public sealed class ShrineMenu : MonoBehaviour
     {
+        enum View { Main, Upgrade, Confirm }
+
         public static bool IsOpen { get; private set; }
-        public const float PanelHeight = 100f;
+
+        /// <summary>Alto (virtual) del panel visible.</summary>
+        public static float PanelHeight => _instance == null ? 0f : _instance.CurrentHeight;
+
+        static readonly string[] MainLabels =
+        {
+            "Descansar", "Mejorar atributos", "Equipamiento y hechizos", "Viajar", "Regresar al Atrio", "Salir",
+        };
+        const int OptRest = 0, OptUpgrade = 1, OptEquip = 2, OptTravel = 3, OptAtrium = 4;
+
+        static readonly PlayerAttribute[] Attributes =
+            { PlayerAttribute.Life, PlayerAttribute.Strength, PlayerAttribute.Endurance, PlayerAttribute.Magic };
+
+        const float MainW = 230f, MainH = 34f + 6 * 16f + 32f;
+        const float UpW = 330f, UpH = 46f + 5 * 18f + 32f;
+        const float ConfirmH = 104f;
 
         static ShrineMenu _instance;
         Shrine _shrine;
+        View _view;
+        PlayerAttribute _pending;
         readonly MenuNavigator _nav = new MenuNavigator();
-        float _openedAt;
+        readonly MenuNavigator _upNav = new MenuNavigator();
+        float _inputAt;
         GUIStyle _glyphLight, _glyphDark;
         float _glyphScale;
 
-        const int MaxFlasksCap = 6;
+        float CurrentHeight => _view == View.Main ? MainH : _view == View.Upgrade ? UpH : ConfirmH;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -39,9 +64,16 @@ namespace HollowFable.UI
             if (_instance == null) return;
             _instance._shrine = shrine;
             _instance._nav.Index = 0;
-            _instance._openedAt = Time.unscaledTime;
+            _instance._upNav.Index = 0;
+            _instance.Show(View.Main);
             IsOpen = true;
             InputRouter.SetGameplayEnabled(false);
+        }
+
+        /// <summary>Abre directamente la vista de atributos (pruebas automáticas).</summary>
+        public static void ShowUpgrade()
+        {
+            if (_instance != null && IsOpen) _instance.Show(View.Upgrade);
         }
 
         public static void Close()
@@ -51,27 +83,57 @@ namespace HollowFable.UI
             InputRouter.SetGameplayEnabled(true);
         }
 
-        static int FlaskCost(GameSession s) => 300 * Mathf.Max(1, s.MaxFlasks - 2);
+        void Show(View v)
+        {
+            _view = v;
+            _inputAt = Time.unscaledTime + 0.15f; // evita que el mismo botón active la vista nueva
+        }
 
         void Update()
         {
             if (!IsOpen) return;
             var s = GameSession.Instance;
             if (s == null || _shrine == null) { Close(); return; }
-            if (Time.unscaledTime - _openedAt < 0.2f) return; // evita que el mismo botón active una opción
+            if (Time.unscaledTime < _inputAt) return;
 
-            _nav.Tick(2);
-            if (InputRouter.Cancel.WasPressedThisFrame()) { AudioService.Play(Sfx.UISelect); Close(); return; }
-            if (!InputRouter.Submit.WasPressedThisFrame()) return;
+            bool cancel = InputRouter.Cancel.WasPressedThisFrame();
+            bool submit = InputRouter.Submit.WasPressedThisFrame();
+            switch (_view)
+            {
+                case View.Main: TickMain(s, submit, cancel); break;
+                case View.Upgrade: TickUpgrade(s, submit, cancel); break;
+                default: TickConfirm(submit, cancel); break;
+            }
+        }
+
+        void TickMain(GameSession s, bool submit, bool cancel)
+        {
+            _nav.Tick(MainLabels.Length);
+            if (cancel) { AudioService.Play(Sfx.UISelect); Close(); return; }
+            if (!submit) return;
 
             switch (_nav.Index)
             {
-                case 0:
-                    if (s.MaxFlasks >= MaxFlasksCap) { HUDMessages.Show("El frasco no admite más."); break; }
-                    if (!s.TrySpendEchoes(FlaskCost(s))) { HUDMessages.Show("No tienes ecos suficientes."); break; }
-                    s.AddMaxFlask();
-                    s.Save();
-                    AudioService.Play(Sfx.Pickup);
+                case OptRest:
+                    var player = PlayerController.Instance;
+                    if (player != null) player.RestoreAll();
+                    EnemyBrain.ResetAll();
+                    s.RestAt(_shrine.shrineId); // rellena frascos y guarda
+                    AudioService.Play(Sfx.Shrine);
+                    HUDMessages.Show("Descansas. Lo que yacía vuelve a levantarse.");
+                    break;
+                case OptUpgrade:
+                    AudioService.Play(Sfx.UISelect);
+                    Show(View.Upgrade);
+                    break;
+                case OptEquip:
+                    HUDMessages.Show("Aún no llevas equipo ni hechizos que preparar.");
+                    break;
+                case OptTravel:
+                    HUDMessages.Show("No conoces otros santuarios en esta fábula.");
+                    break;
+                case OptAtrium:
+                    HUDMessages.Show("El Atrio de las Fábulas aún no se ha abierto.");
                     break;
                 default:
                     AudioService.Play(Sfx.UISelect);
@@ -79,6 +141,89 @@ namespace HollowFable.UI
                     break;
             }
         }
+
+        void TickUpgrade(GameSession s, bool submit, bool cancel)
+        {
+            _upNav.Tick(Attributes.Length + 1);
+            if (cancel) { AudioService.Play(Sfx.UISelect); Show(View.Main); return; }
+            if (!submit) return;
+
+            if (_upNav.Index >= Attributes.Length) { AudioService.Play(Sfx.UISelect); Show(View.Main); return; }
+            if (s.Echoes < PlayerProgressionService.NextCost(s.Progression))
+            {
+                HUDMessages.Show("No tienes ecos suficientes.");
+                return;
+            }
+            _pending = Attributes[_upNav.Index];
+            AudioService.Play(Sfx.UISelect);
+            Show(View.Confirm);
+        }
+
+        void TickConfirm(bool submit, bool cancel)
+        {
+            if (cancel) { AudioService.Play(Sfx.UISelect); Show(View.Upgrade); return; }
+            if (!submit) return;
+            if (PlayerProgressionService.TryUpgrade(_pending))
+            {
+                AudioService.Play(Sfx.Heal);
+                HUDMessages.Show(Name(_pending) + " aumenta.");
+            }
+            else HUDMessages.Show("No tienes ecos suficientes.");
+            Show(View.Upgrade);
+        }
+
+        // ------------------------------------------------------------------ textos
+
+        static string Name(PlayerAttribute a)
+        {
+            switch (a)
+            {
+                case PlayerAttribute.Life: return "Vida";
+                case PlayerAttribute.Strength: return "Fuerza";
+                case PlayerAttribute.Endurance: return "Resistencia";
+                default: return "Magia";
+            }
+        }
+
+        static float WeaponBase()
+        {
+            var p = PlayerController.Instance;
+            return p != null && p.weapon != null ? p.weapon.light.damage : 1f;
+        }
+
+        static string Num(float v) => Mathf.Approximately(v, Mathf.Round(v)) ? Mathf.RoundToInt(v).ToString() : v.ToString("0.0");
+        static string Pct(float v) => Mathf.RoundToInt(v * 100f) + "%";
+
+        /// <summary>Efecto de comprar un punto: "HP 100 → 110", etc.</summary>
+        static string Effect(PlayerProgression p, PlayerAttribute a)
+        {
+            switch (a)
+            {
+                case PlayerAttribute.Life:
+                {
+                    var (b, n) = PlayerProgressionService.Preview(p, a);
+                    return "HP " + Num(b) + " → " + Num(n);
+                }
+                case PlayerAttribute.Strength:
+                {
+                    var (b, n) = PlayerProgressionService.Preview(p, a, WeaponBase());
+                    return "daño físico " + Num(b) + " → " + Num(n);
+                }
+                case PlayerAttribute.Endurance:
+                {
+                    var (b, n) = PlayerProgressionService.Preview(p, a);
+                    return "estamina " + Num(b) + " → " + Num(n);
+                }
+                default:
+                {
+                    var (b, n) = PlayerProgressionService.Preview(p, a);
+                    var (pb, pn) = PlayerProgressionService.PreviewSpellPower(p);
+                    return "maná " + Num(b) + " → " + Num(n) + " · potencia " + Pct(pb) + " → " + Pct(pn);
+                }
+            }
+        }
+
+        // -------------------------------------------------------------------- GUI
 
         void OnGUI()
         {
@@ -88,41 +233,95 @@ namespace HollowFable.UI
             if (s == null) return;
             EnsureGlyphStyles();
 
-            float vw = RetroGUI.VW, vh = RetroGUI.VH;
-            float w = 230f, h = PanelHeight;
-            float x = Mathf.Round((vw - w) * 0.5f), y = Mathf.Round(vh * 0.28f);
-
-            GUI.DrawTexture(RetroGUI.R(x, y, w, h), ControlGlyphs.GetPanelTexture((int)w, (int)h));
-            RetroGUI.Text(new Rect(x, y + 6, w, 14), _shrine.displayName.ToUpperInvariant(), 10, RetroPalette.AgedGold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            RetroGUI.Text(new Rect(x, y + 19, w, 10), "Ecos " + s.Echoes + " · Frascos " + s.Flasks + "/" + s.MaxFlasks,
-                          7, ControlGlyphs.Bone * 0.8f, TextAnchor.MiddleCenter);
-
-            string[] labels =
+            switch (_view)
             {
-                s.MaxFlasks >= MaxFlasksCap ? "Avivar el frasco  (máximo)" : "Avivar el frasco  (+1 frasco · " + FlaskCost(s) + " ecos)",
-                "Levantarse",
-            };
-            for (int i = 0; i < labels.Length; i++)
-            {
-                float ry = y + 34 + i * 16;
-                bool sel = i == _nav.Index;
-                if (sel) RetroGUI.Fill(new Rect(x + 6, ry, w - 12, 14), new Color(0.19f, 0.08f, 0.37f, 0.9f));
-                var c = sel ? Color.white : ControlGlyphs.Bone * 0.85f;
-                c.a = 1f;
-                RetroGUI.Text(new Rect(x + 12, ry, w - 20, 14), (sel ? "› " : "  ") + labels[i], 8, c);
+                case View.Main: DrawMain(s); break;
+                case View.Upgrade: DrawUpgrade(s); break;
+                default: DrawConfirm(s); break;
             }
+        }
 
-            // Pie con glifos del dispositivo activo: ✕ Elegir   ○ Levantarse.
+        Rect Panel(float w, float h, string title, string subtitle)
+        {
+            float vw = RetroGUI.VW, vh = RetroGUI.VH;
+            float x = Mathf.Round((vw - w) * 0.5f), y = Mathf.Round(vh * 0.28f);
+            GUI.DrawTexture(RetroGUI.R(x, y, w, h), ControlGlyphs.GetPanelTexture((int)w, (int)h));
+            RetroGUI.Text(new Rect(x, y + 6, w, 14), title, 10, RetroPalette.AgedGold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            RetroGUI.Text(new Rect(x, y + 19, w, 10), subtitle, 7, ControlGlyphs.Bone * 0.8f, TextAnchor.MiddleCenter);
+            return new Rect(x, y, w, h);
+        }
+
+        static void Row(Rect panel, float ry, bool sel, string left, string right, bool dim)
+        {
+            if (sel) RetroGUI.Fill(new Rect(panel.x + 6, ry, panel.width - 12, 14), new Color(0.19f, 0.08f, 0.37f, 0.9f));
+            var c = sel ? Color.white : ControlGlyphs.Bone * (dim ? 0.5f : 0.85f);
+            c.a = 1f;
+            RetroGUI.Text(new Rect(panel.x + 12, ry, panel.width - 20, 14), (sel ? "› " : "  ") + left, 8, c);
+            if (!string.IsNullOrEmpty(right))
+            {
+                var rc = sel ? RetroPalette.AgedGold * 1.15f : RetroPalette.AgedGold * 0.85f;
+                rc.a = 1f;
+                RetroGUI.Text(new Rect(panel.x + 12, ry, panel.width - 22, 14), right, 7, rc, TextAnchor.MiddleRight);
+            }
+        }
+
+        void DrawMain(GameSession s)
+        {
+            var p = s.Progression;
+            var r = Panel(MainW, MainH, _shrine.displayName.ToUpperInvariant(),
+                          "Nivel " + p.level + " · Ecos " + s.Echoes + " · Frascos " + s.Flasks + "/" + s.MaxFlasks);
+            for (int i = 0; i < MainLabels.Length; i++)
+            {
+                bool unavailable = i == OptEquip || i == OptTravel || i == OptAtrium;
+                Row(r, r.y + 34 + i * 16, i == _nav.Index, MainLabels[i], null, unavailable);
+            }
+            Footer(r, "Elegir", "Levantarse");
+        }
+
+        void DrawUpgrade(GameSession s)
+        {
+            var p = s.Progression;
+            int cost = PlayerProgressionService.NextCost(p);
+            bool afford = s.Echoes >= cost;
+            var r = Panel(UpW, UpH, "MEJORAR ATRIBUTOS", "Nivel " + p.level + " · Ecos " + s.Echoes);
+            var costColor = afford ? RetroPalette.AgedGold : RetroPalette.HealthRed * 1.4f;
+            costColor.a = 1f;
+            RetroGUI.Text(new Rect(r.x, r.y + 29, r.width, 10), "Siguiente punto: " + cost + " ecos", 7, costColor, TextAnchor.MiddleCenter);
+
+            for (int i = 0; i < Attributes.Length; i++)
+            {
+                var a = Attributes[i];
+                Row(r, r.y + 44 + i * 18, i == _upNav.Index, Name(a) + "  " + p.Rank(a), Effect(p, a), false);
+            }
+            Row(r, r.y + 44 + Attributes.Length * 18, _upNav.Index == Attributes.Length, "Volver", null, false);
+            Footer(r, "Mejorar", "Volver");
+        }
+
+        void DrawConfirm(GameSession s)
+        {
+            var p = s.Progression;
+            int cost = PlayerProgressionService.NextCost(p);
+            var r = Panel(UpW, ConfirmH, "¿MEJORAR " + Name(_pending).ToUpperInvariant() + "?",
+                          "Coste " + cost + " ecos · te quedarán " + (s.Echoes - cost));
+            RetroGUI.Text(new Rect(r.x, r.y + 36, r.width, 14), Effect(p, _pending), 8, Color.white, TextAnchor.MiddleCenter);
+            RetroGUI.Text(new Rect(r.x, r.y + 50, r.width, 12), "Nivel " + p.level + " → " + (p.level + 1), 7,
+                          ControlGlyphs.Bone * 0.8f, TextAnchor.MiddleCenter);
+            Footer(r, "Confirmar", "Cancelar");
+        }
+
+        /// <summary>Pie con los glifos del dispositivo activo (✕ / ○ o Intro / Esc).</summary>
+        void Footer(Rect r, string accept, string back)
+        {
             float sc = RetroGUI.Scale;
             var scheme = InputDeviceTracker.Current;
-            float fx = x + 12, fy = y + h - 26;
+            float fx = r.x + 12, fy = r.y + r.height - 28;
             var g1 = ControlGlyphs.ForAction(InputRouter.Submit, scheme);
             fx += ControlGlyphs.Draw(fx, fy, 22, g1, _glyphLight, _glyphDark, sc) + 4;
-            RetroGUI.Text(new Rect(fx, fy, 50, 22), "Elegir", 8, ControlGlyphs.Bone);
-            fx += RetroGUI.TextWidth("Elegir", 8) + 14;
+            RetroGUI.Text(new Rect(fx, fy, 70, 22), accept, 8, ControlGlyphs.Bone);
+            fx += RetroGUI.TextWidth(accept, 8) + 14;
             var g2 = ControlGlyphs.ForAction(InputRouter.Cancel, scheme);
             fx += ControlGlyphs.Draw(fx, fy, 22, g2, _glyphLight, _glyphDark, sc) + 4;
-            RetroGUI.Text(new Rect(fx, fy, 60, 22), "Levantarse", 8, ControlGlyphs.Bone);
+            RetroGUI.Text(new Rect(fx, fy, 70, 22), back, 8, ControlGlyphs.Bone);
         }
 
         void EnsureGlyphStyles()

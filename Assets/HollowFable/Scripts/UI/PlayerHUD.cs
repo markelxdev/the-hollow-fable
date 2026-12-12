@@ -8,7 +8,7 @@ using UnityEngine;
 namespace HollowFable.UI
 {
     /// <summary>
-    /// HUD de juego: vida, estamina y frascos (arriba izq.),
+    /// HUD de juego: vida, estamina, maná y frascos (arriba izq.),
     /// Ecos (abajo der.), prompt de interacción con el glifo del dispositivo activo
     /// (p. ej. △ Descansar), marcador de fijado, barras de enemigos y pantalla de muerte.
     /// </summary>
@@ -60,24 +60,30 @@ namespace HollowFable.UI
 
         // --------------------------------------------------------------- vida
 
+        /// <summary>
+        /// Arriba a la izquierda, exactamente tres barras (canon V3): Vida (roja), Estamina (verde)
+        /// y Maná (azul). Su longitud crece con el máximo, como en los soulslike; debajo, los frascos.
+        /// </summary>
         void DrawVitals(PlayerController p)
         {
             float x = 10f, y = 10f;
-            float hpW = Mathf.Round(p.Vitals.maxHealth * 1.3f);
-            RetroGUI.Bar(new Rect(x, y, hpW, 7), p.Vitals.Health01, RetroPalette.BloodRed, _hpGhost);
-            RetroGUI.Bar(new Rect(x, y + 9, Mathf.Round(p.Stamina.max * 1.1f), 5), p.Stamina.Value01, RetroPalette.AgedGold);
+            RetroGUI.Bar(new Rect(x, y, BarWidth(p.Vitals.maxHealth, 1.3f), 7), p.Vitals.Health01, RetroPalette.HealthRed, _hpGhost);
+            RetroGUI.Bar(new Rect(x, y + 9, BarWidth(p.Stamina.max, 1.1f), 5), p.Stamina.Value01, RetroPalette.StaminaGreen);
+            RetroGUI.Bar(new Rect(x, y + 16, BarWidth(p.Mana.max, 1.1f), 5), p.Mana.Value01, RetroPalette.ManaBlue);
 
             var s = GameSession.Instance;
             if (s == null) return;
             // Frascos: pequeños rombos llenos / vacíos.
             for (int i = 0; i < s.MaxFlasks; i++)
             {
-                var r = new Rect(x + i * 9, y + 18, 7, 9);
+                var r = new Rect(x + i * 9, y + 25, 7, 9);
                 RetroGUI.Fill(r, new Color(0, 0, 0, 0.6f));
                 RetroGUI.Frame(r, new Color32(120, 110, 95, 255));
                 if (i < s.Flasks) RetroGUI.Fill(new Rect(r.x + 2, r.y + 3, 3, 5), RetroPalette.AgedGold);
             }
         }
+
+        static float BarWidth(float max, float pxPerPoint) => Mathf.Round(Mathf.Min(max * pxPerPoint, 300f));
 
         // --------------------------------------------------------------- Ecos
 

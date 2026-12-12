@@ -70,6 +70,20 @@ namespace HollowFable.Combat
             Poise = maxPoise;
         }
 
+        public void SetHealth(float value)
+        {
+            if (IsDead) return;
+            Health = Mathf.Clamp(value, 1f, maxHealth);
+        }
+
+        /// <summary>Cambia la salud máxima; la diferencia se suma (o resta) a la salud actual.</summary>
+        public void SetMaxHealth(float newMax)
+        {
+            float delta = newMax - maxHealth;
+            maxHealth = newMax;
+            if (!IsDead) Health = Mathf.Clamp(Health + delta, 1f, maxHealth);
+        }
+
         public void Heal(float amount)
         {
             if (IsDead) return;

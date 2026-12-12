@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using HollowFable.Input;
 using HollowFable.Player;
+using HollowFable.Progression;
 using HollowFable.UI;
 using HollowFable.World;
 using UnityEngine;
@@ -108,6 +109,48 @@ namespace HollowFable.Core
                             + " activo: " + (InputRouter.Navigate.activeControl != null ? InputRouter.Navigate.activeControl.path : "-"));
         }
 
+        /// <summary>
+        /// QA de la progresión (canon V3, Parte IV): cuatro filas con su efecto, coste común por nivel total,
+        /// compra fallida sin gasto y conservación de niveles al guardar y cargar. Un fallo cuenta como error.
+        /// </summary>
+        void CheckProgression(PlayerController player)
+        {
+            var s = GameSession.Instance;
+            var p = s.Progression;
+            void Expect(bool ok, string what)
+            {
+                _log.AppendLine("  QA " + (ok ? "OK    " : "FALLO ") + what);
+                if (!ok) Debug.LogError("[QA progresión] " + what);
+            }
+            _log.AppendLine("--- QA progresión");
+            Expect(p.level == 1 && p.PointsBought == 0, "partida nueva a nivel 1 sin puntos");
+            Expect(Mathf.Approximately(player.Vitals.maxHealth, 100f) && Mathf.Approximately(player.Stamina.max, 100f)
+                   && Mathf.Approximately(player.Mana.max, 60f), "base 100 HP / 100 estamina / 60 maná");
+            s.AddEchoes(1000 - s.Echoes);
+
+            Expect(PlayerProgressionService.NextCost(p) == 100, "coste del primer punto = 100");
+            Expect(PlayerProgressionService.TryUpgrade(PlayerAttribute.Life) && s.Echoes == 900 && p.lifeRank == 1
+                   && Mathf.Approximately(player.Vitals.maxHealth, 110f), "Vida: −100 ecos, HP 100 → 110");
+            Expect(PlayerProgressionService.NextCost(p) == 150 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Strength)
+                   && s.Echoes == 750 && Mathf.Approximately(player.Hitbox.damageMultiplier, 1.03f), "Fuerza: −150 ecos, daño ×1,03");
+            Expect(PlayerProgressionService.NextCost(p) == 200 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Endurance)
+                   && s.Echoes == 550 && Mathf.Approximately(player.Stamina.max, 105f), "Resistencia: −200 ecos, estamina 100 → 105");
+            Expect(PlayerProgressionService.NextCost(p) == 250 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Magic)
+                   && s.Echoes == 300 && Mathf.Approximately(player.Mana.max, 65f)
+                   && Mathf.Approximately(PlayerProgressionService.SpellPower(p), 1.03f), "Magia: −250 ecos, maná 60 → 65, potencia ×1,03");
+            Expect(p.level == 5, "nivel total = 1 + 4 puntos");
+
+            s.AddEchoes(-s.Echoes + 299);
+            Expect(!PlayerProgressionService.TryUpgrade(PlayerAttribute.Life) && s.Echoes == 299 && p.lifeRank == 1 && p.level == 5,
+                   "compra fallida (299 < 300) no gasta ni sube");
+
+            s.Save();
+            bool loaded = SaveService.TryLoad(out var d);
+            Expect(loaded && d.version == SaveData.CurrentVersion && d.progression.lifeRank == 1 && d.progression.strengthRank == 1
+                   && d.progression.enduranceRank == 1 && d.progression.magicRank == 1 && d.progression.level == 5
+                   && d.progression.echoes == 299, "guardar y cargar conserva rangos, nivel y ecos");
+        }
+
         IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(1f);
@@ -122,7 +165,7 @@ namespace HollowFable.Core
             InputDeviceTracker.DebugForce(ControlScheme.Gamepad);
             yield return Shot("03_arena_mando_ps4", 0.8f);
 
-            // Delante del santuario: prompt "△ Descansar".
+            // Delante del santuario: prompt "△ Arrodillarse".
             var shrine = FindAnyObjectByType<Shrine>();
             var player = PlayerController.Instance;
             if (shrine != null && player != null)
@@ -137,6 +180,10 @@ namespace HollowFable.Core
                 yield return Shot("04_prompt_santuario", 1.2f);
                 shrine.Interact(player);
                 yield return Shot("05_menu_santuario", 0.8f);
+                CheckProgression(player);
+                GameSession.Instance.AddEchoes(500);
+                ShrineMenu.ShowUpgrade();
+                yield return Shot("05a_mejorar_atributos", 0.8f);
                 ShrineMenu.Close();
             }
             else _log.AppendLine("AVISO: no hay santuario o jugador en la arena");
