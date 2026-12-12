@@ -1,0 +1,367 @@
+THE HOLLOW FABLE — V3.3
+PROMPT MAESTRO DE SISTEMAS PARA CLAUDE CODE
+Lee todo el documento como una sola especificación. La parte de diseño fija las reglas; la parte operativa fija cómo implementarlas y verificarlas.
+
+THE HOLLOW FABLE
+
+
+V3.3 | Mecánicas, controles, armas y progresión
+
+Especificación consolidada para producción · Unity / C# · P00, Atrio y P01
+
+
+01. Contrato de diseño
+
+Esta edición sustituye las reglas de sistemas incompatibles de V3, V3.1 y V3.2. No sustituye el guion, bestiario, planos, progresión de cuadros ni dirección artística. El Desnombrado conserva sus 2,12 m, hombros anchos, visor en V, armadura negra y capa. El mundo sigue siendo medieval, surrealista y N64/PS1, sin cordura ni tecnología futurista.
+
+La progresión debe permitir especializarse sin obligar al jugador a invertir en todos los atributos. La Fuerza determina principalmente qué familias de armas y configuraciones de manos puede manejar; el nivel de herrería determina principalmente el daño. Un duelista puede mantenerse en Fuerza 25 durante todo el juego y seguir encontrando espadas finas mejores, con habilidades nuevas, sin tener que subir Fuerza por cada hallazgo.
+
+
+Reglas confirmadas por el autor
+
+Sistema | Regla vinculante
+
+Atributos | Vida, Fuerza, Resistencia y Magia; exactamente cuatro.
+
+Fuerza | Capacidad de carga y requisitos de agarre; no aumenta peso corporal ni reduce movilidad.
+
+Armas | Peso individual. Requisitos determinados ante todo por su familia física y su agarre.
+
+Rareza | No equivale a masa, tamaño o dificultad de empuñadura; no impone escalones de Fuerza.
+
+Agarres | Dos manos requiere menos Fuerza; una mano exige más; doble arma exige dominio adicional.
+
+Daño | La mejora en herrería pesa más que el atributo Fuerza.
+
+Ritmo | Desbloqueos de armas pesadas más tardíos, sin obligar a abandonar armas ligeras.
+
+Economía | Ecos para atributos/herrería; Fragmentos de Fábula para habilidades; materiales para armas.
+
+
+Alcance y decisiones provisionales
+
+Los umbrales, pesos, fórmulas, costes, nombres de técnicas y ejemplos de distribución son propuestas de playtest. Se fijan como configuración inicial, no como balance definitivo. La rareza visual no se traduce automáticamente en una restricción de uso. No se añade una estadística comprable de carga ni un nivel mínimo global para equipar armas.
+
+Fuentes internas: Biblia Integrada V3, prompt P00/P01 y Layout JSON; documento V3.2 de mecánicas; corrección de autor V3.3. Si hay discrepancia, prevalece esta edición solo para las mecánicas aquí tratadas.
+
+
+========================================================================
+
+
+02. Mapa de controles con mando
+
+PlayStation | Xbox | Acción en juego
+
+R1 | RB | Ataque ligero; encadenar golpes.
+
+R2 | RT | Ataque pesado; mantener para carga si se admite.
+
+L1 | LB | Parry; no cambia al llevar dos armas.
+
+L2 | LT | Hechizo, técnica a dos manos o sinergia.
+
+Círculo | B | Pulsar: esquiva. Mantener: sprint.
+
+Cuadrado | X | Usar poción/consumible seleccionado.
+
+Triángulo | Y | Interactuar, recoger, hablar.
+
+Cruz (X) | A | Saltar; doble salto si está desbloqueado.
+
+Cruceta derecha | D-pad → | Rotar ranuras de mano derecha.
+
+Cruceta izquierda | D-pad ← | Rotar ranuras de mano izquierda.
+
+Cruceta arriba | D-pad ↑ | Alternar agarre del arma principal.
+
+Cruceta abajo | D-pad ↓ | Rotar pociones/imbuiciones.
+
+R3 | RS click | Fijar/liberar objetivo.
+
+Stick izquierdo | LS | Desplazamiento relativo a cámara.
+
+Stick derecho | RS | Cámara; cambiar objetivo con fijación.
+
+Options | Menu | Pausa, equipo, inventario, habilidades y opciones.
+
+
+Pulsación, mantenimiento y prioridad
+
+Círculo: al soltar antes de 0,18 s, esquivar; al mantener 0,18 s con dirección, suelo y recursos válidos, iniciar sprint. Al soltar tras sprint no rodar. Sin dirección, esquiva hacia atrás. No generar una esquiva tardía al fallar sprint. R2: pesado normal o cargado al soltar; sin repetición automática. Cruz: buffer 0,12 s y tolerancia de borde 0,08 s; doble salto necesita nueva pulsación tras soltar.
+
+Parry: referencia 0,12 s de anticipación, 0,16 s activa, 0,45 s recuperación y coste 15 de estamina; parametrizar según equipo. No en aire inicialmente. L1 conserva función, incluso cuando L2 no tiene acción. Bloqueo mantenido, L3 y touchpad quedan sin binding definitivo; exponer Guard configurable, no sustituir L1. En PC permitir remapeo, iconos por dispositivo, zonas muertas y accesibilidad.
+
+Options detiene Gameplay y activa UI. Al cerrar, no propagar pulsaciones a combate; triángulo confirma interacción solo en contexto válido. Toda acción respeta estado, recuperación y buffer.
+
+
+========================================================================
+
+
+03. Familias de armas y requisitos de Fuerza
+
+Cada WeaponDefinition referencia una familia funcional. La familia define requisitos base de dos manos (F2), una mano (F1), rangos de peso, movesets y capacidades. Cada arma declara peso propio dentro del rango razonable de su geometría, daño base, arte, sinergias, rareza y malla. La estética no define familia: una espada corta dorada y una corta oxidada conservan el mismo requisito si comparten geometría y manejo.
+
+Familia | Peso orientativo | F2 | F1 | Doble igual¹
+
+Daga | 1–3 | 1 | 1 | 3
+
+Espada corta inicial | 4–6 | 1 | 1 | 3
+
+Espada fina / de duelo | 5–8 | 6 | 10 | 25
+
+Espada larga de una mano | 7–11 | 8 | 12 | 30
+
+Lanza | 7–12 | 10 | 16 | 40
+
+Hacha / maza de una mano | 8–13 | 10 | 16 | 40
+
+Espadón | 14–20 | 18 | 28 | 70
+
+Arma colosal / mandoble gigante | 32–42 | 30 | 40 | 100
+
+¹ Doble igual: requisito para dos armas de la misma familia, sin modificadores individuales. Las cifras se refieren a Fuerza, no al nivel total. El escudo no se considera segunda arma ofensiva: valida su requisito propio (escudo inicial 1, peso 6) y la carga total. No crea sinergia de doble arma por sí solo.
+
+
+Armas de calidad diferente, misma familia
+
+Ejemplo | Familia | F2 / F1 | Peso
+
+Estoque gastado | Espada fina | 6 / 10 | 6
+
+Estoque dorado ritual | Espada fina | 6 / 10 | 6
+
+Estoque real ornamentado | Espada fina | 6 / 10 | 7
+
+Mandoble gigante rudimentario | Colosal | 30 / 40 | 38
+
+Un ajuste individual de requisito se admite solo por razón física o de manejo documentada, máximo +1 o +2 sobre el requisito familiar; no aplicar por rareza, nivel +N, color, efectos, daño o prestigio. No permitir que los ajustes inviertan F2 ≤ F1. Armas más potentes de la misma familia pueden tener mayor daño, arte o patrón, no necesitan una escalera de Fuerza artificial. Armas con anatomía realmente distinta se clasifican por otra familia. Permitir recoger, guardar y mejorar armas no equipables; mostrar por qué están bloqueadas.
+
+
+========================================================================
+
+
+04. Validación de agarres y doble empuñadura
+
+Tres configuraciones: una mano con izquierda vacía, hechizo o escudo; dos manos con arma principal y secundaria guardada; doble empuñadura con dos instancias de arma distintas. Para equipar a dos manos: Fuerza ≥ F2 del arma. Para una mano, incluso si es la única arma o está a la izquierda: Fuerza ≥ F1. Para dos armas: Fuerza ≥ máximo(F1 derecha, F1 izquierda, techo[1,25 × (F1 derecha + F1 izquierda)]). Además, ambas familias deben admitir ese modo y la carga total ser válida. El factor 1,25 es provisional. No basta con sumar pesos ni con tener dos armas individualmente equipables.
+
+Fuerza | Configuración solicitada | Resultado
+
+1 | Espada corta inicial, una mano | Permitida.
+
+10 | Espada fina, una mano | Permitida.
+
+24 | Dos espadas finas | Denegada: requiere 25.
+
+25 | Dos espadas finas, una por mano | Permitida si la carga cabe.
+
+30 | Colosal, dos manos | Permitida.
+
+30 | Colosal, una mano | Denegada: requiere 40.
+
+40 | Colosal + hechizo, una mano | Permitida si carga válida.
+
+62 | Colosal + espada fina | Denegada: requiere 63.
+
+63 | Colosal + espada fina | Permitida si carga válida.
+
+99 | Dos colosales | Denegada: requiere 100.
+
+100 | Dos colosales | Permitida si carga válida.
+
+
+Cruceta y transiciones atómicas
+
+Arriba alterna entre una mano y dos manos del arma derecha. Al pasar a dos manos, guardar la izquierda y su índice. Al volver, validar simultáneamente requisito de una mano, requisito doble si procede y carga restaurada. Si falla, conservar agarre, equipo y ranuras; mostrar requisito concreto. No desequipar la izquierda silenciosamente.
+
+Derecha rota en modo actual. Si un arma de la lista solo es válida a dos manos, puede activarse automáticamente en ese agarre con aviso visible; conservar izquierda guardada. Si ni ese modo es válido, saltar candidato. Izquierda rota solo cuando está libre; en dos manos mostrar aviso. Vacío explícito se permite; al vaciar derecha en dos manos, restaurar izquierda solo si su configuración es válida; si no, conservarla guardada y mostrar motivo. Nunca perder objetos. Si todas las entradas son inválidas, no cambiar nada. No repetir por mantener flecha.
+
+En pausa, el jugador puede asignar armas todavía bloqueadas a ranuras, con icono de candado; no activarlas hasta cumplir requisitos. Una instancia no puede ocupar ambas manos a la vez. No equipar en aire, ataque, stagger o curación. Previsualizar el estado final antes de comprometerlo; sin gastos ni animaciones si la validación falla.
+
+
+========================================================================
+
+
+05. Carga, movilidad y salto
+
+Capacidad máxima C = 30 + 1,5 × (Fuerza − 1). Peso P = suma de pesos del equipo activo: armadura, armas y accesorios; inventario y ranuras inactivas no cuentan. Una única arma a dos manos pesa una sola vez; izquierda guardada no cuenta. Los hechizos tienen peso 0 en prototipo. El peso corporal no forma parte del cálculo. Ratio R = P/C; calcular con precisión completa, redondear solo presentación. No equipar si P > C.
+
+Perfil | Ratio de carga | Marcha / sprint | Salto | Esquiva / coste
+
+Ligero | R ≤ 50 % | 4,8 / 7,0 m/s | 1,55 m | 3,3 m / 16
+
+Medio | 50 % < R ≤ 75 % | 4,3 / 6,2 m/s | 1,20 m | 2,8 m / 20
+
+Pesado | 75 % < R ≤ 100 % | 3,7 / 5,2 m/s | 0,85 m | 2,3 m / 25
+
+
+Ejemplos de equilibrio
+
+Fuerza | Equipo (armadura 10) | P / C | Resultado
+
+1 | Espada corta, peso 5 | 15 / 30 | Ligera (50 %)
+
+25 | Dos espadas finas de peso 6 | 22 / 66 | Ligera (33,3 %)
+
+30 | Colosal de peso 38, dos manos | 48 / 73,5 | Media (65,3 %)
+
+40 | Colosal de peso 38, una mano | 48 / 88,5 | Media (54,2 %)
+
+100 | Dos colosales de peso 40 | 90 / 178,5 | Media (50,4 %)
+
+A igualdad de equipo, subir Fuerza solo mantiene o mejora movilidad. Un arma colosal sigue teniendo ataques lentos, largos compromisos, mayor coste de estamina y animaciones pesadas, aunque un personaje muy fuerte pueda correr con ella. No imponer penalización escondida por rareza ni cambiar escala, collider, hombros o gravedad. La carga no cambia la velocidad de reproducción de ataques por sí sola.
+
+
+Salto y diseño de niveles
+
+Usar velocidad vertical inicial sqrt(2 × g × altura) y gravedad coherente; snapshot del perfil al iniciar salto/esquiva. El doble salto añade impulso de hasta 75 % de la altura base actual, una vez en aire, sin reinicio por roce de paredes. Reiniciar al aterrizar en suelo válido. Mantener i-frames similares por clase inicialmente, recuperación más larga en pesado. El peor perfil accesible debe completar ruta principal de P00/P01; no exigir doble salto ni armas de Fuerza alta. Las rutas opcionales pueden premiar movilidad, siempre sin saltarse flags, puertas ni reparación.
+
+
+========================================================================
+
+
+06. Combate, L2 y animaciones
+
+R1 y R2 usan moveset principal contextual: una mano, dos manos o doble empuñadura. En doble arma, R1/R2 pueden usar ataques coordinados de ambas manos cuando exista moveset compatible, aunque L2 requiera una sinergia explícita; si no existe moveset de pareja, atacar con derecha únicamente. L1 sigue siendo parry si equipo/técnica lo permite. Sin arma derecha, R1/R2 son ataques desarmados. No otorgar ataques gratuitos ni doble daño por poseer dos armas.
+
+Estado válido | L2 | Maná (ejemplo)
+
+Espada + Llama Menor | Lanzar hechizo izquierdo | 12
+
+Espada + vacío | Nada | 0
+
+Espada + escudo | Nada, salvo sinergia expresamente definida | 0
+
+Espada + hacha sin sinergia | Nada | 0
+
+Espada + daga compatible | Corte Cruzado | 18
+
+Mandoble a dos manos | Arte propia: Tajo del Umbral | 24
+
+Daga a dos manos | Arte propia: Paso Hendido | 15
+
+Dos colosales compatibles | Arte de pareja, si definida | Según datos
+
+Izquierda sola / derecha vacía | Nada | 0
+
+Orden: estado jugable válido → agarre a dos manos (arte) → arma derecha + hechizo izquierdo → pareja de armas con sinergia explícita ordenada → ninguna acción. No ejecutar hechizo guardado en dos manos. No confundir requisitos de doble arma con sinergia: una pareja puede equiparse y no tener L2. Si falta maná, habilidad, objetivo o cooldown, no usar otra acción de respaldo. Validar al inicio y debitar una vez al compromiso; antes de compromiso, cancelar sin gasto; después, no reembolsar por defecto. Sin maná negativo, hitbox o animación de ataque en acción inválida.
+
+
+Movesets y rig
+
+Catálogo mínimo: idle, caminar, correr, sprint, giro, lock-on, esquiva direccional, salto, doble salto, caída, aterrizaje, ligero 1/2 y 3 desbloqueable, pesado/carga, parry, stagger, muerte, curación, lanzamiento, cambio de agarre, equipar y recoger. Para cada familia: clips 1H y 2H; para parejas admitidas, clips y agarres dobles. No escalar malla para ajustar empuñadura. Usar sockets y offsets propios, IK simple si procede, conservar anchura clavicular y capa. Hitboxes solo en ventana activa; identificador de ataque/impacto para no duplicar daño por frame. Dos armas pueden realizar dos impactos explícitos, no multiplicar por colliders. Separar visual y física, evitar doble root motion.
+
+
+========================================================================
+
+
+07. Atributos, ritmo y consumibles
+
+Atributo | Inicio | Efecto por punto adquirido
+
+Vida | 1 | +10 HP (base 100).
+
+Fuerza | 1 | +1,5 capacidad; umbrales por familia/agarre; +0,5 % daño físico, limitado a +15 %.
+
+Resistencia | 1 | +5 estamina (base 100).
+
+Magia | 1 | +5 maná (base 60); +3 % lineal de potencia mágica.
+
+Nivel total = 1 + suma de puntos adquiridos. Coste del siguiente punto: E(n) = 100 + 50n + 10n² Ecos, n = nivel total − 1 antes de comprar. No reiniciar coste según atributo. Ejemplos: nivel 1→2 = 100; 5→6 = 460; 10→11 = 1.360; 20→21 = 4.660; 30→31 = 9.960. Mantener curva V3.2 como punto de partida; la ralentización V3.3 procede sobre todo de umbrales más altos, no de incrementar arbitrariamente todos los costes.
+
+En P00, enseñar con espada corta sin exigir mejoras. P01 puede ofrecer armas que todavía estén bloqueadas. Especialización: Fuerza 25 para doble espada fina es una meta intermedia; F30 colosal 2H y F40 colosal 1H son metas posteriores; F100 doble colosal es una meta extrema de inversión, prevista para final de juego o progresión avanzada, no obligatoria. Estos hitos no son fechas de desbloqueo fijas. Medir Ecos acumulables por región, gastos de herrería y puntos de otros atributos; ajustar recompensas/curva para que las metas previstas sean alcanzables sin farm obligatorio. No implementar P02+ ahora.
+
+Solo los Santuarios permiten comprar puntos con vista previa y confirmación; al subir Fuerza mostrar carga máxima, porcentaje, nuevos requisitos y configuraciones habilitadas. Descanso repone HP, estamina, maná y cargas; no regala niveles. Al morir, depósito de Ecos recuperable según V3; una segunda muerte sin recuperar lo sustituye. Conservar FF, materiales, armas, mejoras y flags. No guardar en pleno ataque.
+
+
+Pociones e imbuiciones
+
+Inicio provisional: 3 cargas de Vida (+45 HP) y 1 de Maná (+30 maná), restaurables en santuario. Variantes menores/mayores como datos distintos, no producir todo ahora. Cruceta abajo selecciona, cuadrado consume con animación de 1,1 s y compromiso a 0,65 s. No gastar si recurso lleno, cantidad cero o acción inválida; interrupción previa no cobra, posterior no reembolsa. Imbuiciones futuras ocupan rueda inferior y se aplican al arma principal compatible, con duración, coste y exclusiones explícitas. No añadir una barra adicional de progresión.
+
+
+========================================================================
+
+
+08. Habilidades, inventario y herrería
+
+Fragmentos de Fábula (FF): moneda separada, no perdida al morir, obtenida de jefes y objetivos únicos. No farmear mobs ni convertir Ecos en FF. Options → Habilidades, compra fuera de combate y en suelo seguro. Nodos con ID, coste y prerrequisito; sin puntos automáticos por nivel. Cuatro ramas abiertas, sin clases fijas.
+
+Rama | 1 FF | 2 FF (nodo previo) | 3 FF (nodo previo)
+
+Movilidad | Paso Ligero: +5 % velocidad | Carrera Fluida: −10 % gasto sprint | Doble Salto: impulso aéreo
+
+Técnica | Encadenamiento: tercer R1 | Contraataque: R1 tras parry | Remate: R1-R1-R2
+
+Arcana | Reserva: +10 maná | Canalización: −10 % coste de artes/hechizos | Llama II: +15 % potencia; requiere Llama Menor
+
+Fortaleza | Temple: +10 postura | Piel de Hierro: −5 % daño físico | Segundo Aliento: +10 % regen. estamina
+
+Recompensas P00/P01: hallazgo P00 +1, Sacristán +1, hallazgo P01 +1, desafío opcional +1, Rey +2. Total 6; 3 ruta principal y 3 opcionales. No bajar requisitos de Fuerza mediante nodos inicialmente. No reset gratuito en prototipo. Aplicar modificadores una sola vez, reducción física derivada limitada a 25 %.
+
+
+Herrero de las Siete Manos — Atrio
+
+Mejora | Materiales | Ecos
+
++0 → +1 | 2 hierro funerario | 150
+
++1 → +2 | 3 hierro funerario + 1 piedra resonante | 300
+
++2 → +3 | 2 piedras resonantes + 1 núcleo de campana | 600
+
+Hierro en P00; piedra y núcleo en P01; no gastar sellos de reparación. +3 máximo de vertical slice. Daño físico antes de mitigación = Base × (1 + 0,15 × mejora) × (1 + min(0,15; 0,005 × (Fuerza−1))) × multiplicador de ataque. Redondear al final. Para Base 100: F1/+0 = 100; F21/+0 = 110; F1/+3 = 145; F21/+3 = 159,5 antes de redondear. Mejora no eleva peso ni requisitos. Técnicas físicas escalan principalmente por arma, magia pura por Magia. Híbridos usan componentes explícitos; no multiplicar escalados indiscriminadamente.
+
+Inventario Options: 3 ranuras derecha, 3 izquierda, 4 consumibles; orden editado por jugador. Mostrar familia, peso individual, F2/F1, requisito de pareja actual, daño +N, arte, sinergias y motivo de bloqueo. HUD: HP, estamina, maná, Ecos, rueda compacta, icono L2 y cambio de carga. Sin cuarta barra. Herrería confirma receta, inventario, coste y cambio antes de descontar en una transacción; no perder instancia, ranuras ni mejora al recargar.
+
+
+========================================================================
+
+
+09. Integración y aceptación de producción
+
+P00: C00 despertar y espada inicial; enseñar movimiento, R1 y X. C01/C02: R2, círculo y parry ante un peregrino legible. C-S1: descanso, cuatro atributos, selección de pociones y peso. C03/C04: hechizo y L2, ranuras, agarre arriba; mostrar requisito de una arma de ejemplo sin obligar a alcanzarlo. C05 opcional: FF/material. C-S2: práctica segura de arte. C07: Sacristán Ciego superable con arma inicial y sin habilidad. C08–C09: reparación y entrada al Atrio intactas. Atrio: herrería, árbol, cuadros según flags. P01: zonas de aldea, campos y torre prueban carga y hallazgos de armas; todo acceso obligatorio sigue siendo viable sin doble salto ni especialización. Rey y reparación se mantienen. No diseñar P02.
+
+
+Orden de implementación
+
+A: auditar proyecto, migración y bindings. B: definiciones de familias, armas, equipo y validación de configuración; resolver cambios atómicos. C: L2 y movesets; recursos, ventanas y animaciones. D: carga, salto y estadísticas. E: consumibles, árbol, herrería, HUD e inventario. F: integración P00/P01 y pruebas. Reutilizar sistemas existentes; no rehacer escenas, modelo ni guardado sin justificación.
+
+
+Criterios mínimos de aceptación
+
+Pruebas de límites: F29/30 para colosal 2H; F39/40 para 1H; F24/25 para doble fina; F99/100 doble colosal; F62/63 colosal + fina. Probar igualdad de requisitos entre dos armas físicamente equivalentes de rareza distinta; mejora +N no altera requisitos. Carga 50/75/100 % y sobrecarga; subir Fuerza con mismo equipo nunca empeora movilidad. Validar restore de izquierda, cambio a 2H, rotación sin candidatos, objeto bloqueado y una instancia en dos manos.
+
+Probar matriz L2, maná insuficiente, cancelación previa/posterior, consumo único, parry, tap/hold, salto/doble salto, menú y dispositivos; 30/60 FPS. Testear guardado V3/V3.1/V3.2 → V3.3 sin perder Ecos, armas, nivel, FF ni flags. Si equipo legado no cumple requisito, conservar inventario y ranuras; restaurar modo 2H válido si es posible, si no usar arma inicial o vacío, avisando. No almacenar derivados ni pesos antiguos en save; recalcular desde datos. Guardado atómico con backup.
+
+Registrar archivos y cambios reales, Inspector, pruebas ejecutadas y fallos. Validar hombros, capa, pies, agarres, colisiones y cámara. No afirmar que Unity compila o que se hicieron tests si no se ejecutaron. Este Word es especificación de diseño; el TXT complementario contiene instrucciones operativas, casos y contratos técnicos.
+
+========================================================================
+PROMPT OPERATIVO PARA CLAUDE CODE — EJECUCIÓN V3.3
+========================================================================
+Actúa como programador senior Unity/C#, diseñador de combate, technical animator y QA. La especificación consolidada anterior es normativa para sistemas; los coeficientes son configurables y provisionales. Lee primero la Biblia Integrada V3, THE_HOLLOW_FABLE_Prompt_P00_P01_Claude_Code.txt y THE_HOLLOW_FABLE_P00_P01_Layout.json si existen en el repositorio. No sobreescribas escenas, topología, arte, historia ni IDs del nivel. No incorporar P02. Audita versión Unity, URP, Input System, Animator, scripts, escenas, prefabs, guardado y assets. Reporta qué existe; no inventes builds ni modelos. Conserva escala 2,12 m, capa separada y anchura clavicular. Haz incrementos pequeños y comprobables, sin esperar aprobación para tareas reversibles.
+
+A. CONTRATOS DE DATOS
+Adaptar nombres a arquitectura actual. WeaponFamilyDefinition: FamilyId, MinStrengthTwoHand, MinStrengthOneHand, MinWeight, MaxWeight, SupportsOneHand, SupportsTwoHand, SupportsDual, moveset IDs. WeaponDefinition: ItemId, FamilyId, Weight, HandlingOffset (0 por defecto, 0..2 únicamente justificado por física; sin escalado de rareza), BaseDamage, WeaponArtId, GripSockets, rarity (metadato), UpgradeCurveId. Effective F2/F1 = familia + offset. Validar F2 <= F1, pesos positivos y dentro del rango familiar salvo excepción documentada; una mejora +N o cambio cosmético nunca altera requisito/peso. Escudos poseen definición de peso/requisito propio, no cuentan como arma ofensiva dual. SpellDefinition: coste, efectos, timing, peso 0 inicialmente. WeaponInstance: GUID persistente, DefinitionId, UpgradeLevel; nunca dos referencias activas al mismo GUID salvo el único arma compartida por dos manos. GearState: activeRightInstance, activeLeftItem, stowedLeftItem, gripMode, slotIndices. Loadout: listas ordenadas de IDs y entradas Empty explícitas; null = sin asignar. Inventory conserva todos los objetos aunque no sean equipables. SkillNode, Recipe, RewardId y SaveVersion separados de ScriptableObjects mutables.
+
+B. VALIDACIÓN PURA Y CAMBIOS ATÓMICOS
+Crear GearValidator / EvaluateLoadout(proposedState, stats, inventory), devuelve IsValid, ReasonCode, RequiredStrength, Weight, Capacity, Ratio y MobilityTier. No modifica estado. Verificar propiedad, tipo de slot, instancias distintas, familia, modo permitido, requisitos de manos, requisito de pareja y carga. En 2H validar arma derecha contra F2, izquierda inactiva y no contarla. En 1H cada arma activa cumple F1; si hay dos armas ofensivas exigir max(F1R,F1L,ceil(1.25*(F1R+F1L))). Escudo cumple propio umbral; hechizo no activa dual. Una izquierda sola requiere F1. Si vacío, usar unarmed moveset. Usar decimal/racional para comparaciones límite (p.ej. 4*P <= 3*C para 75%); no usar porcentaje UI redondeado. Motivos: MissingItem, InvalidHand, DuplicateInstance, UnsupportedGrip, StrengthTwoHand, StrengthOneHand, StrengthDual, OverCapacity, Busy. Priorizar mensaje claro con valor actual y requerido; si hay dos fallos mostrar ambos en tooltip.
+TryEquip / Cycle / ToggleGrip: formar propuesta, validar completa, comprometer una sola vez, actualizar malla/sockets y derivados, emitir evento único y guardar cuando proceda. No tocar inventario ni Animator si falla. CycleRight busca máximo N entradas, saltando null/bloqueadas, prueba modo actual; si 1H no válido y candidato permite 2H válido, proponer ese modo y stow izquierda con aviso. Si estaba 2H y arma nueva no admite 2H, no forzar 1H salvo que configuración final completa sea válida y notificada. CycleLeft en 2H no modifica índice; si no hay candidato válido, conservar anterior. ToggleGrip 1H→2H stow izquierda; 2H→1H valida restauración completa, rechaza si inválida. Vaciar derecha 2H: intenta restaurar izquierda de forma válida; si no, dejar guardada con aviso y opción de reequipar posteriormente. No duplicar GUID ni destruir instancia al stow. Asignación a ranuras permite objetos bloqueados; activación no. Cambio durante aire/ataque/stagger/death/consumible prohibido; buffer de input solo cuando seguro, sin cancelaciones gratuitas.
+
+C. INPUT / COMBATE / L2
+Action maps Gameplay y UI mutuamente excluyentes. Move, Look, LightAttack, HeavyAttack, Parry, ContextSpecial, DodgeSprint, UseConsumable, Interact, Jump, CycleRight, CycleLeft, ToggleTwoHand, CycleConsumable, LockOn, Pause, Guard (remapeable, sin binding definitivo). Bindings PS/Xbox exactos de sección 02. Manejar tap/hold por reloj monotónico de gameplay, no framerate; una pulsación de círculo nunca produce roll y sprint. Mostrar iconos según dispositivo. Estado y recursos centralizados. Resolver SpecialAction en función de configuración validada: si 2H, arte derecha; si 1H y derecha arma+izquierda hechizo, hechizo; si 1H y dos armas, SynergyDefinition explícita (pareja ordenada, resolver coincidencia única); escudo solo con sinergia explícita; resto None. No fallback por falta de maná ni si arte no existe. Validar requisitos nuevamente al comienzo y congelar contexto del ataque; reserva/commit único (AttackExecutionId); cancelar antes sin gasto y tras commit sin reembolso. Daño por ataque/impacto con conjunto de objetivos ya golpeados; hitboxes apagadas al salir de estado. Sin sinergia, L2 no hace nada. R1/R2 usan moveset dual si existe o principal si no. Parry L1 es independiente. Probar animaciones 1H/2H/dual; para colosales duales no reutilizar clips que clipeen: offsets de empuñadura y clips específicos. No afirmar que un asset/clip final existe; usar placeholders explícitos para prototipo.
+
+D. CARGA / ECONOMÍA / DAÑO
+DerivedStats recalcula desde bases, nunca por incrementos acumulados al evento. Carga C = 30 + 1.5*(F-1); P suma equipo activo (sin cuerpo, inventario, izquierda guardada). Ratio monotónico no creciente a equipo fijo cuando aumenta F; no modificar transform, escala, collider, rig ni velocidad de animación de arma. Configurar perfiles por ratio <=0.50, <=0.75, <=1.0 y rechazo >1.0. MovementProfile con velocidades, altura de salto, distancia/coste y recuperación de esquiva. Snapshot en acción aérea; doble salto solo una vez, reset por grounded válido; controlar techos y NavMesh/colisiones. Probar todos los saltos obligatorios con perfil pesado. LevelCost usa entero amplio para evitar overflow y curva E(n) de sección 07; configurar economía por región y medir tiempo/ingresos/consumo antes de fijar. No forzar fuerza alta a usuarios de armas ligeras. Arma mejorada conserva familia, peso, F1/F2 y arte; PhysicalDamage = base*(1+0.15*upgrade)*(1+min(0.15,0.005*(F-1)))*attackMultiplier, después mitigación y redondeo final; representar componentes mágicos por separado.
+
+E. UI / GUARDADO / PROGRESIÓN
+Implementar UI de slots, equipo, requisitos actuales y por agarre, comparador de carga/clase, disponibilidad de L2 y explicación de rechazo, inventario, árbol y herrería. No exigir teclas nuevas. Comprar atributo solo en santuario, FF fuera de combate en suelo seguro, mejoras en herrero. Hacer transacciones atómicas de Ecos, FF, materiales y recurso; sin duplicación al guardar/cargar. Guardado versionado: migrar de V3, V3.1 y V3.2 preservando atributos, IDs de instancias y mejoras, moneda, consumibles, nodos y flags. Si migrar V3 sin campos nuevos, defaults documentados; si V3.2 ya tiene FF/nodos, preservarlos (no reiniciar). Recalcular carga, requisitos y perfiles derivados. Si arma equipada no cumple F1 pero sí F2 y capacidad, migrar a 2H con izquierda guardada y aviso; si ni 2H cabe, conservar arma y slots en inventario y equipar inicial válida/vacío. Si pareja inválida, conservar instancias, restaurar configuración legal con aviso. No borrar partidas; backup y escritura temporal/rename. IDs de recompensas únicos.
+
+F. TESTS REPRODUCIBLES (datos iniciales, no resultados)
+- Daga F1/1, espada fina F2=6 F1=10, colosal F2=30 F1=40; pruebas en umbrales −1/igual/+1. Pair(fine,fine)=25, pair(colossal,fine)=63, pair(colossal,colossal)=100. Doble daga=3. Requisitos equivalentes para arma dorada y gastada de igual geometría. +3 no incrementa peso/requisitos.
+- F30 con colosal de peso38 + armadura10: 2H válido, 1H inválido. F40 1H válido. F99 dos colosales de peso40 inválido; F100 con P90/C178.5 válido. F25 doble fina de peso6 cada una, armadura10, P22/C66 válido.
+- P/C justo 0.50/0.75/1.00 y un incremento por encima; aumento de fuerza a equipo fijo nunca cambia a tier peor. Arma 2H no duplica peso. Restaurar izquierda inválida no altera estado. Intentar ocupar ambas manos con mismo GUID falla. Rueda sin candidatos válidos no entra en bucle.
+- Arma derecha y hechizo: L2 lanza, 12 maná una vez. Arma derecha vacía izquierda hechizo: no acción. Arma 2H con hechizo guardado: arte, no hechizo. Doble válida sin sinergia: L2 inerte. Doble válida con sinergia: arte. Parry sigue L1. Falta maná: no fallback. Cancelación precommit/postcommit.
+- Curva de nivel n=0,4,9,19,29. Upgrade arma base100 F1+0=100; F21+0=110; F1+3=145; F21+3=159.5 sin mitigación. Verificar que la herrería domina. Pruebas de compra insuficiente y recompensa repetida; salvar/cargar slots, agarre, mejoras, FF y flags.
+- PlayMode: tap/hold/sprint y liberación, R2 carga, salto/doble, parry, cambio de agarre, muerte/respawn, guardado, cámara, manos/hombros/capa, ruta P00→Atrio→P01→Atrio, siguiente cuadro solo por reparación. Mando PS/Xbox/teclado, 30/60 FPS. P00/P01 completos con equipo inicial, sin doble salto ni Fuerza alta.
+
+G. ENTREGA POR INCREMENTO
+Antes de implementar: inventario de archivos y discrepancias reales, dependencias, pruebas y decisión de migración. Después de cada fase: archivos modificados, configuración Inspector, instrucciones de reproducción, tests realmente ejecutados y resultados, fallos y próximos pasos. Si no se puede ejecutar Unity, declara esa limitación y deja tests/manuales; no inventes compilación. No expandas mundos futuros ni cambies el canon visual. Prioriza vertical slice jugable y consistencia.
