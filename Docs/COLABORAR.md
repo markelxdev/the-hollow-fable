@@ -12,14 +12,14 @@ desde `GEMINI.md`; los dos apuntan a `AGENTS.md`.
    - nunca tocar `main` ni ramas ajenas;
    - no editar archivos generados;
    - mirar antes qué está haciendo cada uno.
-2. **Bloqueo en cada ordenador** (`.githooks/`, se activa con `tools/setup`):
+2. **Bloqueo en cada ordenador** (`.githooks/`, se activa con `tools/setup.sh`):
    - impide el commit en `main`;
    - impide el push a `main`, a ramas de otra persona o de etiquetas;
    - impide subir archivos prohibidos o de más de 50 MB.
 3. **Guardia en cada Pull Request** (GitHub Actions). Falla si el PR:
    - no va contra `main`;
    - trae archivos prohibidos;
-   - edita a mano archivos generados;
+   - trae archivos generados sin ser del dueño;
    - toca reglas o configuración sin ser el dueño;
    - **toca los mismos archivos que otro PR abierto**, y entonces dice de quién es.
 4. **Aviso si alguien empuja a `main`** sin PR: se abre un Issue automáticamente.
@@ -38,23 +38,35 @@ PR obligatorio, 1 aprobación y la comprobación «Guardia del PR» en verde.
 2. Crea un Issue por tarea (**Issues → New issue → Tarea**) y asígnaselo. Indica la zona y los archivos, para que
    nadie más los toque a la vez.
 3. Cuando abra su PR, revísalo, mira que «Guardia del PR» esté en verde y pulsa **Squash and merge**.
+   Después, en tu ordenador, regenera y sube los generados (solo tú puedes):
+   ```
+   git switch main
+   git pull
+   git switch -c markel/regenerar
+   sh tools/regenerar.sh
+   git add -A Assets ProjectSettings
+   git commit -m "Regenerar tras #<PR>"
+   git push -u origin markel/regenerar
+   gh pr create --fill
+   ```
+   Luego fusiona ese PR.
 4. Si dos PR se solapan, fusiona uno y pide al otro que haga `git fetch` y `git rebase origin/main`.
 
 ## Para quien colabora: primera vez
 
 1. Acepta la invitación del correo de GitHub (o en `https://github.com/MarkelMB/the-hollow-fable/invitations`).
 2. Instala:
-   - Git (en Windows, *Git for Windows*, que trae Git Bash);
+   - Git (en Windows, *Git for Windows*, que trae Git Bash y `sh`);
    - GitHub CLI (`gh`) y ejecuta `gh auth login`;
    - Unity Hub con **Unity 6000.6.12f1** exacta: otra versión reimporta y cambia archivos.
 3. Clona y prepara (sustituye `ana` por tu nombre corto en minúsculas):
    ```
    gh repo clone MarkelMB/the-hollow-fable
    cd the-hollow-fable
-   powershell -File tools/setup.ps1 -Nombre ana     # en macOS/Linux: ./tools/setup.sh ana
+   sh tools/setup.sh ana
    ```
 4. Abre la carpeta en Unity Hub (**Add → carpeta del proyecto**). La primera importación tarda. O regenera desde
-   la terminal con Unity cerrado: `powershell -File tools/regenerar.ps1`.
+   la terminal con Unity cerrado: `sh tools/regenerar.sh`.
 5. Abre la carpeta con tu IA (Claude Code, Codex o Antigravity). Las tres leen `AGENTS.md` y siguen las reglas solas.
    Basta con pedirle la tarea: «Haz el Issue #12».
 
@@ -69,7 +81,10 @@ git push -u origin ana/nombre-de-la-tarea
 gh pr create --fill
 ```
 
-- Unity no puede estar abierto mientras corre `tools/regenerar`.
+- Unity no puede estar abierto mientras corre `tools/regenerar.sh`.
+- **Antes de `git commit` y de `git pull`: `sh tools/descartar-generados.sh`.** Las escenas, los prefabs y los
+  materiales cambian solos al regenerar o al abrir Unity, y solo el dueño los sube (AGENTS.md §3).
+  Así ningún PR choca con otro.
 - Las escenas, los prefabs y los materiales los genera el constructor: no se tocan a mano en el editor
   (AGENTS.md §3). Para cambiar un nivel, se cambia `Assets/HollowFable/Editor/HollowFableBuilder*.cs`.
 - Si la guardia del PR falla, el mensaje dice por qué. Pásaselo a tu IA tal cual.

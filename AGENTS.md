@@ -12,8 +12,8 @@ git pull
 git switch -c <tu-nombre>/<tarea-corta>      # o vuelve a tu rama: git switch <tu-nombre>/<tarea>
 ```
 
-- Si `tools/setup.ps1` (Windows) o `tools/setup.sh` (macOS/Linux) no se ha ejecutado nunca en este clon,
-  pide al humano su nombre corto y ejecútalo: `powershell -File tools/setup.ps1 -Nombre <nombre>`.
+- Si `tools/setup.sh` no se ha ejecutado nunca en este clon,
+  pide al humano su nombre corto y ejecútalo: `sh tools/setup.sh <nombre>` (en Windows, desde Git Bash o con `sh` de Git).
   Activa los bloqueos locales (`.githooks/`).
 - Mira los Issues y Pull Requests abiertos: `gh issue list` y `gh pr list`. **Si otra persona ya trabaja en los
   mismos archivos o en la misma zona del juego, no empieces: avisa al humano.**
@@ -26,7 +26,7 @@ git switch -c <tu-nombre>/<tarea-corta>      # o vuelve a tu rama: git switch <t
 3. Commits pequeños, con mensaje en español que diga qué y por qué.
 4. Antes de abrir el PR:
    - `git fetch origin` y `git rebase origin/main`;
-   - regenera y compila con `tools/regenerar.ps1` (o `.sh`), que debe terminar sin errores;
+   - regenera y compila con `sh tools/regenerar.sh`, que debe terminar sin errores;
    - si tocas el juego, añade o actualiza su apartado en `Docs/Chapter01_Implementation.md`.
 5. Abre el PR contra `main` con `gh pr create` y rellena la plantilla. **Nunca hagas merge**: lo hace el dueño
    del repositorio (MarkelMB).
@@ -52,13 +52,18 @@ git switch -c <tu-nombre>/<tarea-corta>      # o vuelve a tu rama: git switch <t
 
 - `Assets/HollowFable/Scenes/`, `Prefabs/`, `ScriptableObjects/`, `Settings/`;
 - `Assets/HollowFable/Art/Materials/`, `Art/Textures/`, `Art/Meshes/`;
-- `Assets/HollowFable/Resources/FableCatalog.asset`, `Resources/ProgressionBalance.asset`, `Resources/Vfx/`;
+- `Assets/HollowFable/Resources/FableCatalog.asset`, `Resources/ProgressionBalance.asset`, `Resources/Vfx/`,
+  `Resources/Audio/HF_Mixer.mixer`;
 - `ProjectSettings/EditorBuildSettings.asset`.
 
-Para cambiarlos, edita el constructor (o los scripts) y ejecuta `tools/regenerar.ps1`. Un PR que cambie
-generados sin tocar `Assets/HollowFable/Editor/` ni `Assets/HollowFable/Scripts/` se rechaza.
-**Conflicto en un generado:** no lo resuelvas a mano. Quédate con la versión de `main`
-(`git checkout --theirs` durante un rebase) y regenera.
+Para cambiar el juego, edita el constructor o los scripts y ejecuta `sh tools/regenerar.sh` para probarlo.
+**Solo el dueño (MarkelMB) sube archivos generados.** Regenerar cambia sus identificadores internos cada vez,
+y si cada PR los trajera, todos chocarían entre sí. Tú:
+
+1. haces commit solo de lo que escribiste (`Assets/HollowFable/Editor/`, `Scripts/`, `Docs/`…);
+2. antes de `git commit` y antes de `git pull`, ejecutas `sh tools/descartar-generados.sh`.
+
+Lo comprueban el bloqueo local y la guardia del PR. Tras fusionar, el dueño regenera y sube los generados.
 
 ## 4. Estilo de código y contenido
 
@@ -73,8 +78,8 @@ generados sin tocar `Assets/HollowFable/Editor/` ni `Assets/HollowFable/Scripts/
 
 ## 5. Comprobar
 
-- Compilar y regenerar: `tools/regenerar.ps1` (Unity cerrado). Al final aparece `[HollowFable] Prototipo construido.`
-- QA automática: `tools/regenerar.ps1 -Build -Qa` hace la build de Windows y ejecuta el recorrido `-hfCapture`.
+- Compilar y regenerar: `sh tools/regenerar.sh` (Unity cerrado). Al final aparece `[HollowFable] Prototipo construido.`
+- QA automática (Windows): `sh tools/regenerar.sh --qa` hace la build de Windows y ejecuta el recorrido `-hfCapture`.
   Escribe `Logs/qa/log.txt`, cuya primera línea es `errores: N`. Las líneas `QA FALLO` son errores.
 
 ## 6. Si algo sale mal

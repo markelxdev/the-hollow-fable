@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bloqueo local (ver AGENTS.md §2). Se activa con tools/setup.ps1 o tools/setup.sh.
+# Bloqueo local (ver AGENTS.md §2). Se activa con: sh tools/setup.sh <nombre>
 branch=$(git symbolic-ref --short HEAD 2>/dev/null)
 case "$branch" in
   main|master)
@@ -11,6 +11,14 @@ if [ -n "$bad" ]; then
   echo "BLOQUEADO: estos archivos no se suben (AGENTS.md §2):" >&2
   echo "$bad" >&2
   exit 1
+fi
+if [ "$(git config hf.nombre)" != "markel" ]; then
+  gen=$(git diff --cached --name-only | grep -E '^(Assets/HollowFable/(Scenes|Prefabs|ScriptableObjects|Settings|Art/Materials|Art/Textures|Art/Meshes)/|Assets/HollowFable/Resources/(FableCatalog\.asset|ProgressionBalance\.asset|Vfx/|Audio/HF_Mixer\.mixer)|ProjectSettings/EditorBuildSettings\.asset)')
+  if [ -n "$gen" ]; then
+    echo "BLOQUEADO: archivos generados en el commit (solo los sube el dueño, AGENTS.md §3)." >&2
+    echo "Ejecuta: sh tools/descartar-generados.sh   y vuelve a hacer git add de tus cambios." >&2
+    exit 1
+  fi
 fi
 git diff --cached --name-only --diff-filter=ACM | while IFS= read -r f; do
   if [ -f "$f" ] && [ "$(wc -c < "$f")" -gt 52428800 ]; then
