@@ -1,0 +1,145 @@
+using System;
+using HollowFable.Core;
+using UnityEngine;
+
+namespace HollowFable.Gear
+{
+    /// <summary>
+    /// Cambios de equipo atómicos (V3.3 §04, §B): se forma la propuesta completa, se valida y solo entonces se
+    /// compromete de una vez. Si falla no cambia nada y <see cref="Notice"/> explica el motivo.
+    /// Las operaciones reciben el <see cref="GearSave"/> para poder probarse sin escena.
+    /// </summary>
+    public static class GearService
+    {
+        /// <summary>Se emite una vez por cambio comprometido.</summary>
+        public static event Action Changed;
+        /// <summary>Último aviso o motivo de rechazo (para el HUD de las fases siguientes).</summary>
+        public static string Notice { get; private set; } = "";
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Changed = null;
+            Notice = "";
+            GameSession.FlagSet -= OnFlagSet;
+            GameSession.FlagSet += OnFlagSet;
+        }
+
+        /// <summary>Equipo de la partida en curso.</summary>
+        public static GearSave Current => GameSession.Instance != null ? GameSession.Instance.Data.gear : null;
+        /// <summary>Valor del atributo Fuerza (empieza en 1).</summary>
+        public static int Strength => GameSession.Instance != null ? 1 + GameSession.Instance.Data.progression.strengthRank : 1;
+
+        public static GearProposal Proposal(GearSave g) => new GearProposal { right = g.RightEntry, left = g.LeftEntry, twoHand = g.twoHand };
+        public static GearEvaluation Evaluate(GearSave g, int strength) => GearValidator.Evaluate(Proposal(g), strength, g);
+
+        /// <summary>Cruceta arriba: alterna una y dos manos del arma derecha.</summary>
+        public static bool ToggleGrip(GearSave g, int strength, bool busy = false)
+        {
+            var p = Proposal(g);
+            p.twoHand = !g.twoHand;
+            var ev = GearValidator.Evaluate(p, strength, g, busy);
+            if (!ev.IsValid) return Reject(ev.Message);
+            return Commit(g, g.rightIndex, g.leftIndex, p.twoHand, p.twoHand ? "Dos manos: la izquierda queda guardada." : "Una mano.");
+        }
+
+        /// <summary>Cruceta derecha: siguiente entrada válida de la mano derecha en el agarre actual.</summary>
+        public static bool CycleRight(GearSave g, int strength, bool busy = false)
+        {
+            if (busy) return Reject("Ahora no se puede cambiar de equipo.");
+            int n = g.right.Count;
+            for (int k = 1; k < n; k++) // la entrada actual no cuenta: sin candidatos no cambia nada
+            {
+                int idx = (g.rightIndex + k) % n;
+                string e = g.right[idx];
+                if (e == GearSave.Unassigned) continue;
+                var p = new GearProposal { right = e, left = g.LeftEntry, twoHand = g.twoHand };
+
+                if (e == GearSave.Empty && g.twoHand)
+                {
+                    // Vaciar la derecha en dos manos: se recupera la izquierda solo si su configuración es válida.
+                    p.twoHand = false;
+                    if (GearValidator.Evaluate(p, strength, g).IsValid) return Commit(g, idx, g.leftIndex, false, "Mano derecha vacía.");
+                    return Commit(g, idx, g.leftIndex, true, "Mano derecha vacía; la izquierda sigue guardada.");
+                }
+                if (GearValidator.Evaluate(p, strength, g).IsValid) return Commit(g, idx, g.leftIndex, g.twoHand, "");
+
+                // El otro agarre solo si la configuración final completa es válida, y con aviso.
+                p.twoHand = !g.twoHand;
+                if (GearValidator.Evaluate(p, strength, g).IsValid)
+                    return Commit(g, idx, g.leftIndex, p.twoHand, p.twoHand ? "Solo se puede usar a dos manos: la izquierda queda guardada." : "Esta arma no admite dos manos: pasa a una mano.");
+            }
+            return Reject("Ninguna otra entrada de la mano derecha se puede usar ahora.");
+        }
+
+        /// <summary>Cruceta izquierda: solo con la izquierda libre (en dos manos no cambia nada).</summary>
+        public static bool CycleLeft(GearSave g, int strength, bool busy = false)
+        {
+            if (busy) return Reject("Ahora no se puede cambiar de equipo.");
+            if (g.twoHand) return Reject("Con el arma a dos manos, la izquierda está guardada.");
+            int n = g.left.Count;
+            for (int k = 1; k < n; k++)
+            {
+                int idx = (g.leftIndex + k) % n;
+                string e = g.left[idx];
+                if (e == GearSave.Unassigned) continue;
+                var p = new GearProposal { right = g.RightEntry, left = e, twoHand = false };
+                if (GearValidator.Evaluate(p, strength, g).IsValid) return Commit(g, g.rightIndex, idx, false, "");
+            }
+            return Reject("Ninguna otra entrada de la mano izquierda se puede usar ahora.");
+        }
+
+        /// <summary>
+        /// Asignar una ranura (en pausa). Se admiten objetos bloqueados en ranuras inactivas; en la ranura activa
+        /// la configuración resultante tiene que ser válida o no cambia nada.
+        /// </summary>
+        public static bool AssignSlot(GearSave g, int strength, bool rightHand, int slot, string entry)
+        {
+            var slots = rightHand ? g.right : g.left;
+            if (slot < 0 || slot >= slots.Count) return Reject("Ranura inexistente.");
+            bool active = slot == (rightHand ? g.rightIndex : g.leftIndex) && (rightHand || !g.twoHand);
+            if (active)
+            {
+                var p = Proposal(g);
+                if (rightHand) p.right = entry; else p.left = entry;
+                var ev = GearValidator.Evaluate(p, strength, g);
+                if (!ev.IsValid) return Reject(ev.Message);
+            }
+            slots[slot] = entry;
+            Notice = "";
+            Changed?.Invoke();
+            return true;
+        }
+
+        static bool Commit(GearSave g, int right, int left, bool twoHand, string notice)
+        {
+            g.rightIndex = right;
+            g.leftIndex = left;
+            g.twoHand = twoHand;
+            Notice = notice;
+            Changed?.Invoke();
+            return true;
+        }
+
+        static bool Reject(string why)
+        {
+            Notice = why;
+            return false;
+        }
+
+        /// <summary>El escudo de C01 pasa a ser un objeto: se guarda en la primera ranura izquierda libre.</summary>
+        static void OnFlagSet(string id)
+        {
+            if (id == "C_SHIELD" && Current != null) GrantShield(Current);
+        }
+
+        public static void GrantShield(GearSave g)
+        {
+            if (g.items.Contains(GearCatalog.Shield)) return;
+            g.AddItem(GearCatalog.Shield);
+            int free = g.left.IndexOf(GearSave.Unassigned);
+            if (free >= 0) g.left[free] = GearCatalog.Shield;
+            Changed?.Invoke();
+        }
+    }
+}

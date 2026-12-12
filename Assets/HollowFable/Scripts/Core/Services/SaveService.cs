@@ -17,12 +17,14 @@ namespace HollowFable.Core
     ///   v4 → v5: geometría del capítulo I (layout JSON). El Patio desaparece (su zona es la Capilla) y los
     ///            santuarios toman los IDs del layout: arena/chapel → SANT_C_01, atrium → SANT_H_00,
     ///            valle → SANT_V_01. El atajo y la reliquia antiguos no tienen equivalente y se quedan como flags muertos.
+    ///   v5 → v6: V3.3, inventario y ranuras (gear). Partida antigua: espada corta inicial en la derecha y,
+    ///            si ya recogió el escudo de C01 (C_SHIELD), el escudo en la primera ranura izquierda libre.
     /// JsonUtility ignora los campos desconocidos, así que una partida antigua se lee sin pérdida.
     /// </summary>
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
 
         public int version = CurrentVersion;
 
@@ -51,6 +53,9 @@ namespace HollowFable.Core
         public int remnantEchoes;
 
         public float playTimeSeconds;
+
+        /// <summary>v6 (V3.3): inventario, ranuras y agarre. Sin derivados: carga y requisitos se recalculan.</summary>
+        public Gear.GearSave gear = Gear.GearSave.NewGame();
 
         public static SaveData NewGame() => new SaveData();
     }
@@ -120,6 +125,7 @@ namespace HollowFable.Core
                 if (data.flags == null) data.flags = new List<string>();
                 if (data.fables == null) data.fables = new List<FableRuntimeState>();
                 if (data.bosses == null) data.bosses = new List<string>();
+                if (data.gear == null || data.gear.weapons == null || data.gear.weapons.Count == 0) data.gear = Gear.GearSave.NewGame();
                 return true;
             }
             catch (Exception e)
@@ -164,6 +170,7 @@ namespace HollowFable.Core
                     case "valle_shrine": data.shrineId = "SANT_V_01"; break;
                 }
             }
+            if (data.version < 6 && data.flags.Contains("C_SHIELD")) Gear.GearService.GrantShield(data.gear);
             try
             {
                 if (!File.Exists(backup)) File.Copy(sourcePath, backup);

@@ -17,6 +17,8 @@ namespace HollowFable.Core
         public static event Action<int> FlasksChanged;
         /// <summary>Justo antes de escribir el guardado: el jugador vuelca sus recursos actuales.</summary>
         public static event Action<SaveData> BeforeSave;
+        /// <summary>Un flag se activa por primera vez (p. ej. el escudo de C01 pasa al inventario).</summary>
+        public static event Action<string> FlagSet;
 
         public SaveData Data { get; private set; } = SaveData.NewGame();
 
@@ -100,7 +102,9 @@ namespace HollowFable.Core
 
         public void SetFlag(string id)
         {
-            if (!string.IsNullOrEmpty(id) && !Data.flags.Contains(id)) Data.flags.Add(id);
+            if (string.IsNullOrEmpty(id) || Data.flags.Contains(id)) return;
+            Data.flags.Add(id);
+            FlagSet?.Invoke(id);
         }
 
         // ------------------------------------------------ Santuario y muerte
