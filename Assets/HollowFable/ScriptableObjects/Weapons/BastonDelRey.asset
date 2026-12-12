@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fbbaf3189d4b8a4d9ef38b74cc18e83, type: 3}
+  m_Name: BastonDelRey
+  m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Combat.WeaponData
+  displayName: "Bast\xF3n de procesi\xF3n"
+  description: "Se\xF1ala el camino antes de golpear."
+  light:
+    damage: 29
+    poiseDamage: 40
+    staminaCost: 0
+    windup: 0.72
+    active: 0.2
+    recovery: 0.9
+    cancelAt: 0.5
+    reach: 3.8
+    radius: 1.1
+    lunge: 1.2
+  heavy:
+    damage: 34
+    poiseDamage: 60
+    staminaCost: 0
+    windup: 0.92
+    active: 0.3
+    recovery: 1
+    cancelAt: 0.5
+    reach: 3.4
+    radius: 2.2
+    lunge: 0.6

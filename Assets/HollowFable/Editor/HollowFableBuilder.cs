@@ -72,6 +72,7 @@ namespace HollowFable.EditorTools
             BuildFableData();
             BuildPrefabs();
             _pSacristan = SavePrefab(BuildSacristan(), "Jefe_SacristanCiego");
+            _pKing = SavePrefab(BuildKing(), "Jefe_ReyDeLosPeregrinos");
             AssetDatabase.SaveAssets();
 
             var scenes = new List<EditorBuildSettingsScene>

@@ -56,6 +56,9 @@ namespace HollowFable.World
                     if (sealedCount > 0)
                         sb.Append(sealedCount == 1 ? firstSealed : firstSealed + "–" + lastSealed).Append(" · ").AppendLine(Loc.T("sellados"));
                     if (s.HasFlag(Maevra.PortalsReal)) sb.AppendLine(Loc.T("Hecho: los cuadros llevan a lugares que existen."));
+                    if (s.HasFlag(LogPrefix + "Orden de la corona")) sb.AppendLine(Loc.T("Hecho: la corona exige que ninguna procesión se disuelva antes del toque real."));
+                    if (FableProgressionService.State("P01").conclusionActed)
+                        sb.AppendLine(Loc.T("Hecho: la campana real dirigía la marcha incluso después de que ya no hubiera destino."));
                     break;
                 case 1:
                     foreach (var f in d.flags)
@@ -71,7 +74,8 @@ namespace HollowFable.World
                 case 3:
                     if (s.HasFlag(Maevra.Greeted)) sb.Append("· ").AppendLine(Loc.T("Maevra — espera junto a la mesa."));
                     if (s.HasFlag("NYM_MET")) sb.Append("· ").AppendLine(Loc.T("Nym — no compra nombres."));
-                    if (s.HasFlag("OSRIC_MET")) sb.Append("· ").AppendLine(Loc.T("Osric — sentado junto al mojón del Valle."));
+                    if (s.HasFlag("OSRIC_INVITED")) sb.Append("· ").AppendLine(Loc.T("Osric — junto al fuego del patio del Atrio."));
+                    else if (s.HasFlag("OSRIC_MET")) sb.Append("· ").AppendLine(Loc.T("Osric — sentado junto al mojón del Valle."));
                     if (s.HasFlag("V_VILLAGER_MET")) sb.Append("· ").AppendLine(Loc.T("Una aldeana — espera a alguien con la marca de su umbral."));
                     if (s.HasFlag("V_PASTOR_MET")) sb.Append("· ").AppendLine(Loc.T("Pastor de Hueso — cuida de sus ovejas."));
                     break;

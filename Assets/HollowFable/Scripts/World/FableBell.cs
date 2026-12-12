@@ -20,10 +20,17 @@ namespace HollowFable.World
         [Tooltip("Objetos que aparecen al tocarla (dibujo legible, luz del pasaje, marco…).")]
         public GameObject[] revealed = new GameObject[0];
         public Transform bell;
+        public string verb = "Tocar la campana";
+        [TextArea] public string lockedText = "El oficio la retiene. Algo aún vela junto al altar.";
+        [TextArea] public string doneText = "La campana ya no llama a nadie.";
+        public string actedTitle = "Última campanada";
+        [TextArea] public string actedText = "Las velas dejan de parpadear al mismo ritmo. Un dibujo en la pared se vuelve legible: una puerta con un paisaje dentro.";
+        [Tooltip("P01: la acción de conclusión confirma también la reparación (cuerda mayor).")]
+        public bool commitNow;
 
         float _swing;
 
-        public override string Prompt => "Tocar la campana";
+        public override string Prompt => verb;
 
         void Start() => Apply(Acted);
 
@@ -57,19 +64,19 @@ namespace HollowFable.World
             AudioService.Play(Sfx.Bell, transform.position);
             if (!s.bossResolved)
             {
-                HUDMessages.Show("El oficio la retiene. Algo aún vela junto al altar.");
+                HUDMessages.Show(lockedText);
                 return;
             }
             if (s.conclusionActed)
             {
-                HUDMessages.Show("La campana ya no llama a nadie.");
+                HUDMessages.Show(doneText);
                 return;
             }
             FableProgressionService.ActConclusion(fableId);
+            if (commitNow) FableProgressionService.CommitResolution(fableId);
             Apply(true);
             HUDMessages.Flash(0.25f);
-            HUDMessages.ShowItem("Última campanada",
-                "Las velas dejan de parpadear al mismo ritmo. Un dibujo en la pared se vuelve legible: una puerta con un paisaje dentro.");
+            HUDMessages.ShowItem(actedTitle, actedText);
         }
     }
 }

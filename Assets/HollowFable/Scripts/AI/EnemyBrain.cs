@@ -281,6 +281,9 @@ namespace HollowFable.AI
             if (_stateTime >= a.recovery) SetState(State.Chase);
         }
 
+        /// <summary>Tambaleo forzado (campana que rompe un ritual del jefe).</summary>
+        public void Stagger(float seconds) => EnterStagger(seconds, false);
+
         void EnterStagger(float duration, bool critical)
         {
             if (_state == State.Dead) return;

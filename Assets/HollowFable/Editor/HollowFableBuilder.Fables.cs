@@ -22,7 +22,8 @@ namespace HollowFable.EditorTools
         const string ValleyScene = "ValleDeLasCampanas";
 
         static WeaponData _bossBell;
-        static GameObject _pSacristan;
+        static GameObject _pSacristan, _pKing;
+        static WeaponData _kingStaff;
         static FableCatalog _catalog;
 
         // ============================================================ datos
@@ -121,6 +122,103 @@ namespace HollowFable.EditorTools
             _bossBell = Weapon("CampanaDelSacristan", "Campana del Sacristán", "Toca el suelo antes de tocar a nadie.",
                 new AttackData { damage = 34, poiseDamage = 45, staminaCost = 0, windup = 0.95f, active = 0.2f, recovery = 0.9f, reach = 3.0f, radius = 1.4f, lunge = 0.9f },
                 new AttackData { damage = 62, poiseDamage = 90, staminaCost = 0, windup = 1.55f, active = 0.26f, recovery = 1.3f, reach = 3.6f, radius = 1.9f, lunge = 1.6f });
+            // KING_STAFF (estocada) y KING_SWEEP (barrido), valores de la sección 08.
+            _kingStaff = Weapon("BastonDelRey", "Bastón de procesión", "Señala el camino antes de golpear.",
+                new AttackData { damage = 29, poiseDamage = 40, staminaCost = 0, windup = 0.72f, active = 0.2f, recovery = 0.9f, reach = 3.8f, radius = 1.1f, lunge = 1.2f },
+                new AttackData { damage = 34, poiseDamage = 60, staminaCost = 0, windup = 0.92f, active = 0.3f, recovery = 1.0f, reach = 3.4f, radius = 2.2f, lunge = 0.6f });
+        }
+
+        /// <summary>
+        /// Rey de los Peregrinos (4,8 m, provisional de bloques): ropajes en capas triangulares, corona con campanitas,
+        /// bastón de procesión alto, rostro oscuro. Marcha ceremonial; el ritual de llamada va en <see cref="KingRite"/>.
+        /// </summary>
+        static GameObject BuildKing()
+        {
+            const float s = 2.75f;
+            var root = new GameObject("ReyDeLosPeregrinos");
+            var cc = root.AddComponent<CharacterController>();
+            cc.height = 1.75f * s; cc.radius = 0.33f * s; cc.center = new Vector3(0, 0.875f * s, 0); cc.stepOffset = 0.4f;
+
+            var body = Node("Body", root.transform, new Vector3(0, 0.92f * s, 0));
+            body.transform.localScale = Vector3.one * s;
+            var torso = Node("Torso", body.transform, new Vector3(0, 0.02f, 0));
+            for (int i = 0; i < 3; i++)
+                Part("Capa" + i, torso.transform, K.Prism(3, 0.42f - i * 0.08f, 0.12f, 0.75f, 1f), i % 2 == 0 ? "ClothRag" : "ClothViolet",
+                     new Vector3(0, -0.5f + i * 0.28f, 0), new Vector3(0, 60 * i, 0));
+            Part("Pecho", torso.transform, K.Prism(6, 0.22f, 0.26f, 0.45f, 1f), "ClothRag", new Vector3(0, 0.1f, 0));
+
+            var head = Node("Head", torso.transform, new Vector3(0, 0.62f, 0.04f));
+            Part("Rostro", head.transform, B(0.2f, 0.26f, 0.2f), "Abyss", new Vector3(0, 0.1f, 0.04f));
+            Part("Corona", head.transform, K.Prism(8, 0.16f, 0.19f, 0.12f, 2f), "Gold", new Vector3(0, 0.24f, 0.02f));
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * 60f * Mathf.Deg2Rad;
+                Part("Campanita", head.transform, K.Prism(6, 0.015f, 0.04f, 0.05f, 2f), "Bronze",
+                     new Vector3(Mathf.Cos(a) * 0.18f, 0.2f, Mathf.Sin(a) * 0.18f + 0.02f));
+            }
+
+            Transform Arm(string n, float x, bool staff)
+            {
+                var arm = Node(n, torso.transform, new Vector3(x, 0.45f, 0));
+                Part("Manga", arm.transform, K.Prism(3, 0.07f, 0.12f, 0.7f, 2f), "ClothViolet", new Vector3(0, -0.7f, 0));
+                Part("Mano", arm.transform, B(0.1f, 0.14f, 0.1f), "Hollow", new Vector3(0, -0.76f, 0.02f));
+                if (staff)
+                {
+                    Part("Baston", arm.transform, K.Prism(4, 0.025f, 0.025f, 1.9f, 2f), "WoodDark", new Vector3(0, -1.5f, 0.06f));
+                    Part("Remate", arm.transform, K.Prism(8, 0.03f, 0.08f, 0.12f, 2f), "Bronze", new Vector3(0, 0.38f, 0.06f));
+                }
+                return arm.transform;
+            }
+            var armL = Arm("ArmL", -0.34f, false);
+            var armR = Arm("ArmR", 0.34f, true);
+            Transform Leg(string n, float x)
+            {
+                var leg = Node(n, body.transform, new Vector3(x, -0.05f, 0));
+                Part("Pierna", leg.transform, B(0.14f, 0.86f, 0.15f), "ClothRag", new Vector3(0, -0.43f, 0));
+                return leg.transform;
+            }
+            var legL = Leg("LegL", -0.12f);
+            var legR = Leg("LegR", 0.12f);
+
+            var rig = root.AddComponent<CharacterRig>();
+            rig.body = body.transform; rig.torso = torso.transform; rig.head = head.transform;
+            rig.armL = armL; rig.armR = armR; rig.legL = legL; rig.legR = legR;
+            rig.hunch = 6f;
+            rig.strideDegrees = 26f;
+
+            var brain = root.AddComponent<EnemyBrain>();
+            brain.weapon = _kingStaff;
+            brain.rig = rig;
+            brain.echoReward = 900;
+            brain.walkSpeed = 1.2f;
+            brain.chaseSpeed = 2.7f;
+            brain.attackRange = 3.6f;
+            brain.heavyChance = 0.35f;
+            brain.leashRange = 26f;
+
+            var dmg = root.GetComponent<Damageable>();
+            dmg.team = Team.Enemy;
+            dmg.maxHealth = 1200;
+            dmg.maxPoise = 145;
+            dmg.centerHeight = 1.1f * s;
+            root.GetComponent<Hitbox>().height = 1.0f * s;
+            var per = root.GetComponent<Perception>();
+            per.eyeHeight = 1.5f * s;
+            per.sightRange = 16f;
+            per.fieldOfView = 100f;
+            per.hearingRange = 10f;
+
+            var boss = root.AddComponent<BossEncounter>();
+            boss.fableId = "P01";
+            boss.bossId = "boss_pilgrim_king";
+            boss.displayName = "Rey de los Peregrinos";
+            boss.introLine = "Nadie abandonará el camino antes de llegar.";
+            boss.deathLine = "";
+            root.AddComponent<KingRite>();
+
+            root.AddComponent<BlobShadow>().material = K.BlobShadow;
+            root.GetComponent<BlobShadow>().radius = 0.5f * s;
+            return root;
         }
 
         /// <summary>

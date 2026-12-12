@@ -818,12 +818,24 @@ namespace HollowFable.Core
             Expect(SaveService.TryLoad(out var saved) && saved.version == SaveData.CurrentVersion && saved.hubUnlocked
                    && saved.fables.Exists(f => f.id == "P00" && f.resolutionCommitted), "guardar y cargar conserva Atrio y reparación");
 
-            // Bloque A: con P01 reparado (forzado: el Rey es del bloque F), P02 se presenta una sola vez y no se cruza.
-            FableProgressionService.MarkBossResolved("P01", "boss_pilgrim_king");
-            FableProgressionService.ActConclusion("P01");
-            FableProgressionService.CommitResolution("P01");
+            // Bloque F: P01 de verdad (torre, Rey, cuerda, marco final); luego P02 se presenta una sola vez y no se cruza.
+            player = PlayerController.Instance;
+            var p01b = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P01");
+            yield return Travel(() => { p01b.Interact(player); ChoiceMenu.Pick(0); }, 6f);
+            player = PlayerController.Instance;
+            if (player == null || Active != "ValleDeLasCampanas") { Expect(false, "volver a entrar en P01"); yield break; }
+            yield return ValleyHigh(player, s);
             Expect(FableProgressionService.PendingPresentation("P02"), "P02 elegible tras P01, presentación pendiente");
-            yield return Travel(() => SceneTransition.Load(FableCatalog.AtriumScene, "frame_P01"), 9f);
+            var finalFrame = Find<FramePortal>(f => f.kind == FramePortal.Kind.ReturnThreshold && Vector3.Distance(f.transform.position, Marker("V_RETURN_FINAL")) < 3f);
+            Expect(finalFrame != null, "marco final de P01 en V12");
+            if (finalFrame == null) yield break;
+            Face(player, finalFrame.transform.position + finalFrame.transform.forward * 2.4f, finalFrame.transform.position);
+            yield return Shot("43_marco_final", 1f);
+            yield return Travel(() => finalFrame.Interact(player), 9f);
+            player = PlayerController.Instance;
+            Expect(Active == FableCatalog.AtriumScene && player != null && Vector3.Distance(player.transform.position, new Vector3(72f, 0f, 29f)) < 0.6f,
+                   "marco final → Atrio en ARRIVAL_P01 (72, 0, 29)");
+            Expect(Find<DialogueNPC>(n => n.displayName == "Osric") != null, "Osric invitado aparece en el patio del Atrio");
             Expect(!FableProgressionService.PendingPresentation("P02") && FableProgressionService.State("P02").presentationShown,
                    "al llegar al Atrio se presenta la apertura de P02");
             Expect(GameObject.Find("VelaNueva") != null, "con P01 reparado se enciende una vela nueva en la mesa");
@@ -1024,6 +1036,94 @@ namespace HollowFable.Core
             Expect(PlayerController.Instance != null && !PlayerController.Instance.Vitals.IsDead && !HUDMessages.DeathShown, "el recorrido del Valle no mata al jugador");
             Expect(MarginBook.Page(3).Contains("Osric") && MarginBook.Page(1).Contains("Osric"), "el libro registra a Osric y su testimonio");
             AI.EnemyBrain.ResetAll();
+        }
+
+        /// <summary>Bloque F: campana de T2, ascensor, archivo, Rey con su llamada y las campanas, cuerda, mecanismo menor y revisita.</summary>
+        IEnumerator ValleyHigh(PlayerController player, GameSession s)
+        {
+            var towerBell = Find<LocalBell>(b => b.flagId == "V_TOWER_GATE");
+            var towerGate = Find<FlagGate>(g => g.gateId == "V_TOWER_GATE");
+            Expect(towerBell != null && towerGate != null && towerGate.blocker.activeSelf, "campana de T2 y pasarela T3→V09 cerrada");
+            if (towerBell != null && towerGate != null)
+            {
+                Face(player, towerBell.transform.position + new Vector3(-1.8f, 0f, 0.6f), towerBell.transform.position);
+                yield return Shot("40_torre_t2", 1f);
+                towerBell.Ring();
+                yield return new WaitForSecondsRealtime(0.2f);
+                Expect(s.HasFlag("V_TOWER_GATE") && !towerGate.blocker.activeSelf, "la campana de T2 abre la pasarela para siempre");
+            }
+            var liftLever = Find<FlagSwitch>(w => w.flagId == "V_LIFT_OPEN");
+            Expect(liftLever != null && FindAnyObjectByType<Lift>() != null && !s.HasFlag("V_LIFT_OPEN"), "ascensor detenido con su palanca en T3");
+            if (liftLever != null)
+            {
+                liftLever.Interact(player);
+                Expect(s.HasFlag("V_LIFT_OPEN"), "la palanca de T3 habilita el ascensor");
+            }
+            var crown = Find<Inscription>(i => i.title == "Orden de la corona");
+            if (crown != null) crown.Interact(player);
+            Expect(crown != null && MarginBook.Page(0).Contains("la corona exige"), "P01-L01 en T1 y el hecho en el libro");
+
+            var king = Find<BossEncounter>(b => b.fableId == "P01");
+            var rite = king != null ? king.GetComponent<KingRite>() : null;
+            var bossGate = Find<FlagGate>(g => g.gateId == "V_BOSS_DEFEATED");
+            var rope = Find<FableBell>(b => b.fableId == "P01");
+            var ropeGate = Find<FlagGate>(g => g.gateId == "V_ROPE_RELEASED");
+            Expect(king != null && rite != null && bossGate != null && rope != null && ropeGate != null && bossGate.blocker.activeSelf && ropeGate.blocker.activeSelf,
+                   "Rey en el Patio de la Corona; cuerda y marco final cerrados");
+            if (king == null || rite == null || bossGate == null || rope == null || ropeGate == null) yield break;
+            rope.Interact(player);
+            Expect(!FableProgressionService.State("P01").conclusionActed, "la cuerda no se suelta con el Rey en pie");
+            Face(player, new Vector3(304, 12, 282), king.transform.position);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Expect(BossEncounter.Engaged == king, "entrar en el patio inicia el encuentro");
+            yield return Shot("41_rey_peregrinos", 1f);
+            if (!rite.Calling) rite.BeginCall();
+            Expect(rite.Calling, "KING_CALL: la corona tintinea");
+            var bellA = Find<KingBell>(b => Vector3.Distance(b.transform.position, Marker("BELL_A")) < 1f);
+            Expect(bellA != null, "campana BELL_A junto al patio");
+            if (bellA != null) bellA.Interact(player);
+            Expect(!rite.Calling && rite.ActiveAdds == 0 && !rite.BellReady, "BELL_A durante la llamada la cancela y tambalea al Rey; las campanas esperan");
+            rite.BeginCall();
+            yield return new WaitForSecondsRealtime(1.8f);
+            Expect(rite.ActiveAdds == 2, "llamada sin interrumpir: dos peregrinos convocados");
+            king.GetComponent<Combat.Damageable>().Kill();
+            yield return new WaitForSecondsRealtime(1f);
+            var st = FableProgressionService.State("P01");
+            Expect(st.bossResolved && !st.resolutionCommitted && rite.ActiveAdds == 0 && !bossGate.blocker.activeSelf && ropeGate.blocker.activeSelf,
+                   "Rey vencido: los convocados se retiran, se abre el paso a la cuerda; P01 aún sin reparar");
+
+            Face(player, rope.transform.position + new Vector3(0f, 0f, -2.2f), rope.transform.position);
+            rope.Interact(player);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Expect(st.conclusionActed && st.resolutionCommitted && !ropeGate.blocker.activeSelf && !rope.passageWall.activeSelf
+                   && FableProgressionService.Flag("V_ROPE_RELEASED") && FableProgressionService.Flag("V_BOSS_DEFEATED"),
+                   "liberar la cuerda: conclusión y reparación de P01 en el mismo paso; V12 abierto");
+            yield return Shot("42_cuerda_liberada", 1.2f);
+            Expect(MarginBook.Page(0).Contains("campana real dirigía"), "el libro registra P01-FACT");
+            var proc = FindAnyObjectByType<Procession>();
+            Expect(proc != null && proc.pilgrims[0].Held && !proc.Active, "con P01 reparado la procesión de V03 se queda en oración");
+
+            var keep = Find<DialogueNPC>(n => n.displayName == "Mecanismo menor");
+            if (keep != null)
+            {
+                keep.Interact(player);
+                Expect(ChoiceMenu.IsOpen && ChoiceMenu.Options.Length == 2, "mecanismo menor: opción de dejar una campana");
+                ChoiceMenu.Pick(0);
+                Expect(s.HasFlag("BELL_KEEP_RITE"), "dejar la campana de vigilia pone BELL_KEEP_RITE");
+                ChoiceMenu.Pick(-1);
+            }
+            else Expect(false, "mecanismo menor en V11");
+
+            var osric = Find<DialogueNPC>(n => n.displayName == "Osric");
+            if (osric != null)
+            {
+                osric.Interact(player);
+                Expect(ChoiceMenu.Body != null && ChoiceMenu.Body.Contains("viento") && ChoiceMenu.Options[0] == "¿Vienes al Atrio?", "Osric tras reparar: nueva línea e invitación");
+                ChoiceMenu.Pick(0);
+                Expect(s.HasFlag("OSRIC_INVITED"), "invitar a Osric pone OSRIC_INVITED");
+                ChoiceMenu.Pick(-1);
+            }
+            else Expect(false, "Osric en V01 al volver");
         }
 
         IEnumerator Run()

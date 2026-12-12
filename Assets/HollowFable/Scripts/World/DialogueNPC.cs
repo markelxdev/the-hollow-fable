@@ -34,6 +34,7 @@ namespace HollowFable.World
         }
 
         public string displayName = "Desconocido";
+        public string verb = "Hablar";
         public string metFlag;
         [TextArea] public string greeting;
         [Tooltip("Saludo en visitas posteriores (si vacío, el mismo).")]
@@ -42,7 +43,15 @@ namespace HollowFable.World
         public Override[] overrides = new Override[0];
         public Topic[] topics = new Topic[0];
 
-        public override string Prompt => "Hablar";
+        public override string Prompt => verb;
+
+        /// <summary>Flag o varios unidos con «+» (todos deben cumplirse).</summary>
+        static bool All(string flags)
+        {
+            foreach (var f in flags.Split('+'))
+                if (!FableProgressionService.Flag(f.Trim())) return false;
+            return true;
+        }
 
         public override bool CanInteract(PlayerController player) => base.CanInteract(player) && !MenuState.AnyOpen;
 
@@ -53,7 +62,7 @@ namespace HollowFable.World
             string open = greeting;
             if (!string.IsNullOrEmpty(metFlag) && s.HasFlag(metFlag) && !string.IsNullOrEmpty(repeat)) open = repeat;
             foreach (var o in overrides)
-                if (FableProgressionService.Flag(o.flag)) { open = o.line; break; }
+                if (All(o.flag)) { open = o.line; break; }
             if (!string.IsNullOrEmpty(metFlag) && !s.HasFlag(metFlag))
             {
                 s.SetFlag(metFlag);

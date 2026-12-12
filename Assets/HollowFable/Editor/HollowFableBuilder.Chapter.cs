@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using HollowFable.AI;
 using HollowFable.Combat;
@@ -229,6 +230,13 @@ namespace HollowFable.EditorTools
             dd.maxPoise = 100000f;
             dummy.AddComponent<TrainingDummy>();
 
+            var osricHub = Figure(world, "Osric", new Vector3(61, 0, 58), 30f, "IronDark", true);
+            Talker(osricHub, "Osric", "", "«Hace tanto que no oía el viento sin esa campana».", null, null);
+            var osricHere = world.gameObject.AddComponent<FlagGate>();
+            osricHere.gateId = "OSRIC_INVITED";
+            osricHere.blocker = osricHub;
+            osricHere.showWhenOpen = true;
+
             Log(world, "ATR-L01", "Libro de testimonios", "Firmas que no se parecen entre sí y una sola frase repetida con letras distintas: «Volví».");
         }
 
@@ -293,10 +301,15 @@ namespace HollowFable.EditorTools
             Solid("Piedra", stone, B(0.7f, 1.6f, 0.5f, 1f), "Stone", new Vector3(0, 0.8f, 0));
             for (int i = 0; i < 3; i++) Part("Marca", stone, B(0.5f, 0.05f, 0.02f), "Bone", new Vector3(0, 1.0f + i * 0.08f, -0.26f), new Vector3(0, 0, -12 + i * 12));
             var osric = Figure(world, "Osric", A("OSRIC"), 200f, "IronDark", true);
+            var osricGone = world.gameObject.AddComponent<FlagGate>(); // invitado: pasa al patio del Atrio
+            osricGone.gateId = "OSRIC_INVITED";
+            osricGone.blocker = osric;
             Part("Espada", osric.transform, B(0.06f, 1.1f, 0.12f), "IronDark", new Vector3(0.45f, 0.55f, 0.2f), new Vector3(0, 0, -12));
             Talker(osric, "Osric", "OSRIC_MET",
                 "«He llegado a esta aldea tantas veces que ya no sé si alguna vez salí de ella».",
-                "«Mira hacia la torre, no hacia sus pies».", null,
+                "«Mira hacia la torre, no hacia sus pies».",
+                new[] { O("V_ROPE_RELEASED", "«Hace tanto que no oía el viento sin esa campana».") },
+                T("¿Vienes al Atrio?", "«Si queda un sitio junto al fuego... quizá».", requires: "V_ROPE_RELEASED", hiddenIf: "OSRIC_INVITED", sets: "OSRIC_INVITED"),
                 T("¿La campana?", "«Su rey prometió que nadie volvería a perderse. Ahora caminan incluso quienes llegaron».", sets: "K_OSRIC_ROAD"),
                 T("¿Por qué no te vas?", "«La última vez dejé una marca en esa piedra. La encontré delante de mí».", sets: "K_OSRIC_ROAD"),
                 T("¿Quieres venir conmigo?", "«No todavía. Quiero oír cómo suena el valle cuando calla».", hiddenIf: "V_ROPE_RELEASED"));
@@ -308,7 +321,8 @@ namespace HollowFable.EditorTools
             var villager = Figure(world, "Aldeana", A("V_VILLAGER"), 30f, "ClothRag", false);
             Part("Insignia", villager.transform, B(0.14f, 0.18f, 0.03f), "Wood", new Vector3(0, 1.35f, 0.19f));
             Talker(villager, "Aldeana", "V_VILLAGER_MET",
-                "«¿Has visto a mi marido? Llevaba la marca de nuestro umbral».", null, null,
+                "«¿Has visto a mi marido? Llevaba la marca de nuestro umbral».", null,
+                new[] { O("V_ROPE_RELEASED+V_TOKEN_SHOWN", "«Seguiré mirando las puertas»."), O("V_ROPE_RELEASED", "«Algunos han regresado. Otros se han sentado en el camino».") },
                 T("No", "«Entonces aún esperaré»."),
                 T("He visto una marca igual", "«Era una marca de muchas casas. Quisiera que fuera la suya».",
                   requires: "V_TOKEN_PICKED", hiddenIf: "V_TOKEN_SHOWN", sets: "V_TOKEN_SHOWN", echoes: 60),
@@ -397,6 +411,92 @@ namespace HollowFable.EditorTools
                 "«Desde aquí se ven las casas. Mi hermano pasó tres veces por delante de la suya sin detenerse. Cuando le llamé, me pidió que esperara a la campana».");
             Foe(foes, _pHollow, "V_E06_Viuda", new Vector3(187, 7, 187), 180f, 125f, 90);
             Foe(foes, _pHollow, "V_E07_Viuda", new Vector3(212, 7, 194), 250f, 125f, 90);
+
+            // V08 / T0–T3: campanario. T0 cartel y dos enemigos; T1 archivo con P01-L01/L02 y un orante;
+            // T2 campana que abre la pasarela (V_TOWER_GATE); T3 palanca del ascensor (V_LIFT_OPEN).
+            Foe(foes, _pHollow, "V_E08_Peregrino", new Vector3(250, 8, 192), 90f, 85f, 50);
+            Foe(foes, _pBrute, "V_E09_Campanero", new Vector3(259, 8, 210), 180f, 130f, 85);
+            var sign = Node("Cartel_Ascensor", world, new Vector3(260.5f, 8, 203.5f), new Vector3(0, 90, 0));
+            Solid("Tabla", sign.transform, B(0.9f, 0.6f, 0.08f, 2f), "WoodDark", new Vector3(0, 1.4f, 0));
+            Solid("Pata", sign.transform, B(0.1f, 1.1f, 0.1f, 1f), "WoodDark", new Vector3(0, 0.55f, 0));
+            var signText = sign.AddComponent<Inscription>();
+            signText.title = "Cartel del ascensor";
+            signText.text = "«La plataforma se gobierna desde arriba».";
+            signText.radius = 2f;
+            Log(world, "P01-L01", "Orden de la corona", "«La corona exige que ninguna procesión se disuelva antes del toque real».");
+            Log(world, "P01-L02", "Lista de la vigilia",
+                "«Eran, 3.ª vigilia; Mera, 3.ª vigilia; [tachado], 3.ª vigilia». La misma lista se copia al día siguiente. Al margen, de otra mano: «No anotar ausencias».");
+            var relief = Node("Relieve", world, new Vector3(254, 14, 209.5f)).transform;
+            Solid("Losa", relief, B(3.2f, 2.2f, 0.3f, 1f), "Stone", new Vector3(0, 1.6f, 0));
+            Part("Corona", relief, K.Prism(8, 0.35f, 0.42f, 0.3f, 2f), "Gold", new Vector3(0, 2.2f, -0.2f), new Vector3(90, 0, 0));
+            Foe(foes, _pHollow, "V_N07_Orante", new Vector3(244, 14, 209), 90f, 85f, 0).passive = true;
+            Foe(foes, _pBrute, "V_E10_Campanero", new Vector3(260, 20, 206), 270f, 130f, 85);
+            Bell(world, "V_TOWER_BELL", "V_TOWER_GATE", "La pasarela se ha abierto.").cooldown = 8f;
+            var liftLever = Lever(world, "V_LIFT_LEVER", "V_LIFT_OPEN", "La plataforma responde: el ascensor une la base y el rellano.");
+            liftLever.transform.position = new Vector3(259, 26, 203.5f); // a un lado de la pasarela que sale por z = 200
+
+            // V10: Patio de la Corona. Rey con su llamada (KingRite) y las campanas BELL_A/B que la interrumpen.
+            var court = Node("PatioDeLaCorona", world, new Vector3(304, 12, 292)).transform;
+            foreach (var c in new[] { new Vector3(-26, 0, -14), new Vector3(26, 0, -14), new Vector3(-26, 0, 16), new Vector3(26, 0, 16) })
+                Solid("Columna", court, K.Prism(8, 0.8f, 0.7f, 8f, 0.5f), "Stone", c, default, false);
+            var king = Place(_pKing, foes, new Vector3(304, 12, 301), 180f).GetComponent<BossEncounter>();
+            king.arenaRadius = 22f;
+            king.phaseTwoLine = "El camino... no ha terminado.";
+            var rite = king.GetComponent<KingRite>();
+            var calls = new List<EnemyBrain>();
+            for (int i = 0; i < 4; i++)
+            {
+                var add = Foe(foes, _pHollow, "V_Convocado" + i, new Vector3(292 + 24 * (i % 2), 12, 304), 180f, 85f, 0);
+                add.respawns = false;
+                add.gameObject.SetActive(false);
+                calls.Add(add);
+            }
+            rite.adds = calls.ToArray();
+            rite.markers = new[] { new Vector3(292, 12, 304), new Vector3(316, 12, 304) };
+            foreach (var id in new[] { "BELL_A", "BELL_B" })
+            {
+                var go = Node("Campana_" + id, world, A(id));
+                Solid("Base", go.transform, K.Prism(8, 1f, 1f, 0.4f, 1f), "StoneDark", Vector3.zero, default, false);
+                Solid("Poste", go.transform, K.Prism(6, 0.08f, 0.08f, 2.4f, 2f), "IronDark", new Vector3(0, 0.4f, 0), default, false);
+                var pivot = Node("Pivote", go.transform, new Vector3(0.3f, 2.75f, 0));
+                Part("Campana", pivot.transform, K.Prism(8, 0.1f, 0.32f, 0.5f, 2f), "Bronze", new Vector3(0, -0.52f, 0));
+                var kb = go.AddComponent<KingBell>();
+                kb.rite = rite;
+                kb.swing = pivot.transform;
+                kb.radius = 2f;
+            }
+
+            // V11: cuerda mayor. Liberarla es la conclusión y confirma la reparación de P01 en el mismo paso.
+            var rope = Node("CuerdaMayor", world, A("V_MAIN_ROPE"));
+            Solid("Marco", rope.transform, B(2.4f, 0.4f, 1.2f, 1f), "StoneDark", new Vector3(0, 0.2f, 0));
+            Solid("Contrapeso", rope.transform, B(0.8f, 1.2f, 0.8f, 1f), "IronDark", new Vector3(-1.6f, 0.6f, 0));
+            var taut = Node("Tirante", rope.transform, Vector3.zero);
+            Part("Cuerda", taut.transform, B(0.16f, 30f, 0.16f, 1f), "ClothRag", new Vector3(0, 14f, -6f), new Vector3(-24, 0, 0));
+            var plate = Node("Placa", rope.transform, new Vector3(1.6f, 0, 0));
+            Solid("Losa", plate.transform, B(1.2f, 1.4f, 0.12f, 1f), "Stone", new Vector3(0, 0.9f, 0));
+            foreach (var (x, m) in new[] { (-0.35f, "Gold"), (0f, "Bronze"), (0.35f, "Bone") })
+                Part("Pictograma", plate.transform, B(0.22f, 0.22f, 0.02f), m, new Vector3(x, 1.1f, 0.07f));
+            var release = rope.AddComponent<FableBell>();
+            release.fableId = "P01";
+            release.verb = "Liberar la cuerda";
+            release.commitNow = true;
+            release.passageWall = taut;
+            release.lockedText = "La cuerda está tensa. Algo en el patio aún la sostiene.";
+            release.doneText = "La cuerda descansa en el pozo.";
+            release.actedTitle = "La fábula ha encontrado su curso";
+            release.actedText = "Sello de Caminos · Sello del Margen P01. La campana real se aquieta. «La campana real dirigía la marcha incluso después de que ya no hubiera destino».";
+            release.radius = 2.6f;
+            var keep = Node("MecanismoMenor", world, A("V_KEEP_RITE"));
+            Solid("Poste", keep.transform, K.Prism(6, 0.08f, 0.08f, 1.8f, 2f), "IronDark", Vector3.zero, default, false);
+            Part("Campana", keep.transform, K.Prism(8, 0.06f, 0.18f, 0.28f, 2f), "Bronze", new Vector3(0.2f, 1.4f, 0));
+            var keepTalk = Talker(keep, "Mecanismo menor", "", "Una campana pequeña cuelga aún de un tirante aparte.", null,
+                new[] { O("BELL_KEEP_RITE", "La campana pequeña sigue en su sitio, quieta.") },
+                T("Dejar una campana para avisos de la aldea", "La campana queda colgada. Sonará si alguien la necesita.",
+                  requires: "V_ROPE_RELEASED", hiddenIf: "BELL_KEEP_RITE", sets: "BELL_KEEP_RITE"));
+            keepTalk.verb = "Examinar";
+
+            // V12: marco de regreso al Atrio (llega a ARRIVAL_P01), cerrado por reja hasta liberar la cuerda.
+            BuildFrame(world, "MarcoFinal", A("V_RETURN_FINAL"), 270f, "P01", FramePortal.Kind.ReturnThreshold, "Atrio");
         }
 
         // ------------------------------------------------------------- ayudas del Valle

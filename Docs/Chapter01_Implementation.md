@@ -183,7 +183,52 @@ Omitido o simplificado:
 - Stock del vendedor = pociones existentes. Escama y material como Ecos.
 - Las ovejas atraviesan la cerca (sin colisión) y caminan en línea recta.
 
+## Bloque F — Valle alto, Rey y cuerda
+
+- **Torre**:
+  - T0: peregrino, campanero y el cartel «La plataforma se gobierna desde arriba».
+  - T1: relieve de la corona, P01-L01 «Orden de la corona» (al leerlo, el hecho queda en el libro), P01-L02 y un orante neutral.
+  - T2: campanero y la campana que abre la pasarela para siempre (V_TOWER_GATE, «La pasarela se ha abierto»).
+  - T3: palanca del ascensor (V_LIFT_OPEN), movida a (259,26,203.5) para no tapar la salida de la pasarela por z = 200.
+- **Rey de los Peregrinos** (prefab de bloques provisional, 4,8 m; corona con campanitas, bastón, ropas triangulares):
+  - 1200 PV, 900 Ecos, postura 145; bastón (KING_STAFF 29) y barrido (KING_SWEEP 34).
+  - Segunda fase al 50 % (más rápido, más golpes pesados).
+  - `KingRite` (KING_CALL): 1,5 s de aviso (2,5 s en fase 2) y luego hasta 2 peregrinos convocados en los marcadores.
+    Máximo 4 por intento, sin Ecos, enfriamiento 22 s.
+  - BELL_A/BELL_B (`KingBell`, 14 s de espera compartida) cancelan la llamada y tambalean al Rey 1,8 s.
+    Fuera de la llamada solo suenan.
+  - Al caer, se retiran los convocados y se abre el paso a la cuerda (V_BOSS_DEFEATED). P01 sigue sin reparar.
+- **Cuerda mayor** (V11): «Liberar la cuerda».
+  - Hace la conclusión y confirma la reparación de P01 en el mismo paso (`FableBell.commitNow`).
+  - La cuerda desaparece, se abre V12 y el libro registra P01-FACT.
+  - P02 queda elegible y se presenta al volver al Atrio.
+  - Placa con pictogramas corona → campana → peregrinos.
+- **Mecanismo menor**: «Dejar una campana para avisos de la aldea» → BELL_KEEP_RITE (opcional, solo tras la cuerda).
+- **V12**: marco de regreso al Atrio, que llega a ARRIVAL_P01 (72,0,29).
+- **Revisita**:
+  - la procesión de V03 se queda en oración;
+  - Osric: «Hace tanto que no oía el viento…» e invitación «¿Vienes al Atrio?» → OSRIC_INVITED. Desaparece del Valle
+    y aparece sentado en el patio del Atrio (H05);
+  - la aldeana tiene sus dos líneas nuevas, según si vio la insignia.
+- `DialogueNPC` admite saludos con varios flags («A+B») y otro verbo («Examinar»).
+
+Pruebas ejecutadas (build de Windows + `-hfCapture`): **0 errores, 142 QA OK**. La reparación de P01 ya no se fuerza:
+el recorrido sigue el camino real.
+- Campana de T2, palanca del ascensor y orden de la corona.
+- La cuerda no se suelta con el Rey en pie.
+- Encuentro, llamada cancelada con BELL_A y llamada completa con dos convocados.
+- Derrota, liberar la cuerda y mecanismo menor.
+- Osric invitado, marco final al Atrio y Osric en el patio.
+- Presentación única de P02, vela nueva y líneas de retorno de Maevra.
+
+Omitido o simplificado:
+- KING_MARCH, KING_RITE (onda de radio 12 m), KING_DOUBLE y KING_KNEEL: la fase 2 es la genérica.
+- Sin las 5 figuras de la procesión visual del patio.
+- Sin texto diegético automático al cruzar el arco de T1 (se lee interactuando).
+- Sin hechizo de resonancia (no hay sistema de magia ofensiva).
+- El vendedor no cambia su línea tras reparar.
+- Ascensor sin botones de llamada por piso.
+
 ## Plan de los bloques siguientes
 
-- **F — Valle alto**: torre (T0–T3, ascensor, P01-L01/L02), pasarela, Rey de los Peregrinos y la cuerda, que llama a `CommitResolution("P01")` y deja P02 elegible.
 - **G / H** — arte, narrativa, QA.
