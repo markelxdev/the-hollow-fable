@@ -259,6 +259,16 @@ Omitido o pendiente:
 - Los textos que el recorrido no muestra (otros temas de diálogo, por ejemplo) no se comprueban y pueden faltarles traducciones.
 - La auditoría de spoilers busca solo nombres concretos, no ideas.
 
-## Plan de los bloques siguientes
+## Bloque H — QA y build
 
-- **H** — QA y build: pruebas del apartado 13, informe pass/fail/not run, métricas y backlog.
+- QA automática ampliada con casos del apartado 13 de la especificación:
+  - guardar y cargar entre el Rey y la cuerda, y tras la cuerda (P02 sigue pendiente);
+  - repetir la cuerda no da nada otra vez;
+  - Osric deja el Valle y aparece una sola vez en el Atrio;
+  - muerte con depósito de Ecos que se recupera una vez y una segunda muerte que lo sustituye.
+- 33 traducciones más: la revisión estática del constructor del capítulo queda sin frases por traducir.
+- Resultado: **0 errores, 155 OK** en un recorrido sin interferencias.
+- Informe completo, con casos OK, parciales y no ejecutados, métricas y backlog:
+  [Chapter01_QA_Report.md](Chapter01_QA_Report.md).
+
+El capítulo I queda construido hasta P01. Según la especificación, no se desarrolla nada más allá de P01.
