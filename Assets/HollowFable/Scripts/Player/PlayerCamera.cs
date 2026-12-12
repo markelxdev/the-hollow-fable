@@ -17,8 +17,8 @@ namespace HollowFable.Player
         public static PlayerCamera Instance { get; private set; }
 
         public Transform target;
-        public float distance = 4.6f;
-        public float height = 1.55f;
+        public float distance = 5.1f;
+        public float height = 1.8f; // el Desnombrado mide 2,12 m
         public float mouseSensitivity = 0.12f;
         public float stickDegreesPerSecond = 170f;
         public float minPitch = -30f;

@@ -43,6 +43,14 @@ namespace HollowFable.EditorTools
             // texturas de 64–128 px, filtrado trilineal (sin Point), aspecto N64 liso.
             var stone = SaveTexture("T_StoneBlocks", 64, StoneBlocks, 2, aniso: 4);
             var floor = SaveTexture("T_Flagstones", 64, Flagstones, 2, aniso: 8);
+            // Pase 2 (Docs/ArtReferences): damero hueso/gris con musgo, damero negro/cobalto,
+            // adoquín redondeado, musgo, tejas verde azulado y rosetón de vidriera.
+            var checker = SaveTexture("T_CheckerBone", 64, CheckerBone, 2, aniso: 8);
+            var checkerCobalt = SaveTexture("T_CheckerCobalt", 64, CheckerCobalt, 2, aniso: 8);
+            var cobbles = SaveTexture("T_Cobbles", 64, Cobbles, 2, aniso: 8);
+            var moss = SaveTexture("T_Moss", 64, Moss, 2, aniso: 4);
+            var roof = SaveTexture("T_RoofTiles", 64, RoofTiles, 2, aniso: 4);
+            var rose = SaveTexture("T_RoseWindow", 128, RoseWindow, 1, clamp: true);
             var iron = SaveTexture("T_Iron", 32, Iron, 2);
             var gold = SaveTexture("T_AgedGold", 32, Gold, 2);
             var cloth = SaveTexture("T_Cloth", 32, Cloth, 2);
@@ -55,9 +63,16 @@ namespace HollowFable.EditorTools
             var glow = SaveTexture("T_GlowSoft", 64, GlowRadial, 1, clamp: true);
 
             //   nombre, textura, color, brillo especular (0 mate … 1 metal pulido), emisión
-            Mat("Stone", stone, new Color(0.78f, 0.74f, 0.86f), 0.06f);
-            Mat("StoneDark", stone, new Color(0.45f, 0.42f, 0.52f), 0.06f);
-            Mat("Floor", floor, new Color(0.8f, 0.78f, 0.84f), 0.08f);
+            Mat("Stone", stone, Color.white, 0.14f);
+            Mat("StoneDark", stone, new Color(0.62f, 0.62f, 0.72f), 0.12f);
+            Mat("Floor", checker, Color.white, 0.16f);
+            Mat("FloorCobalt", checkerCobalt, Color.white, 0.3f);
+            Mat("Flagstone", floor, new Color(0.8f, 0.78f, 0.84f), 0.08f);
+            Mat("Moss", moss, new Color(1.5f, 1.6f, 1.3f), 0.04f);
+            Mat("RoofTeal", roof, Color.white, 0.25f);
+            Mat("RoofSlate", roof, new Color(0.55f, 0.6f, 1f), 0.25f);
+            Mat("RoseWindow", rose, Color.black, 0f, Color.white, emissionMap: rose);
+            Mat("WindowWarm", white, Color.black, 0f, new Color(0.86f, 0.6f, 0.33f));
             Mat("Iron", iron, new Color(0.85f, 0.85f, 0.92f), 0.45f);
             Mat("IronDark", iron, new Color(0.45f, 0.45f, 0.52f), 0.35f);
             Mat("Gold", gold, Color.white, 0.55f);
@@ -82,8 +97,8 @@ namespace HollowFable.EditorTools
             Mat("Curtain", cloth, new Color(0.12f, 0.07f, 0.16f), 0f);
             Mat("Wax", white, new Color(0.55f, 0.06f, 0.08f), 0.5f, new Color(0.15f, 0.01f, 0.02f));
             Mat("Bronze", gold, new Color(0.7f, 0.5f, 0.32f), 0.6f);
-            Mat("Grass", floor, new Color(0.42f, 0.5f, 0.36f), 0.04f);
-            Mat("Path", stone, new Color(0.62f, 0.58f, 0.5f), 0.05f);
+            Mat("Grass", moss, new Color(0.8f, 0.82f, 0.78f), 0.04f);
+            Mat("Path", cobbles, Color.white, 0.22f);
             Mat("Marble", floor, new Color(0.9f, 0.86f, 0.95f), 0.25f);
 
             var blobShader = Shader.Find("HollowFable/BlobShadow");
@@ -180,7 +195,7 @@ namespace HollowFable.EditorTools
         /// <summary>
         /// URP/Simple Lit (Blinn-Phong): difuso + especular suave, sin PBR ni normal maps.
         /// </summary>
-        void Mat(string name, Texture2D tex, Color color, float specular, Color? emission = null, bool cullOff = false)
+        void Mat(string name, Texture2D tex, Color color, float specular, Color? emission = null, bool cullOff = false, Texture2D emissionMap = null)
         {
             var shader = Shader.Find("Universal Render Pipeline/Simple Lit");
             if (shader == null) throw new Exception("No se encuentra URP/Simple Lit");
@@ -211,6 +226,7 @@ namespace HollowFable.EditorTools
             {
                 m.EnableKeyword("_EMISSION");
                 m.SetColor("_EmissionColor", emission.Value);
+                m.SetTexture("_EmissionMap", emissionMap);
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             }
             else m.SetColor("_EmissionColor", Color.black);
@@ -340,6 +356,13 @@ namespace HollowFable.EditorTools
 
         static Color Shade(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, 1f);
 
+        // Paleta de la piedra de las referencias: cobalto e índigo con vetas verdes y magenta.
+        static readonly Color[] StoneHues =
+        {
+            new Color(0.25f, 0.26f, 0.66f), new Color(0.22f, 0.2f, 0.52f), new Color(0.2f, 0.32f, 0.56f),
+            new Color(0.3f, 0.21f, 0.54f), new Color(0.27f, 0.29f, 0.62f),
+        };
+
         static Color StoneBlocks(int x, int y)
         {
             const int bh = 16, bw = 32;
@@ -347,13 +370,125 @@ namespace HollowFable.EditorTools
             int xo = (x + (row % 2) * (bw / 2)) % 64;
             int col = xo / bw;
             bool mortar = y % bh == 0 || xo % bw == 0;
-            float tone = 0.75f + 0.35f * Hash(col, row, 7);
-            float grain = 0.8f + 0.4f * Fbm(x, y, 64, 11) + (Hash(x, y, 3) - 0.5f) * 0.18f;
-            var baseC = new Color(0.36f, 0.33f, 0.4f);
-            if (mortar) return Shade(baseC, 0.35f);
+            if (mortar) return new Color(0.07f, 0.06f, 0.11f);
+            var c = StoneHues[(int)(Hash(col, row, 7) * StoneHues.Length) % StoneHues.Length];
+            // Moteado pintado: manchas verdes y magenta mezcladas en la misma piedra.
+            float m1 = Fbm(x, y, 64, 11), m2 = Fbm(x + 17, y + 5, 64, 13);
+            c = Color.Lerp(c, new Color(0.18f, 0.36f, 0.32f), Mathf.Clamp01((m1 - 0.6f) * 2.2f));
+            c = Color.Lerp(c, new Color(0.38f, 0.18f, 0.42f), Mathf.Clamp01((m2 - 0.62f) * 2.2f));
+            float tone = 0.8f + 0.35f * Hash(col, row, 9);
+            float grain = 0.82f + 0.36f * Fbm(x, y, 64, 15) + (Hash(x, y, 3) - 0.5f) * 0.16f;
             // Borde superior iluminado, inferior en sombra (look pintado a mano).
-            float edge = y % bh == bh - 1 ? 1.15f : (y % bh == 1 ? 0.8f : 1f);
-            return Shade(baseC, tone * grain * edge);
+            int ly = y % bh;
+            float edge = ly == bh - 1 ? 1.3f : ly == bh - 2 ? 1.12f : ly == 1 ? 0.7f : 1f;
+            return Shade(c, tone * grain * edge);
+        }
+
+        /// <summary>Damero de losas hueso/gris (8989cf49) con juntas oscuras y musgo en las juntas.</summary>
+        static Color CheckerBone(int x, int y) => Checker(x, y, new Color(0.5f, 0.46f, 0.4f), new Color(0.3f, 0.3f, 0.36f), 0.55f);
+
+        /// <summary>Damero negro/cobalto de los caminos de los vídeos de referencia.</summary>
+        static Color CheckerCobalt(int x, int y) => Checker(x, y, new Color(0.17f, 0.21f, 0.66f), new Color(0.06f, 0.05f, 0.11f), 0f);
+
+        static Color Checker(int x, int y, Color a, Color b, float mossAmount)
+        {
+            const int t = 16;
+            int cx = x / t, cy = y / t;
+            int lx = x % t, ly = y % t;
+            var c = ((cx + cy) & 1) == 0 ? a : b;
+            float grain = 0.84f + 0.3f * Fbm(x, y, 64, 23) + (Hash(x, y, 5) - 0.5f) * 0.14f;
+            float tone = 0.9f + 0.2f * Hash(cx, cy, 21);
+            c = Shade(c, grain * tone);
+            bool gap = lx == 0 || ly == 0;
+            if (gap) c = Shade(c, 0.4f);
+            else if (lx == 1 || ly == t - 1) c = Shade(c, 1.12f);
+            if (mossAmount > 0f)
+            {
+                float edgeDist = Mathf.Min(Mathf.Min(lx, t - lx), Mathf.Min(ly, t - ly));
+                // Musgo a manchas: solo donde el ruido grande lo permite, pegado a las juntas.
+                float patch = Fbm(x + 40, y + 9, 64, 27);
+                float moss = (patch - 0.55f) * 3f * (1f - edgeDist / 4f);
+                if (moss > 0.25f)
+                    c = Color.Lerp(c, Color.Lerp(new Color(0.12f, 0.22f, 0.08f), new Color(0.2f, 0.38f, 0.13f), Hash(x, y, 29)), Mathf.Clamp01(moss) * mossAmount * 1.4f);
+            }
+            return c;
+        }
+
+        /// <summary>Adoquín redondeado (Voronoi tileable) con brillo en el lado alto.</summary>
+        static Color Cobbles(int x, int y)
+        {
+            const int cells = 6;
+            float cs = 64f / cells;
+            float px = x / cs, py = y / cs;
+            int ix = Mathf.FloorToInt(px), iy = Mathf.FloorToInt(py);
+            float d1 = 9f, d2 = 9f; int bx = 0, by = 0; Vector2 bc = default;
+            for (int oy = -1; oy <= 1; oy++)
+            for (int ox = -1; ox <= 1; ox++)
+            {
+                int gx = ix + ox, gy = iy + oy;
+                int wx = ((gx % cells) + cells) % cells, wy = ((gy % cells) + cells) % cells;
+                var cpt = new Vector2(gx + 0.2f + 0.6f * Hash(wx, wy, 33), gy + 0.2f + 0.6f * Hash(wx, wy, 35));
+                float d = (new Vector2(px, py) - cpt).magnitude;
+                if (d < d1) { d2 = d1; d1 = d; bx = wx; by = wy; bc = cpt; }
+                else if (d < d2) d2 = d;
+            }
+            float border = d2 - d1;
+            if (border < 0.09f) return new Color(0.06f, 0.06f, 0.08f);
+            var c = Color.Lerp(new Color(0.42f, 0.4f, 0.52f), new Color(0.5f, 0.45f, 0.42f), Hash(bx, by, 37));
+            c = Color.Lerp(c, new Color(0.3f, 0.34f, 0.6f), Hash(bx, by, 39) * 0.5f);
+            Vector2 rel = new Vector2(px, py) - bc;
+            float dome = 1f + 0.35f * Mathf.Clamp(rel.y - rel.x, -1f, 1f) * 0.5f - 0.35f * Mathf.Clamp01(0.25f - border);
+            float grain = 0.85f + 0.3f * Fbm(x, y, 64, 41);
+            return Shade(c, dome * grain);
+        }
+
+        /// <summary>Musgo y hierba pintados: verdes mezclados con manchas oscuras.</summary>
+        static Color Moss(int x, int y)
+        {
+            float n = Fbm(x, y, 64, 43), m = Fbm(x + 23, y + 31, 64, 45);
+            var c = Color.Lerp(new Color(0.09f, 0.16f, 0.07f), new Color(0.16f, 0.29f, 0.1f), n);
+            c = Color.Lerp(c, new Color(0.25f, 0.54f, 0.17f), Mathf.Clamp01((m - 0.55f) * 2.5f));
+            if (Hash(x, y, 47) > 0.92f) c = Shade(c, 1.35f);
+            return Shade(c, 0.85f + (Hash(x, y, 49) - 0.5f) * 0.2f);
+        }
+
+        /// <summary>Tejas de escama verde azulado (image2): filas de arcos con borde oscuro.</summary>
+        static Color RoofTiles(int x, int y)
+        {
+            const int rh = 8, tw = 8;
+            int row = y / rh;
+            int xo = (x + (row % 2) * (tw / 2)) % 64;
+            float lx = (xo % tw + 0.5f) / tw - 0.5f, ly = (y % rh + 0.5f) / rh;
+            float arc = ly - (1f - 4f * lx * lx) * 0.35f;
+            var c = Color.Lerp(new Color(0.12f, 0.36f, 0.4f), new Color(0.2f, 0.5f, 0.52f), Hash(xo / tw, row, 51));
+            if (arc < 0.04f && arc > -0.08f) return Shade(c, 0.35f);
+            float shade = 0.7f + 0.5f * Mathf.Clamp01(ly);
+            return Shade(c, shade * (0.88f + 0.24f * Fbm(x, y, 64, 53)));
+        }
+
+        /// <summary>Rosetón: pétalos rojos y azules saturados, plomo negro, centro dorado (8989cf49, images7).</summary>
+        static Color RoseWindow(int x, int y)
+        {
+            float dx = (x + 0.5f) / 64f - 1f, dy = (y + 0.5f) / 64f - 1f;
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            if (r > 0.98f) return Color.black;
+            if (r > 0.9f) return new Color(0.05f, 0.04f, 0.06f);
+            float a = Mathf.Atan2(dy, dx) / (Mathf.PI * 2f) + 0.5f;
+            const int petals = 12;
+            float seg = a * petals;
+            float f = seg - Mathf.Floor(seg);
+            var red = new Color(0.82f, 0.16f, 0.12f);
+            var blue = new Color(0.14f, 0.2f, 0.85f);
+            var gold = new Color(0.9f, 0.63f, 0.28f);
+            Color c;
+            if (r < 0.18f) c = gold;
+            else if (r < 0.55f) c = ((int)seg & 1) == 0 ? red : blue;
+            else c = ((int)seg & 1) == 0 ? blue : red;
+            // Plomo: anillos y radios.
+            bool lead = Mathf.Abs(r - 0.18f) < 0.025f || Mathf.Abs(r - 0.55f) < 0.025f || (r > 0.18f && (f < 0.05f || f > 0.95f));
+            if (lead) return new Color(0.03f, 0.03f, 0.04f);
+            float glass = 0.75f + 0.35f * Hash(x / 4, y / 4, 57);
+            return Shade(c, glass);
         }
 
         static Color Flagstones(int x, int y)

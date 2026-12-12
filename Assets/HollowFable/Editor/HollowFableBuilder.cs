@@ -350,11 +350,14 @@ namespace HollowFable.EditorTools
             _pStall = SavePrefab(BuildMerchantStall(), "CasetaMercader");
         }
 
+        /// <summary>Altura canónica del Desnombrado (V3).</summary>
+        const float KnightHeight = 2.12f;
+
         static GameObject BuildKnight()
         {
             var root = new GameObject("Jugador");
             var cc = root.AddComponent<CharacterController>();
-            cc.height = 1.8f; cc.radius = 0.35f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.35f; cc.slopeLimit = 50f;
+            cc.height = KnightHeight - 0.06f; cc.radius = 0.38f; cc.center = new Vector3(0, (KnightHeight - 0.06f) * 0.5f, 0); cc.stepOffset = 0.38f; cc.slopeLimit = 50f;
 
             GameObject body, torso, head, armL, armR, legL, legR;
             _knightInst = null;
@@ -414,8 +417,8 @@ namespace HollowFable.EditorTools
             pc.weapon = _sword;
             pc.rig = rig;
             var dmg = root.GetComponent<Damageable>();
-            dmg.team = Team.Player; dmg.maxHealth = 100; dmg.maxPoise = 35; dmg.centerHeight = 1.15f;
-            root.GetComponent<Hitbox>().height = 1.1f;
+            dmg.team = Team.Player; dmg.maxHealth = 100; dmg.maxPoise = 35; dmg.centerHeight = KnightHeight * 0.62f;
+            root.GetComponent<Hitbox>().height = KnightHeight * 0.6f;
             root.AddComponent<BlobShadow>().material = K.BlobShadow;
             return root;
         }
@@ -424,7 +427,11 @@ namespace HollowFable.EditorTools
         static void KnightFromModel(Transform root, out GameObject body, out GameObject torso, out GameObject head,
                                     out GameObject armL, out GameObject armR, out GameObject legL, out GameObject legR)
         {
-            var inst = _knightModel.Spawn(root, _mKnight);
+            // Canon V3: el Desnombrado mide 2,12 m (el modelo viene a 1,85 m). La escala va en un nodo
+            // intermedio para que el avatar humanoide se construya sobre el esqueleto sin escalar.
+            var scale = Node("Escala", root, Vector3.zero).transform;
+            scale.localScale = Vector3.one * (KnightHeight / 1.85f);
+            var inst = _knightModel.Spawn(scale, _mKnight);
             _knightInst = inst;
             body = inst["Hips"].gameObject;
             torso = inst["Spine"].gameObject;
@@ -454,8 +461,10 @@ namespace HollowFable.EditorTools
             }
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 r.renderingLayerMask = 1u | RimLight.CharacterLayer;
-            var rim = Node("LuzContorno", root.transform, new Vector3(0, 1.75f, 1f)).AddComponent<Light>();
-            rim.gameObject.AddComponent<RimLight>().target = root.transform;
+            var rim = Node("LuzContorno", root.transform, new Vector3(0, 2f, 1f)).AddComponent<Light>();
+            var rl = rim.gameObject.AddComponent<RimLight>();
+            rl.target = root.transform;
+            rl.height = KnightHeight * 0.95f;
         }
 
         /// <summary>Articulaciones extra y capa con física para el caballero con esqueleto.</summary>
@@ -933,6 +942,77 @@ namespace HollowFable.EditorTools
             return go;
         }
 
+        // ------------------------------------------------ arquitectura de las referencias (Pase 2)
+
+        /// <summary>Torre cilíndrica facetada con tejado cónico de teja y ventanas cálidas (8989cf49, image4).</summary>
+        static void Tower(Transform parent, Vector3 pos, float radius, float height, string roof, int seed)
+        {
+            var t = Node("Torre", parent, pos).transform;
+            Solid("Fuste", t, K.Prism(10, radius, radius * 0.92f, height, 0.5f), "Stone", Vector3.zero, default, false);
+            Part("Cornisa", t, K.Prism(10, radius * 1.12f, radius * 1.12f, 0.45f, 0.5f), "StoneDark", new Vector3(0, height, 0));
+            Part("Tejado", t, K.Prism(10, radius * 1.22f, 0f, radius * 2.4f, 0.6f), roof, new Vector3(0, height + 0.45f, 0));
+            Part("Remate", t, K.Prism(4, 0.08f, 0f, 0.9f, 1f), "Gold", new Vector3(0, height + 0.45f + radius * 2.4f, 0));
+            // Ventanas encendidas a distintas alturas (rendijas altas, como en las referencias).
+            for (int i = 0; i < 3; i++)
+            {
+                float a = (seed * 73 + i * 131) % 360 * Mathf.Deg2Rad;
+                float y = height * (0.4f + 0.18f * i);
+                var dir = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
+                Part("Ventana", t, K.Box(new Vector3(0.35f, 0.8f, 0.12f), 1f), "WindowWarm",
+                     dir * (radius * 0.95f) + Vector3.up * y, new Vector3(0, a * Mathf.Rad2Deg, 0));
+            }
+        }
+
+        /// <summary>Rosetón de vidriera emisivo con marco de piedra, mirando hacia -Z local.</summary>
+        static void RoseWindowAt(Transform parent, Vector3 pos, float yaw, float diameter, Color lightColor)
+        {
+            var r = Node("Roseton", parent, pos, new Vector3(0, yaw, 0)).transform;
+            Part("Vidriera", r, K.Box(new Vector3(diameter, diameter, 0.06f), 1f / diameter), "RoseWindow", Vector3.zero);
+            Part("Marco", r, K.Prism(16, diameter * 0.56f, diameter * 0.56f, 0.3f, 1f), "StoneDark", new Vector3(0, 0, 0.12f), new Vector3(90, 0, 0));
+            // Luz de color que tiñe el suelo delante del rosetón.
+            var l = Node("LuzVidriera", r, new Vector3(0, -diameter * 0.3f, -2.2f)).AddComponent<Light>();
+            l.type = LightType.Point; l.color = lightColor; l.range = 9f; l.intensity = 1.6f; l.shadows = LightShadows.None;
+        }
+
+        /// <summary>Antorcha de pared: soporte de hierro, llama, luz cálida con parpadeo y su crepitar 3D.</summary>
+        static void WallTorch(Transform parent, Vector3 pos, float yaw)
+        {
+            var t = Node("AntorchaPared", parent, pos, new Vector3(0, yaw, 0)).transform;
+            Part("Placa", t, B(0.3f, 0.45f, 0.06f), "IronDark", new Vector3(0, 0, 0));
+            Part("Soporte", t, B(0.1f, 0.5f, 0.1f), "IronDark", new Vector3(0, 0.12f, 0.18f), new Vector3(30, 0, 0));
+            Part("Fuego", t, K.Prism(4, 0.12f, 0f, 0.35f, 1f), "Flame", new Vector3(0, 0.38f, 0.32f), new Vector3(0, 45, 0));
+            PointGlow(t, new Vector3(0, 0.5f, 1.1f), new Color(1f, 0.5f, 0.2f), 6f, 0.85f, "GlowFire", 0.9f, 0.2f);
+        }
+
+        /// <summary>Mancha de musgo plana sobre el suelo.</summary>
+        static void MossPatch(Transform parent, Vector3 pos, Vector2 size, float yaw)
+        {
+            Part("Musgo", parent, K.Box(new Vector3(size.x, 0.02f, size.y), 0.5f), "Moss", pos + Vector3.up * 0.012f, new Vector3(0, yaw, 0));
+        }
+
+        /// <summary>Árbol seco retorcido (8989cf49): tronco cónico y ramas desnudas.</summary>
+        static void DeadTree(Transform parent, Vector3 pos, int seed)
+        {
+            var t = Node("ArbolSeco", parent, pos, new Vector3(0, seed * 47f, 0)).transform;
+            Solid("Tronco", t, K.Prism(6, 0.35f, 0.16f, 4.2f, 1f), "WoodDark", Vector3.zero, new Vector3(4, 0, -3), false);
+            for (int i = 0; i < 5; i++)
+            {
+                float y = 2.2f + i * 0.45f;
+                float yaw = i * 137f + seed * 29f;
+                float len = 1.8f - i * 0.2f;
+                Part("Rama", t, K.Prism(5, 0.1f, 0.03f, len, 1f), "WoodDark", new Vector3(0, y, 0), new Vector3(55 - i * 4, yaw, 0));
+            }
+        }
+
+        /// <summary>Cadena colgante de eslabones alternos.</summary>
+        static void HangingChain(Transform parent, Vector3 top, float length)
+        {
+            var c = Node("Cadena", parent, top).transform;
+            int links = Mathf.Max(2, Mathf.RoundToInt(length / 0.16f));
+            for (int i = 0; i < links; i++)
+                Part("Eslabon", c, B(0.07f, 0.18f, 0.02f), "Iron", new Vector3(0, -i * 0.16f, 0), new Vector3(0, i % 2 == 0 ? 0 : 90, 0));
+        }
+
         static void Pew(Transform parent, Vector3 pos, float length)
         {
             var root = Node("Banco", parent, pos);
@@ -1010,6 +1090,45 @@ namespace HollowFable.EditorTools
             Crenellations(walls, new Vector3(-30, 0, -30.5f), new Vector3(30, 0, -30.5f), 6f);
             Crenellations(walls, new Vector3(30.5f, 0, -30), new Vector3(30.5f, 0, 30), 6f);
             Crenellations(walls, new Vector3(-30.5f, 0, -30), new Vector3(-30.5f, 0, 30), 6f);
+
+            // Silueta de castillo (8989cf49): torres de esquina con tejado de teja verde azulado,
+            // torres que flanquean la puerta norte y fachada con rosetón rojo y azul sobre el arco.
+            var castle = Node("Castillo", world, Vector3.zero).transform;
+            Tower(castle, new Vector3(-30.5f, 0, -30.5f), 3.2f, 12f, "RoofTeal", 1);
+            Tower(castle, new Vector3(30.5f, 0, -30.5f), 3.2f, 13f, "RoofTeal", 2);
+            Tower(castle, new Vector3(-30.5f, 0, 30.5f), 3.6f, 15f, "RoofSlate", 3);
+            Tower(castle, new Vector3(30.5f, 0, 30.5f), 3.6f, 14f, "RoofSlate", 4);
+            Tower(castle, new Vector3(-5.2f, 0, 31.2f), 2.1f, 11f, "RoofTeal", 5);
+            Tower(castle, new Vector3(5.2f, 0, 31.2f), 2.1f, 11f, "RoofTeal", 6);
+            WallBox(castle, "Fachada", new Vector3(0, 8.5f, 30.8f), new Vector3(8.4f, 5f, 1.4f));
+            Crenellations(castle, new Vector3(-3.6f, 0, 30.8f), new Vector3(3.6f, 0, 30.8f), 11f);
+            RoseWindowAt(castle, new Vector3(0, 8.4f, 30.05f), 0f, 3.2f, new Color(0.75f, 0.25f, 0.45f));
+
+            // Antorchas de pared a lo largo de las murallas (charcos de luz cálida sobre piedra fría).
+            var torches = Node("Antorchas", world, Vector3.zero).transform;
+            foreach (float x in new[] { -22f, -12f, 17f, 24f }) WallTorch(torches, new Vector3(x, 2.6f, -29.95f), 0f);
+            foreach (float x in new[] { -22f, -11f, 11f, 22f }) WallTorch(torches, new Vector3(x, 2.6f, 29.95f), 180f);
+            foreach (float z in new[] { -20f, 0f, 14f }) WallTorch(torches, new Vector3(29.95f, 2.6f, z), -90f);
+            foreach (float z in new[] { -20f, 0f, 14f }) WallTorch(torches, new Vector3(-29.95f, 2.6f, z), 90f);
+
+            // Musgo en las juntas del patio, árboles secos y cadenas junto a la verja.
+            var deco = Node("Decorado", world, Vector3.zero).transform;
+            var rng = new System.Random(64);
+            for (int i = 0; i < 16; i++)
+            {
+                float side = (float)rng.NextDouble();
+                Vector3 p = side < 0.5f
+                    ? new Vector3(-28f + (float)rng.NextDouble() * 56f, 0, rng.NextDouble() < 0.5 ? -28.6f : 28.6f)
+                    : new Vector3(rng.NextDouble() < 0.5 ? -28.6f : 28.6f, 0, -28f + (float)rng.NextDouble() * 56f);
+                MossPatch(deco, p, new Vector2(1f + (float)rng.NextDouble() * 1.6f, 0.8f + (float)rng.NextDouble() * 1.2f), (float)rng.NextDouble() * 360f);
+            }
+            foreach (var p in new[] { new Vector3(-6, 0, 6), new Vector3(7, 0, -3), new Vector3(-12, 0, 18), new Vector3(12, 0, 20) })
+                MossPatch(deco, p, new Vector2(1.6f, 1.1f), p.x * 13f);
+            DeadTree(deco, new Vector3(-25f, 0, 8f), 1);
+            DeadTree(deco, new Vector3(25f, 0, -20f), 2);
+            DeadTree(deco, new Vector3(-24f, 0, -26f), 3);
+            HangingChain(deco, new Vector3(2.4f, 3.4f, -11.45f), 1.8f);
+            HangingChain(deco, new Vector3(6.2f, 3.4f, -11.45f), 1.3f);
 
             // Muro interior con paso al oeste y la verja-atajo (se abre desde el norte).
             var inner = Node("MuroInterior", world, Vector3.zero).transform;
@@ -1170,6 +1289,12 @@ namespace HollowFable.EditorTools
             }
             PointGlow(world, new Vector3(0, 2.1f, 13.1f), new Color(1f, 0.7f, 0.4f), 7f, 2f, "GlowFire", 0.6f, 0.1f);
             var big = Place(_pStatue, world, new Vector3(0, 0, 16.2f), 180f);
+            // Rosetón del ábside (images7): vidriera roja y azul que tiñe la nave de violeta.
+            RoseWindowAt(world, new Vector3(0, 6.4f, 23.95f), 0f, 4.2f, new Color(0.62f, 0.3f, 0.85f));
+            foreach (float x in new[] { -9f, 9f }) WallTorch(world, new Vector3(x, 2.8f, 23.95f), 180f);
+            var cdeco = Node("Musgo", world, Vector3.zero).transform;
+            foreach (var p in new[] { new Vector3(-10.5f, 0, -6), new Vector3(10.6f, 0, 4), new Vector3(-10.4f, 0, 18), new Vector3(3, 0, -21), new Vector3(10.5f, 0, -16) })
+                MossPatch(cdeco, p, new Vector2(1.2f, 1.8f), p.z * 7f);
             big.transform.localScale = Vector3.one * 1.8f;
 
             // Muro del ábside con verja: el atajo se abre desde la cripta secreta (+Z).

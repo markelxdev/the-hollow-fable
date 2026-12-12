@@ -77,6 +77,10 @@ Estado frente al canon V3: incrementos **B** (render limpio y Lucidez eliminada)
 - luz de luna direccional fría y luces puntuales cálidas (#F08440) con parpadeo (`LightFlicker`) que bañan muro y suelo, más destellos aditivos (`HollowFable/Glow`);
 - el Desnombrado se separa del fondo con una luz de contorno fría (`RimLight`) que solo toca su capa de render, y un visor en V emisivo #B7DDF5;
 - sombras "blob" de borde suave.
+- texturas pintadas por código a 128 px (Pase 2): piedra en ladrillo cobalto/índigo moteada de verde y magenta con borde superior iluminado; damero de losas hueso/gris con musgo en manchas (Patio, Capilla, título); damero negro/cobalto (Atrio); adoquín redondeado (caminos); musgo; teja de escama verde azulado (`RoofTeal`) y pizarra (`RoofSlate`); rosetón de vidriera rojo y azul emisivo;
+- arquitectura de las referencias: torres con tejado cónico y ventanas encendidas, fachada con rosetón sobre la puerta norte del Patio, rosetón en el ábside de la Capilla, antorchas de pared con crepitar 3D, musgo, árboles secos y cadenas; casitas de piedra con pizarra y ventanas cálidas en el Valle.
+
+**Escala**: el Desnombrado mide 2,12 m (canon V3): el modelo de 1,85 m va en un nodo `Escala` intermedio (el avatar humanoide se construye sin escalar), con CharacterController, hitbox, contorno y cámara (altura 1,8, distancia 5,1) a juego.
 
 Los personajes usan normales suavizadas. La UI conserva los glifos de píxel en sus marcos.
 

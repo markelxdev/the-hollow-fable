@@ -317,7 +317,7 @@ namespace HollowFable.EditorTools
             world.gameObject.AddComponent<AtriumIntro>();
 
             // Galería: nave de mármol, muros altos y cielo abierto.
-            Solid("Suelo", world, K.Box(new Vector3(24, 1, 40), 0.25f), "Marble", new Vector3(0, -0.5f, 0));
+            Solid("Suelo", world, K.Box(new Vector3(24, 1, 40), 0.25f), "FloorCobalt", new Vector3(0, -0.5f, 0));
             WallBox(world, "MuroO", new Vector3(-12.5f, 5f, 0), new Vector3(1, 10, 40));
             WallBox(world, "MuroE", new Vector3(12.5f, 5f, 0), new Vector3(1, 10, 40));
             WallBox(world, "MuroN", new Vector3(0, 5f, 20.5f), new Vector3(26, 10, 1));
@@ -428,8 +428,13 @@ namespace HollowFable.EditorTools
             Tower(new Vector3(9, 0, 22), 17f);
             foreach (var p in new[] { new Vector3(-16, 0, -12), new Vector3(16, 0, 10), new Vector3(-9, 0, 20), new Vector3(20, 0, -18) })
             {
-                Solid("Casa", world, B(5f, 3f, 4f, 0.5f), "Path", p + Vector3.up * 1.5f);
-                Part("Techo", world, K.Prism(4, 3.6f, 0f, 2f, 0.5f), "WoodDark", p + Vector3.up * 3f, new Vector3(0, 45, 0));
+                // Casita de piedra con tejado de pizarra y ventanas encendidas (LmpwZw1).
+                Solid("Casa", world, B(5f, 3f, 4f, 0.5f), "Flagstone", p + Vector3.up * 1.5f);
+                Part("Techo", world, K.Prism(4, 3.6f, 0f, 2f, 0.5f), "RoofSlate", p + Vector3.up * 3f, new Vector3(0, 45, 0));
+                float face = p.x < 0 ? 1f : -1f;
+                foreach (float dz in new[] { -0.9f, 0.9f })
+                    Part("Ventana", world, B(0.06f, 0.7f, 0.55f), "WindowWarm", p + new Vector3(face * 2.52f, 1.7f, dz));
+                PointGlow(world, p + new Vector3(face * 3.2f, 1.7f, 0), new Color(1f, 0.6f, 0.3f), 5f, 1f, "GlowFire", 0.01f, 0f);
             }
             foreach (var p in new[] { new Vector3(-3.5f, 0, -8f), new Vector3(3.5f, 0, 8f), new Vector3(-3.5f, 0, 20f) })
                 Place(_pBrazier, world, p);
