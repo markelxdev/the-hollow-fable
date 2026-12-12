@@ -26,6 +26,8 @@ namespace HollowFable.Fables
         public bool conclusionActed;
         /// <summary>Reparación confirmada: concede el Sello y abre exactamente el siguiente cuadro.</summary>
         public bool resolutionCommitted;
+        /// <summary>Apertura de este cuadro ya presentada en el Atrio (una sola vez; aparte de estar desbloqueado).</summary>
+        public bool presentationShown;
 
         public FableRuntimeState() { }
         public FableRuntimeState(string id) { this.id = id; }

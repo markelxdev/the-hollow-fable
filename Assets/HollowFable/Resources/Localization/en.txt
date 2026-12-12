@@ -214,3 +214,5 @@ Animaciones de captura: Mixamo (Sword and Shield Pack) || Motion-capture animati
 Motor: Unity 6 · URP || Engine: Unity 6 · URP
 Música y sonido sintetizados en el propio juego || Music and sound synthesised in-game
 Gracias por jugar. || Thank you for playing.
+Fin del capítulo disponible || End of available chapter
+{0} · la tela ha caído || {0} · the cloth has fallen

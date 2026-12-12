@@ -93,7 +93,8 @@ namespace HollowFable.World
                     }
                     if (def == null || !def.IsPlayable)
                     {
-                        HUDMessages.Show("El pigmento aún está fresco: no se puede cruzar todavía.");
+                        // Build del capítulo I: P02 se abre al reparar P01, pero no es jugable.
+                        HUDMessages.ShowItem("Fin del capítulo disponible", "El pigmento aún está fresco: no se puede cruzar todavía.");
                         return;
                     }
                     Cross(def.entryScene, def.entrySpawnId);

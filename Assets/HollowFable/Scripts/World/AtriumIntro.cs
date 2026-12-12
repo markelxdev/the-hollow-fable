@@ -1,5 +1,6 @@
 using System.Collections;
 using HollowFable.Core;
+using HollowFable.Fables;
 using HollowFable.UI;
 using UnityEngine;
 
@@ -17,7 +18,8 @@ namespace HollowFable.World
         IEnumerator Start()
         {
             var s = GameSession.Instance;
-            if (s == null || s.HasFlag(IntroFlag)) yield break;
+            if (s == null) yield break;
+            if (s.HasFlag(IntroFlag)) { yield return PresentOpenedFrames(); yield break; }
             s.SetFlag(IntroFlag);
             s.Save();
             yield return new WaitForSeconds(1.2f);
@@ -34,6 +36,19 @@ namespace HollowFable.World
             {
                 HUDMessages.Show(l, 4.2f);
                 yield return new WaitForSeconds(4.4f);
+            }
+        }
+
+        /// <summary>Llegada a salvo con un cuadro recién desbloqueado (P02 tras P01): se presenta una sola vez.</summary>
+        IEnumerator PresentOpenedFrames()
+        {
+            foreach (var def in FableCatalog.Current.fables)
+            {
+                if (def == null || !FableProgressionService.PendingPresentation(def.id)) continue;
+                yield return new WaitForSeconds(1.2f);
+                if (!FableProgressionService.MarkPresentationShown(def.id)) continue;
+                HUDMessages.ShowItem(Loc.F("{0} · la tela ha caído", def.id), Loc.T(def.displayName), 5f);
+                yield return new WaitForSeconds(5.2f);
             }
         }
     }

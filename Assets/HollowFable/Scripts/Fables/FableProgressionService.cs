@@ -117,6 +117,24 @@ namespace HollowFable.Fables
             return true;
         }
 
+        /// <summary>Desbloqueado y con la apertura aún sin presentar en el Atrio (P02 tras liberar la cuerda de P01).</summary>
+        public static bool PendingPresentation(string id)
+        {
+            // P00 no se presenta y P01 lo presenta Maevra en la primera llegada (AtriumIntro).
+            if (Catalog.IndexOf(id) < 2 || !IsUnlocked(id)) return false;
+            var s = State(id);
+            return s != null && !s.presentationShown;
+        }
+
+        /// <summary>Marca la apertura como vista (al llegar a salvo al Atrio). Devuelve false si no tocaba.</summary>
+        public static bool MarkPresentationShown(string id)
+        {
+            if (!PendingPresentation(id)) return false;
+            State(id).presentationShown = true;
+            GameSession.Instance.Save();
+            return true;
+        }
+
         /// <summary>Siguiente cuadro en el orden, o null al final.</summary>
         public static FableDefinition Next(string id)
         {

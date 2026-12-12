@@ -1,0 +1,2197 @@
+{
+  "schema": "HF_LevelLayout_1",
+  "units": "meters",
+  "axis": "Unity X=east, Y=up, Z=north; origin SW; yaw 0 north",
+  "status": "proposed greybox, not implemented or playtested",
+  "regions": [
+    {
+      "id": "P00",
+      "title": "P00 | Capilla del Silencio",
+      "boundsXZ": [
+        120,
+        216
+      ],
+      "zones": [
+        {
+          "id": "C00",
+          "title": "Cripta del despertar",
+          "center": [
+            60,
+            -4,
+            15
+          ],
+          "sizeXZ": [
+            22,
+            22
+          ],
+          "role": "spawn",
+          "notes": "Sarcófago (60,-4,12); aparición (60,-4,15).",
+          "yaw": 0
+        },
+        {
+          "id": "C01",
+          "title": "Umbral de las raíces",
+          "center": [
+            60,
+            -3,
+            34
+          ],
+          "sizeXZ": [
+            14,
+            10
+          ],
+          "role": "main",
+          "notes": "Escudo al este; primer tutorial.",
+          "yaw": 0
+        },
+        {
+          "id": "C02",
+          "title": "Claustro inundado",
+          "center": [
+            60,
+            0,
+            56
+          ],
+          "sizeXZ": [
+            40,
+            28
+          ],
+          "role": "main",
+          "notes": "Agua decorativa somera; peregrino aislado.",
+          "yaw": 0
+        },
+        {
+          "id": "C-S1",
+          "title": "S1 • Claustro",
+          "center": [
+            26,
+            0,
+            56
+          ],
+          "sizeXZ": [
+            14,
+            14
+          ],
+          "role": "sanctuary",
+          "notes": "Primer descanso; acceso al atajo.",
+          "yaw": 0
+        },
+        {
+          "id": "C03",
+          "title": "Osario",
+          "center": [
+            60,
+            0,
+            91
+          ],
+          "sizeXZ": [
+            36,
+            26
+          ],
+          "role": "main",
+          "notes": "Campana menor y reja; acólitos.",
+          "yaw": 0
+        },
+        {
+          "id": "C04",
+          "title": "Sacristía",
+          "center": [
+            26,
+            3,
+            91
+          ],
+          "sizeXZ": [
+            14,
+            14
+          ],
+          "role": "shortcut",
+          "notes": "Escalera descendente hasta S1.",
+          "yaw": 0
+        },
+        {
+          "id": "C05",
+          "title": "Nicho de los párpados",
+          "center": [
+            94,
+            0,
+            91
+          ],
+          "sizeXZ": [
+            18,
+            18
+          ],
+          "role": "optional",
+          "notes": "Élite CAP05; salida por el mismo lado.",
+          "yaw": 0
+        },
+        {
+          "id": "C06",
+          "title": "Corredor violeta",
+          "center": [
+            60,
+            0,
+            116
+          ],
+          "sizeXZ": [
+            22,
+            14
+          ],
+          "role": "main",
+          "notes": "Corista y peregrino; puerta funeraria.",
+          "yaw": 0
+        },
+        {
+          "id": "C-S2",
+          "title": "S2 • Antesala",
+          "center": [
+            60,
+            0,
+            134
+          ],
+          "sizeXZ": [
+            16,
+            12
+          ],
+          "role": "sanctuary",
+          "notes": "Reintento del Sacristán.",
+          "yaw": 0
+        },
+        {
+          "id": "C07",
+          "title": "Catedral violeta",
+          "center": [
+            60,
+            0,
+            161
+          ],
+          "sizeXZ": [
+            42,
+            38
+          ],
+          "role": "boss",
+          "notes": "Sacristán Ciego; cuatro columnas.",
+          "yaw": 0
+        },
+        {
+          "id": "C08",
+          "title": "Altar funerario",
+          "center": [
+            60,
+            1,
+            187
+          ],
+          "sizeXZ": [
+            24,
+            12
+          ],
+          "role": "repair",
+          "notes": "Campana de conclusión y pasaje.",
+          "yaw": 0
+        },
+        {
+          "id": "C-S3",
+          "title": "S3 • Sacristía final",
+          "center": [
+            94,
+            1,
+            187
+          ],
+          "sizeXZ": [
+            14,
+            12
+          ],
+          "role": "sanctuary",
+          "notes": "Solo tras derrota; no completa P00.",
+          "yaw": 0
+        },
+        {
+          "id": "C09",
+          "title": "Marco de salida",
+          "center": [
+            60,
+            1,
+            205
+          ],
+          "sizeXZ": [
+            18,
+            12
+          ],
+          "role": "portal",
+          "notes": "Cruce al Atrio; confirmación de P00.",
+          "yaw": 0
+        }
+      ],
+      "links": [
+        {
+          "a": "C00",
+          "b": "C01",
+          "polylineXZ": [
+            [
+              60,
+              15
+            ],
+            [
+              60,
+              34
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "C01",
+          "b": "C02",
+          "polylineXZ": [
+            [
+              60,
+              34
+            ],
+            [
+              60,
+              56
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "C02",
+          "b": "C-S1",
+          "polylineXZ": [
+            [
+              60,
+              56
+            ],
+            [
+              26,
+              56
+            ]
+          ],
+          "kind": "branch",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "C02",
+          "b": "C03",
+          "polylineXZ": [
+            [
+              60,
+              56
+            ],
+            [
+              60,
+              91
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "C03",
+          "b": "C04",
+          "polylineXZ": [
+            [
+              60,
+              91
+            ],
+            [
+              26,
+              91
+            ]
+          ],
+          "kind": "shortcut",
+          "gate": null,
+          "width": 5,
+          "notes": "Access to lever side; only C04→C-S1 locked initially."
+        },
+        {
+          "a": "C04",
+          "b": "C-S1",
+          "polylineXZ": [
+            [
+              26,
+              91
+            ],
+            [
+              26,
+              56
+            ]
+          ],
+          "kind": "shortcut",
+          "gate": "C_GATE_SHORTCUT",
+          "width": 5
+        },
+        {
+          "a": "C03",
+          "b": "C05",
+          "polylineXZ": [
+            [
+              60,
+              91
+            ],
+            [
+              94,
+              91
+            ]
+          ],
+          "kind": "optional",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "C03",
+          "b": "C06",
+          "polylineXZ": [
+            [
+              60,
+              91
+            ],
+            [
+              60,
+              116
+            ]
+          ],
+          "kind": "main",
+          "gate": "C_GATE_BELL",
+          "width": 5
+        },
+        {
+          "a": "C06",
+          "b": "C-S2",
+          "polylineXZ": [
+            [
+              60,
+              116
+            ],
+            [
+              60,
+              134
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "C-S2",
+          "b": "C07",
+          "polylineXZ": [
+            [
+              60,
+              134
+            ],
+            [
+              60,
+              161
+            ]
+          ],
+          "kind": "main",
+          "gate": "C_BOSS_FOG",
+          "width": 7,
+          "notes": "Encounter entrance trigger, not a prerequisite requiring victory; block retreat only during active encounter."
+        },
+        {
+          "a": "C07",
+          "b": "C08",
+          "polylineXZ": [
+            [
+              60,
+              161
+            ],
+            [
+              60,
+              187
+            ]
+          ],
+          "kind": "main",
+          "gate": "C_BOSS_DEFEATED",
+          "width": 7
+        },
+        {
+          "a": "C08",
+          "b": "C-S3",
+          "polylineXZ": [
+            [
+              60,
+              187
+            ],
+            [
+              94,
+              187
+            ]
+          ],
+          "kind": "branch",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "C08",
+          "b": "C09",
+          "polylineXZ": [
+            [
+              60,
+              187
+            ],
+            [
+              60,
+              205
+            ]
+          ],
+          "kind": "main",
+          "gate": "C_RITE_DONE",
+          "width": 5
+        }
+      ]
+    },
+    {
+      "id": "ATR",
+      "title": "ATR | Atrio de las Fábulas",
+      "boundsXZ": [
+        90,
+        75
+      ],
+      "zones": [
+        {
+          "id": "H00",
+          "title": "Rotonda / Mesa",
+          "center": [
+            45,
+            0,
+            35
+          ],
+          "sizeXZ": [
+            30,
+            30
+          ],
+          "role": "main",
+          "notes": "Mesa (45,0,35), Maevra (49,0,40), H-S0 (40,0,32).",
+          "yaw": 0
+        },
+        {
+          "id": "H01",
+          "title": "Marco P00",
+          "center": [
+            15,
+            0,
+            35
+          ],
+          "sizeXZ": [
+            12,
+            12
+          ],
+          "role": "portal",
+          "notes": "Retorno P00; spawn (22,0,35), yaw 90.",
+          "yaw": 0
+        },
+        {
+          "id": "H02",
+          "title": "Galería de la Tierra",
+          "center": [
+            72,
+            0,
+            35
+          ],
+          "sizeXZ": [
+            16,
+            22
+          ],
+          "role": "portal",
+          "notes": "P01 (79,0,29); P02 (79,0,35); P03 (79,0,41); mirar al este.",
+          "yaw": 0
+        },
+        {
+          "id": "H03",
+          "title": "Archivo",
+          "center": [
+            24,
+            0,
+            59
+          ],
+          "sizeXZ": [
+            18,
+            18
+          ],
+          "role": "optional",
+          "notes": "ATR-L01; libro de testimonios.",
+          "yaw": 0
+        },
+        {
+          "id": "H04",
+          "title": "Forja menor",
+          "center": [
+            24,
+            0,
+            12
+          ],
+          "sizeXZ": [
+            20,
+            16
+          ],
+          "role": "branch",
+          "notes": "Banco de mejoras; Nym al lado.",
+          "yaw": 0
+        },
+        {
+          "id": "H05",
+          "title": "Patio nocturno",
+          "center": [
+            65,
+            0,
+            61
+          ],
+          "sizeXZ": [
+            24,
+            18
+          ],
+          "role": "branch",
+          "notes": "Osric si invitado; práctica sin daño.",
+          "yaw": 0
+        },
+        {
+          "id": "H06",
+          "title": "Galería Corona",
+          "center": [
+            45,
+            0,
+            62
+          ],
+          "sizeXZ": [
+            12,
+            14
+          ],
+          "role": "locked",
+          "notes": "P04 sellado.",
+          "yaw": 0
+        },
+        {
+          "id": "H07",
+          "title": "Escalera sellada",
+          "center": [
+            45,
+            0,
+            9
+          ],
+          "sizeXZ": [
+            12,
+            10
+          ],
+          "role": "locked",
+          "notes": "Galería superior y marcos posteriores no implementados.",
+          "yaw": 0
+        },
+        {
+          "id": "H08",
+          "title": "Ala reservada",
+          "center": [
+            75,
+            0,
+            10
+          ],
+          "sizeXZ": [
+            18,
+            14
+          ],
+          "role": "locked",
+          "notes": "Solo puerta cerrada; no construir P08/P09.",
+          "yaw": 0
+        }
+      ],
+      "links": [
+        {
+          "a": "H00",
+          "b": "H01",
+          "polylineXZ": [
+            [
+              45,
+              35
+            ],
+            [
+              15,
+              35
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 6
+        },
+        {
+          "a": "H00",
+          "b": "H02",
+          "polylineXZ": [
+            [
+              45,
+              35
+            ],
+            [
+              72,
+              35
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 6
+        },
+        {
+          "a": "H00",
+          "b": "H03",
+          "polylineXZ": [
+            [
+              38,
+              47
+            ],
+            [
+              38,
+              54
+            ],
+            [
+              24,
+              54
+            ],
+            [
+              24,
+              59
+            ]
+          ],
+          "kind": "branch",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "H00",
+          "b": "H04",
+          "polylineXZ": [
+            [
+              37,
+              23
+            ],
+            [
+              37,
+              12
+            ],
+            [
+              24,
+              12
+            ]
+          ],
+          "kind": "branch",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "H00",
+          "b": "H05",
+          "polylineXZ": [
+            [
+              55,
+              47
+            ],
+            [
+              55,
+              61
+            ],
+            [
+              65,
+              61
+            ]
+          ],
+          "kind": "branch",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "H00",
+          "b": "H06",
+          "polylineXZ": [
+            [
+              45,
+              35
+            ],
+            [
+              45,
+              62
+            ]
+          ],
+          "kind": "branch",
+          "gate": null,
+          "width": 6
+        },
+        {
+          "a": "H00",
+          "b": "H07",
+          "polylineXZ": [
+            [
+              45,
+              35
+            ],
+            [
+              45,
+              9
+            ]
+          ],
+          "kind": "branch",
+          "gate": "H_LATER_STAIR",
+          "width": 5
+        },
+        {
+          "a": "H02",
+          "b": "H08",
+          "polylineXZ": [
+            [
+              72,
+              35
+            ],
+            [
+              72,
+              10
+            ],
+            [
+              75,
+              10
+            ]
+          ],
+          "kind": "branch",
+          "gate": "H_LATER_WING",
+          "width": 5
+        }
+      ]
+    },
+    {
+      "id": "P01",
+      "title": "P01 | Valle de las Campanas",
+      "boundsXZ": [
+        360,
+        342
+      ],
+      "zones": [
+        {
+          "id": "V00",
+          "title": "Camino de llegada",
+          "center": [
+            50,
+            0,
+            25
+          ],
+          "sizeXZ": [
+            30,
+            20
+          ],
+          "role": "spawn",
+          "notes": "Marco de regreso (43,0,20); pastor visible al norte.",
+          "yaw": 0
+        },
+        {
+          "id": "V01",
+          "title": "Mojón de Osric",
+          "center": [
+            60,
+            1,
+            55
+          ],
+          "sizeXZ": [
+            26,
+            20
+          ],
+          "role": "main",
+          "notes": "Osric (54,1,55), vista de torre.",
+          "yaw": 0
+        },
+        {
+          "id": "V02",
+          "title": "Aldea / plaza",
+          "center": [
+            80,
+            2,
+            88
+          ],
+          "sizeXZ": [
+            58,
+            40
+          ],
+          "role": "main",
+          "notes": "Aldeana, vendedor menor, pozo, tres casas accesibles.",
+          "yaw": 0
+        },
+        {
+          "id": "V-S1",
+          "title": "S1 • Refugio",
+          "center": [
+            35,
+            2,
+            89
+          ],
+          "sizeXZ": [
+            22,
+            18
+          ],
+          "role": "sanctuary",
+          "notes": "Zona segura; puerta de puente al norte.",
+          "yaw": 0
+        },
+        {
+          "id": "V03",
+          "title": "Camino de procesión",
+          "center": [
+            130,
+            3,
+            115
+          ],
+          "sizeXZ": [
+            36,
+            24
+          ],
+          "role": "main",
+          "notes": "Ciclo oración/marcha, CAP01 x3.",
+          "yaw": 0
+        },
+        {
+          "id": "V04",
+          "title": "Campos de bronce",
+          "center": [
+            173,
+            4,
+            150
+          ],
+          "sizeXZ": [
+            60,
+            44
+          ],
+          "role": "main",
+          "notes": "Campana manual y serpiente.",
+          "yaw": 0
+        },
+        {
+          "id": "V-S2",
+          "title": "S2 • Molino",
+          "center": [
+            132,
+            4,
+            167
+          ],
+          "sizeXZ": [
+            22,
+            18
+          ],
+          "role": "sanctuary",
+          "notes": "Reintento de campos; ramal pastoral.",
+          "yaw": 0
+        },
+        {
+          "id": "V05",
+          "title": "Prado del rebaño",
+          "center": [
+            71,
+            3,
+            165
+          ],
+          "sizeXZ": [
+            62,
+            42
+          ],
+          "role": "optional",
+          "notes": "VAL01, tres VAL03; tarea opcional.",
+          "yaw": 0
+        },
+        {
+          "id": "V06",
+          "title": "Puente alto",
+          "center": [
+            90,
+            4,
+            127
+          ],
+          "sizeXZ": [
+            28,
+            12
+          ],
+          "role": "shortcut",
+          "notes": "Abre desde el molino; descenso a refugio.",
+          "yaw": 0
+        },
+        {
+          "id": "V07",
+          "title": "Terraza de las viudas",
+          "center": [
+            198,
+            7,
+            190
+          ],
+          "sizeXZ": [
+            52,
+            30
+          ],
+          "role": "main",
+          "notes": "Dos VAL06 escalonadas; sin caída inevitable.",
+          "yaw": 0
+        },
+        {
+          "id": "V08",
+          "title": "Base del campanario",
+          "center": [
+            254,
+            8,
+            200
+          ],
+          "sizeXZ": [
+            44,
+            38
+          ],
+          "role": "main",
+          "notes": "Torre de 36 m; ascensor y archivo.",
+          "yaw": 0
+        },
+        {
+          "id": "V-S3",
+          "title": "S3 • Campanario",
+          "center": [
+            254,
+            26,
+            200
+          ],
+          "sizeXZ": [
+            16,
+            14
+          ],
+          "role": "sanctuary",
+          "notes": "Piso alto; ascensor a base, puerta a pasarela.",
+          "yaw": 0
+        },
+        {
+          "id": "V09",
+          "title": "Pasarela de piedra",
+          "center": [
+            289,
+            26,
+            230
+          ],
+          "sizeXZ": [
+            18,
+            10
+          ],
+          "role": "main",
+          "notes": "Rampas bajan a S4; vistas a aldea.",
+          "yaw": 0
+        },
+        {
+          "id": "V-S4",
+          "title": "S4 • Santuario",
+          "center": [
+            304,
+            12,
+            252
+          ],
+          "sizeXZ": [
+            22,
+            18
+          ],
+          "role": "sanctuary",
+          "notes": "Antesala del Rey.",
+          "yaw": 0
+        },
+        {
+          "id": "V10",
+          "title": "Patio de la corona",
+          "center": [
+            304,
+            12,
+            292
+          ],
+          "sizeXZ": [
+            64,
+            46
+          ],
+          "role": "boss",
+          "notes": "Arena y dos campanas de interrupción.",
+          "yaw": 0
+        },
+        {
+          "id": "V11",
+          "title": "Cuerda mayor",
+          "center": [
+            304,
+            12,
+            324
+          ],
+          "sizeXZ": [
+            26,
+            12
+          ],
+          "role": "repair",
+          "notes": "Reparación explícita; umbral final.",
+          "yaw": 0
+        },
+        {
+          "id": "V12",
+          "title": "Marco de retorno",
+          "center": [
+            340,
+            12,
+            324
+          ],
+          "sizeXZ": [
+            18,
+            12
+          ],
+          "role": "portal",
+          "notes": "Atrio frente al cuadro P01.",
+          "yaw": 0
+        },
+        {
+          "id": "V13",
+          "title": "Mirador de las cintas",
+          "center": [
+            226,
+            5,
+            143
+          ],
+          "sizeXZ": [
+            28,
+            22
+          ],
+          "role": "optional",
+          "notes": "P01-L03 opcional; sin acceso a otros mundos.",
+          "yaw": 0
+        }
+      ],
+      "links": [
+        {
+          "a": "V00",
+          "b": "V01",
+          "polylineXZ": [
+            [
+              50,
+              25
+            ],
+            [
+              50,
+              41
+            ],
+            [
+              60,
+              55
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "V01",
+          "b": "V02",
+          "polylineXZ": [
+            [
+              60,
+              55
+            ],
+            [
+              60,
+              67
+            ],
+            [
+              80,
+              88
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "V02",
+          "b": "V-S1",
+          "polylineXZ": [
+            [
+              80,
+              88
+            ],
+            [
+              35,
+              89
+            ]
+          ],
+          "kind": "branch",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "V02",
+          "b": "V03",
+          "polylineXZ": [
+            [
+              80,
+              88
+            ],
+            [
+              110,
+              88
+            ],
+            [
+              130,
+              115
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "V03",
+          "b": "V04",
+          "polylineXZ": [
+            [
+              130,
+              115
+            ],
+            [
+              148,
+              123
+            ],
+            [
+              173,
+              150
+            ]
+          ],
+          "kind": "main",
+          "gate": "V_GATE_FIELD",
+          "width": 5
+        },
+        {
+          "a": "V04",
+          "b": "V-S2",
+          "polylineXZ": [
+            [
+              173,
+              150
+            ],
+            [
+              150,
+              150
+            ],
+            [
+              132,
+              167
+            ]
+          ],
+          "kind": "branch",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "V-S2",
+          "b": "V05",
+          "polylineXZ": [
+            [
+              132,
+              167
+            ],
+            [
+              71,
+              165
+            ]
+          ],
+          "kind": "optional",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "V-S2",
+          "b": "V06",
+          "polylineXZ": [
+            [
+              132,
+              167
+            ],
+            [
+              110,
+              150
+            ],
+            [
+              90,
+              127
+            ]
+          ],
+          "kind": "shortcut",
+          "gate": "V_BRIDGE_OPEN",
+          "width": 5
+        },
+        {
+          "a": "V06",
+          "b": "V-S1",
+          "polylineXZ": [
+            [
+              90,
+              127
+            ],
+            [
+              35,
+              127
+            ],
+            [
+              35,
+              89
+            ]
+          ],
+          "kind": "shortcut",
+          "gate": "V_BRIDGE_OPEN",
+          "width": 5
+        },
+        {
+          "a": "V04",
+          "b": "V07",
+          "polylineXZ": [
+            [
+              173,
+              150
+            ],
+            [
+              173,
+              176
+            ],
+            [
+              198,
+              190
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "V07",
+          "b": "V08",
+          "polylineXZ": [
+            [
+              198,
+              190
+            ],
+            [
+              227,
+              190
+            ],
+            [
+              254,
+              200
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "V04",
+          "b": "V13",
+          "polylineXZ": [
+            [
+              173,
+              150
+            ],
+            [
+              226,
+              143
+            ]
+          ],
+          "kind": "optional",
+          "gate": null,
+          "width": 5
+        },
+        {
+          "a": "V08",
+          "b": "V-S3",
+          "polylineXZ": [
+            [
+              254,
+              200
+            ],
+            [
+              254,
+              200
+            ]
+          ],
+          "kind": "vertical",
+          "gate": "V_TOWER_ASCENT",
+          "width": 5,
+          "mode": "stairs",
+          "bidirectional": true,
+          "notes": "Physical stairs always accessible from tower base; not a save flag."
+        },
+        {
+          "a": "V-S3",
+          "b": "V08",
+          "polylineXZ": [
+            [
+              254,
+              200
+            ],
+            [
+              254,
+              200
+            ]
+          ],
+          "kind": "vertical",
+          "gate": "V_LIFT_OPEN",
+          "width": 5,
+          "mode": "lift",
+          "bidirectional": true
+        },
+        {
+          "a": "V-S3",
+          "b": "V09",
+          "polylineXZ": [
+            [
+              254,
+              200
+            ],
+            [
+              274,
+              200
+            ],
+            [
+              289,
+              230
+            ]
+          ],
+          "kind": "main",
+          "gate": "V_TOWER_GATE",
+          "width": 6
+        },
+        {
+          "a": "V09",
+          "b": "V-S4",
+          "polylineXZ": [
+            [
+              289,
+              230
+            ],
+            [
+              304,
+              237
+            ],
+            [
+              304,
+              252
+            ]
+          ],
+          "kind": "main",
+          "gate": null,
+          "width": 6
+        },
+        {
+          "a": "V-S4",
+          "b": "V10",
+          "polylineXZ": [
+            [
+              304,
+              252
+            ],
+            [
+              304,
+              292
+            ]
+          ],
+          "kind": "main",
+          "gate": "V_BOSS_FOG",
+          "width": 8,
+          "notes": "Encounter entrance trigger, not a prerequisite requiring victory; block retreat only during active encounter."
+        },
+        {
+          "a": "V10",
+          "b": "V11",
+          "polylineXZ": [
+            [
+              304,
+              292
+            ],
+            [
+              304,
+              324
+            ]
+          ],
+          "kind": "main",
+          "gate": "V_BOSS_DEFEATED",
+          "width": 7
+        },
+        {
+          "a": "V11",
+          "b": "V12",
+          "polylineXZ": [
+            [
+              304,
+              324
+            ],
+            [
+              340,
+              324
+            ]
+          ],
+          "kind": "main",
+          "gate": "V_ROPE_RELEASED",
+          "width": 6
+        }
+      ]
+    }
+  ],
+  "towerFloors": [
+    {
+      "id": "T0",
+      "title": "Base / ascensor",
+      "center": [
+        254,
+        8,
+        200
+      ],
+      "sizeXZ": [
+        34,
+        30
+      ],
+      "role": "main",
+      "notes": "Entrada oeste, ascensor x264 z200, escalera x244.",
+      "yaw": 0
+    },
+    {
+      "id": "T1",
+      "title": "Archivo de la orden",
+      "center": [
+        254,
+        14,
+        200
+      ],
+      "sizeXZ": [
+        34,
+        30
+      ],
+      "role": "main",
+      "notes": "P01-L01 obligatorio por relieve; registro P01-L02 opcional.",
+      "yaw": 0
+    },
+    {
+      "id": "T2",
+      "title": "Cámara de resonancia",
+      "center": [
+        254,
+        20,
+        200
+      ],
+      "sizeXZ": [
+        34,
+        30
+      ],
+      "role": "main",
+      "notes": "Campana manual, abre reja de la pasarela.",
+      "yaw": 0
+    },
+    {
+      "id": "T3",
+      "title": "S3 / rellano superior",
+      "center": [
+        254,
+        26,
+        200
+      ],
+      "sizeXZ": [
+        34,
+        30
+      ],
+      "role": "sanctuary",
+      "notes": "Palanca abre ascensor; pasarela al este.",
+      "yaw": 0
+    },
+    {
+      "id": "T4",
+      "title": "Cubierta no transitable",
+      "center": [
+        254,
+        44,
+        200
+      ],
+      "sizeXZ": [
+        36,
+        32
+      ],
+      "role": "locked",
+      "notes": "Campana visible; no accesible.",
+      "yaw": 0
+    }
+  ],
+  "portalLinks": [
+    {
+      "source": "C09",
+      "target": "H01",
+      "arrival": [
+        22,
+        0,
+        35
+      ],
+      "yaw": 90,
+      "condition": "C_BOSS_DEFEATED && C_RITE_DONE; commit P00 on safe arrival"
+    },
+    {
+      "source": "H01",
+      "target": "C09",
+      "arrival": [
+        60,
+        1,
+        201
+      ],
+      "yaw": 180,
+      "condition": "P00.repaired"
+    },
+    {
+      "source": "H02:P01",
+      "target": "V00",
+      "arrival": [
+        50,
+        0,
+        25
+      ],
+      "yaw": 0,
+      "condition": "P00.repaired && hubUnlocked"
+    },
+    {
+      "source": "V12",
+      "target": "H02:P01",
+      "arrival": [
+        72,
+        0,
+        29
+      ],
+      "yaw": 270,
+      "condition": "P01.repaired"
+    },
+    {
+      "source": "V00:return",
+      "target": "H02:P01",
+      "arrival": [
+        72,
+        0,
+        29
+      ],
+      "yaw": 270,
+      "condition": "not bossActive"
+    }
+  ],
+  "notes": {
+    "gate_semantics": "gate identifies a mechanism/trigger; condition and behavior defined in production prompt. Elevation changes start inside footprints if necessary; no abrupt step."
+  },
+  "interactableAnchors": [
+    {
+      "region": "P00",
+      "zone": "C00",
+      "id": "C_GRAVE",
+      "kind": "log",
+      "position": [
+        56,
+        -4,
+        18
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C01",
+      "id": "C_SHIELD",
+      "kind": "pickup",
+      "position": [
+        65,
+        -3,
+        34
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C02",
+      "id": "P00-L01",
+      "kind": "log",
+      "position": [
+        75,
+        0,
+        64
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C-S1",
+      "id": "SANT_C_01",
+      "kind": "sanctuary",
+      "position": [
+        26,
+        0,
+        56
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C03",
+      "id": "C_BELL",
+      "kind": "bell",
+      "position": [
+        50,
+        0,
+        86
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C03",
+      "id": "P00-L02",
+      "kind": "log",
+      "position": [
+        72,
+        0,
+        100
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C04",
+      "id": "C_SHORTCUT_LEVER",
+      "kind": "lever",
+      "position": [
+        26,
+        3,
+        87
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C-S2",
+      "id": "SANT_C_02",
+      "kind": "sanctuary",
+      "position": [
+        60,
+        0,
+        134
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C07",
+      "id": "C_BOSS_FOG",
+      "kind": "trigger",
+      "position": [
+        60,
+        0,
+        142
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C08",
+      "id": "C_FINAL_BELL",
+      "kind": "repair",
+      "position": [
+        60,
+        1,
+        190
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C-S3",
+      "id": "SANT_C_03",
+      "kind": "sanctuary",
+      "position": [
+        94,
+        1,
+        187
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C09",
+      "id": "C_PORTAL",
+      "kind": "portal",
+      "position": [
+        60,
+        1,
+        209
+      ]
+    },
+    {
+      "region": "ATR",
+      "zone": "H00",
+      "id": "SANT_H_00",
+      "kind": "sanctuary",
+      "position": [
+        40,
+        0,
+        32
+      ]
+    },
+    {
+      "region": "ATR",
+      "zone": "H00",
+      "id": "MAEVRA",
+      "kind": "npc",
+      "position": [
+        49,
+        0,
+        40
+      ]
+    },
+    {
+      "region": "ATR",
+      "zone": "H00",
+      "id": "TABLE_BOOK",
+      "kind": "journal",
+      "position": [
+        45,
+        0,
+        35
+      ]
+    },
+    {
+      "region": "ATR",
+      "zone": "H03",
+      "id": "ATR-L01",
+      "kind": "log",
+      "position": [
+        24,
+        0,
+        59
+      ]
+    },
+    {
+      "region": "ATR",
+      "zone": "H04",
+      "id": "NYM",
+      "kind": "npc",
+      "position": [
+        30,
+        0,
+        15
+      ]
+    },
+    {
+      "region": "ATR",
+      "zone": "H04",
+      "id": "H_FORGE",
+      "kind": "service",
+      "position": [
+        24,
+        0,
+        12
+      ]
+    },
+    {
+      "region": "ATR",
+      "zone": "H02",
+      "id": "FRAME_P01",
+      "kind": "portal",
+      "position": [
+        79,
+        0,
+        29
+      ]
+    },
+    {
+      "region": "ATR",
+      "zone": "H02",
+      "id": "FRAME_P02",
+      "kind": "frame",
+      "position": [
+        79,
+        0,
+        35
+      ]
+    },
+    {
+      "region": "ATR",
+      "zone": "H02",
+      "id": "FRAME_P03",
+      "kind": "frame",
+      "position": [
+        79,
+        0,
+        41
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V00",
+      "id": "V_RETURN_ENTRY",
+      "kind": "portal",
+      "position": [
+        43,
+        0,
+        20
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V01",
+      "id": "OSRIC",
+      "kind": "npc",
+      "position": [
+        54,
+        1,
+        55
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V02",
+      "id": "V_VILLAGER",
+      "kind": "npc",
+      "position": [
+        85,
+        2,
+        94
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V02",
+      "id": "V_TRADER",
+      "kind": "npc",
+      "position": [
+        66,
+        2,
+        91
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V-S1",
+      "id": "SANT_V_01",
+      "kind": "sanctuary",
+      "position": [
+        35,
+        2,
+        89
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V03",
+      "id": "V_FIELD_BELL",
+      "kind": "bell",
+      "position": [
+        143,
+        3,
+        123
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V03",
+      "id": "V_TOKEN",
+      "kind": "pickup",
+      "position": [
+        137,
+        3,
+        108
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V04",
+      "id": "V_LOCAL_BELL",
+      "kind": "bell",
+      "position": [
+        171,
+        4,
+        158
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V-S2",
+      "id": "SANT_V_02",
+      "kind": "sanctuary",
+      "position": [
+        132,
+        4,
+        167
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V-S2",
+      "id": "V_BRIDGE_LEVER",
+      "kind": "lever",
+      "position": [
+        120,
+        4,
+        162
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V05",
+      "id": "V_PASTOR_BELL",
+      "kind": "bell",
+      "position": [
+        66,
+        3,
+        160
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V13",
+      "id": "P01-L03",
+      "kind": "log",
+      "position": [
+        226,
+        5,
+        143
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "T1",
+      "id": "P01-L01",
+      "kind": "log",
+      "position": [
+        254,
+        14,
+        207
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "T1",
+      "id": "P01-L02",
+      "kind": "log",
+      "position": [
+        260,
+        14,
+        194
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "T2",
+      "id": "V_TOWER_BELL",
+      "kind": "bell",
+      "position": [
+        249,
+        20,
+        200
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "T3",
+      "id": "SANT_V_03",
+      "kind": "sanctuary",
+      "position": [
+        250,
+        26,
+        197
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "T3",
+      "id": "V_LIFT_LEVER",
+      "kind": "lever",
+      "position": [
+        264,
+        26,
+        200
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V-S4",
+      "id": "SANT_V_04",
+      "kind": "sanctuary",
+      "position": [
+        304,
+        12,
+        252
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V10",
+      "id": "V_BOSS_FOG",
+      "kind": "trigger",
+      "position": [
+        304,
+        12,
+        269
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V10",
+      "id": "BELL_A",
+      "kind": "bossBell",
+      "position": [
+        284,
+        12,
+        292
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V10",
+      "id": "BELL_B",
+      "kind": "bossBell",
+      "position": [
+        324,
+        12,
+        292
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V11",
+      "id": "V_MAIN_ROPE",
+      "kind": "repair",
+      "position": [
+        304,
+        12,
+        325
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V11",
+      "id": "V_KEEP_RITE",
+      "kind": "optional",
+      "position": [
+        310,
+        12,
+        326
+      ]
+    },
+    {
+      "region": "P01",
+      "zone": "V12",
+      "id": "V_RETURN_FINAL",
+      "kind": "portal",
+      "position": [
+        344,
+        12,
+        324
+      ]
+    }
+  ],
+  "safeSpawns": [
+    {
+      "region": "P00",
+      "id": "START_C00",
+      "position": [
+        60,
+        -4,
+        15
+      ],
+      "yaw": 0
+    },
+    {
+      "region": "P00",
+      "id": "SANT_C_01",
+      "position": [
+        30,
+        0,
+        56
+      ],
+      "yaw": 90
+    },
+    {
+      "region": "P00",
+      "id": "SANT_C_02",
+      "position": [
+        60,
+        0,
+        137
+      ],
+      "yaw": 0
+    },
+    {
+      "region": "P00",
+      "id": "SANT_C_03",
+      "position": [
+        90,
+        1,
+        187
+      ],
+      "yaw": 270
+    },
+    {
+      "region": "ATR",
+      "id": "ARRIVAL_P00",
+      "position": [
+        22,
+        0,
+        35
+      ],
+      "yaw": 90
+    },
+    {
+      "region": "ATR",
+      "id": "ARRIVAL_P01",
+      "position": [
+        72,
+        0,
+        29
+      ],
+      "yaw": 270
+    },
+    {
+      "region": "ATR",
+      "id": "SANT_H_00",
+      "position": [
+        40,
+        0,
+        30
+      ],
+      "yaw": 0
+    },
+    {
+      "region": "P01",
+      "id": "START_V00",
+      "position": [
+        50,
+        0,
+        25
+      ],
+      "yaw": 0
+    },
+    {
+      "region": "P01",
+      "id": "SANT_V_01",
+      "position": [
+        40,
+        2,
+        89
+      ],
+      "yaw": 90
+    },
+    {
+      "region": "P01",
+      "id": "SANT_V_02",
+      "position": [
+        137,
+        4,
+        167
+      ],
+      "yaw": 90
+    },
+    {
+      "region": "P01",
+      "id": "SANT_V_03",
+      "position": [
+        250,
+        26,
+        201
+      ],
+      "yaw": 0
+    },
+    {
+      "region": "P01",
+      "id": "SANT_V_04",
+      "position": [
+        304,
+        12,
+        257
+      ],
+      "yaw": 0
+    }
+  ]
+}
