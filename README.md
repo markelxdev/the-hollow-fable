@@ -91,9 +91,10 @@ Scenes/       Bootstrap, PrototypeArena, SilentChapel, AtrioDeLasFabulas, ValleD
 ScriptableObjects/Weapons/   EspadaHueca, GarraHueca, GarraDesfigurada, CampanaDelSacristan (datos separados de la lógica)
 ScriptableObjects/Fables/    P00…P09 (FableDefinition)
 Settings/     URP asset + renderer
-Editor/       HollowFableBuilder (+ .Fables: fábulas, Atrio, Valle, jefe, ojos; genera todo), RetroAssetKit (texturas, materiales, mallas), SegmentedModel (modelos importados)
+Editor/       HollowFableBuilder (+ .Fables: fábulas, Atrio, Valle, jefe, ojos; genera todo), RetroAssetKit (texturas, materiales, mallas), SkinnedModel (personajes con esqueleto)
 Scripts/
-  Core/       Servicios persistentes (GameSession, SaveService, AudioService, SceneTransition,
+  Core/       CharacterRig (animación procedural), SpringChains (capa, orejas),
+              Servicios persistentes (GameSession, SaveService, AudioService, SceneTransition,
               ServiceBootstrap), Input (InputRouter, InputDeviceTracker, ControlGlyphs),
               Retro (SceneAtmosphere, LightFlicker, BlobShadow, paleta), CharacterRig/Motor
   Player/     PlayerController, PlayerStates (máquina de estados), PlayerCamera, PlayerInteractor
@@ -118,20 +119,22 @@ Para añadir una acción: créala en `InputRouter.cs` con un binding por grupo y
 
 ## Modelos importados (`ArtSource/`)
 
-`caballero.glb` (protagonista) y `duende.glb` (el boticario) vienen de `Desktop/juego rpg`. En `ArtSource/` hay una copia de cada uno, y `convert_model.py` los adapta al estilo del juego:
+`caballero.glb` (protagonista) y `duende.glb` (el boticario) vienen de `Desktop/juego rpg`. En `ArtSource/` hay una copia de cada uno, y `rig_characters.py` (Blender 5.3) los prepara para el juego:
 
-- los reduce a unos 3.200 triángulos (caballero) y 2.200 (duende);
-- reduce la textura a 256 px;
-- calcula normales suaves (las caras a más de 55° entre sí conservan la arista);
-- los trocea por articulaciones (cabeza, brazos, piernas y torso) para que se animen con `CharacterRig`, igual que los modelos de N64.
+- **Limpieza**: suelda las costuras UV (el GLB venía partido en más de 400 trozos) para que la malla sea continua y no se abra al deformarse.
+- **Capa separada** del caballero: la detecta como lámina fina por detrás y a los lados, la corta y cierra los huecos de los dos lados. Cuerpo y capa son mallas distintas.
+- **Optimización**: reduce cada malla con simetría (caballero: 4.200 triángulos de cuerpo y 1.100 de capa; duende: 4.200) y la exporta indexada. Textura a 256 px y normales suaves (las caras a más de 55° entre sí conservan la arista).
+- **Esqueleto** (`Hips`, `Spine`, `Chest`, `Neck`, `Head`, y para cada lado `UpperArm`, `Forearm`, `Hand`, `Thigh`, `Shin` y `Foot`). El caballero tiene además cinco tiras de tres huesos para la capa y el duende dos huesos por oreja. Los pesos del cuerpo salen del calor de Blender, suavizados y limitados a 4 huesos por vértice. Los de la capa se reparten por tiras: rígida en el cuello, cada vez más suelta hacia el bajo.
 
-El resultado, `*.hfmodel.json`, lo lee el builder. Si cambias un modelo, vuelve a convertirlo y reconstruye:
+Por cada personaje deja `<nombre>_rig.blend`, la fuente editable con malla, Armature y grupos de vértices, y `<nombre>.hfskin.json`, que lee el builder (`Editor/SkinnedModel.cs`) para crear la malla con piel y los huesos. Si cambias un modelo o un hueso, vuelve a ejecutarlo y reconstruye. Con `--debug <carpeta>` deja renders de las articulaciones y de una pose de prueba:
 
 ```powershell
-& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python ArtSource\convert_model.py -- ArtSource\caballero.glb ArtSource\caballero.hfmodel.json Assets\HollowFable\Art\Textures\T_Caballero.png knight 3200 256 1.85
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python ArtSource\rig_characters.py -- todos
 ```
 
-(Para el duende cambia a `duende.glb`, `duende.hfmodel.json`, `T_Duende.png`, `goblin 2200 256 1.2`). El GLB no trae espada: la del caballero se genera por código y va en su mano derecha. Si falta el JSON, el builder usa el caballero procedural de antes.
+**Movimiento**: `CharacterRig` mueve los huesos de forma procedural, con poses de combate y locomoción. Al andar y correr, las rodillas se doblan en la fase de vuelo y los pies compensan para apoyar planos. Los codos van algo flexionados, hombros y cadera giran en sentido contrario, hay balanceo de peso y la cabeza se estabiliza. En reposo, el personaje respira y cambia el peso de pierna. La velocidad se suaviza para que el paso no salte al arrancar o frenar.
+
+`SpringChains` añade el movimiento secundario: la capa tiene inercia y gravedad, choca con cadera, piernas y antebrazos y aletea un poco; las orejas del duende se mecen. El duende además respira, sigue al jugador con cuello y cabeza, tamborilea en el mostrador y gesticula con todo el brazo al hablar. El GLB no trae espada: la del caballero se genera por código y va en el hueso de su mano derecha. Si falta el JSON, el builder usa el caballero procedural de antes.
 
 ## Prueba visual automática
 
@@ -139,4 +142,4 @@ El resultado, `*.hfmodel.json`, lo lee el builder. Si cambias un modelo, vuelve 
 & ".\Builds\Windows\TheHollowFable.exe" -hfCapture "$env:TEMP\hf_capturas" -screen-width 1280 -screen-height 720 -screen-fullscreen 0
 ```
 
-Recorre título, arena, prompt y menú del santuario, la pantalla de atributos, la caseta y la tienda del boticario (con primeros planos del duende y del caballero), la iluminación nocturna de la plaza, la grieta y los braseros, los ojos del cielo, la capilla y después **P00 completo**: jefe, campana, pasaje, marco de salida, Atrio, cuadro sellado, entrada y vuelta de P01, y revisita de la Capilla. Guarda 28 capturas y un `log.txt` con errores, dispositivos, input detectado, el **QA de progresión** (base, efecto y coste de cada atributo, compra fallida sin gasto, guardado y carga de rangos) y el **QA de fábulas** (25 comprobaciones de orden, bloqueos, separación jefe/reparación, Atrio, acceso directo bloqueado y sellos sin duplicar). Un fallo cuenta como error. Después se cierra. Usa un guardado temporal en esa carpeta.
+Recorre título, arena, prompt y menú del santuario, la pantalla de atributos, la caseta y la tienda del boticario (con primeros planos del duende y del caballero), la iluminación nocturna de la plaza, la grieta y los braseros, los ojos del cielo, la capilla y después **P00 completo**: jefe, campana, pasaje, marco de salida, Atrio, cuadro sellado, entrada y vuelta de P01, y revisita de la Capilla. Guarda 39 capturas (entre ellas un estudio de animación del caballero: andar y correr de lado, de frente y de espaldas, frenada con la capa, reposo, carga, golpe y voltereta) y un `log.txt` con errores, dispositivos, input detectado, el **QA de progresión** (base, efecto y coste de cada atributo, compra fallida sin gasto, guardado y carga de rangos) y el **QA de fábulas** (25 comprobaciones de orden, bloqueos, separación jefe/reparación, Atrio, acceso directo bloqueado y sellos sin duplicar). Un fallo cuenta como error. Después se cierra. Usa un guardado temporal en esa carpeta.

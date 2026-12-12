@@ -37,7 +37,8 @@ namespace HollowFable.EditorTools
         static RetroAssetKit K;
         static WeaponData _sword, _claw, _bruteClaw;
         static GameObject _pKnight, _pHollow, _pBrute, _pShrine, _pStatue, _pRelic, _pGate, _pRift, _pArch, _pRemnant, _pBrazier, _pStall;
-        static SegmentedModel _knightModel, _goblinModel;
+        static SkinnedModel _knightModel, _goblinModel;
+        static SkinnedModel.Instance _knightInst;
         static Material _mKnight, _mGoblin;
 
         [MenuItem("Hollow Fable/Construir prototipo", priority = 0)]
@@ -300,11 +301,11 @@ namespace HollowFable.EditorTools
 
         static void LoadModels()
         {
-            // Modelos convertidos con ArtSource/convert_model.py (si faltan, se usan los procedurales).
+            // Personajes con esqueleto preparados en Blender por ArtSource/rig_characters.py (si faltan, se usan los procedurales).
             string proj = Path.GetDirectoryName(Application.dataPath);
             string meshDir = Root + "/Art/Meshes/Modelos";
-            _knightModel = SegmentedModel.Load(Path.Combine(proj, "ArtSource/caballero.hfmodel.json"), "Caballero", meshDir);
-            _goblinModel = SegmentedModel.Load(Path.Combine(proj, "ArtSource/duende.hfmodel.json"), "Duende", meshDir);
+            _knightModel = SkinnedModel.Load(Path.Combine(proj, "ArtSource/caballero.hfskin.json"), "Caballero", meshDir);
+            _goblinModel = SkinnedModel.Load(Path.Combine(proj, "ArtSource/duende.hfskin.json"), "Duende", meshDir);
             _mKnight = K.TexturedMaterial("Caballero", Root + "/Art/Textures/T_Caballero.png", 1.3f, 0.45f);
             _mGoblin = K.TexturedMaterial("Duende", Root + "/Art/Textures/T_Duende.png", 1.1f, 0.2f);
             if (_knightModel == null || _mKnight == null) Debug.LogWarning("[HollowFable] Sin modelo del caballero: se usa el procedural.");
@@ -335,6 +336,7 @@ namespace HollowFable.EditorTools
             cc.height = 1.8f; cc.radius = 0.35f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.35f; cc.slopeLimit = 50f;
 
             GameObject body, torso, head, armL, armR, legL, legR;
+            _knightInst = null;
             if (_knightModel != null && _mKnight != null)
                 KnightFromModel(root.transform, out body, out torso, out head, out armL, out armR, out legL, out legR);
             else
@@ -381,6 +383,7 @@ namespace HollowFable.EditorTools
             var rig = root.AddComponent<CharacterRig>();
             rig.body = body.transform; rig.torso = torso.transform; rig.head = head.transform;
             rig.armL = armL.transform; rig.armR = armR.transform; rig.legL = legL.transform; rig.legR = legR.transform;
+            if (_knightInst != null) RigKnightSkin(root, rig, _knightInst);
 
             var pc = root.AddComponent<PlayerController>();
             root.AddComponent<Mana>();
@@ -393,22 +396,63 @@ namespace HollowFable.EditorTools
             return root;
         }
 
-        /// <summary>Caballero a partir de caballero.glb (convertido y troceado por articulaciones).</summary>
+        /// <summary>Caballero a partir de caballero.glb, con esqueleto y la capa separada (rig_characters.py).</summary>
         static void KnightFromModel(Transform root, out GameObject body, out GameObject torso, out GameObject head,
                                     out GameObject armL, out GameObject armR, out GameObject legL, out GameObject legR)
         {
-            var m = _knightModel;
-            var bodyPivot = new Vector3(0, 0.95f, 0);
-            Vector3 torsoPivot = m["Torso"].Pivot;
-            body = Node("Body", root, bodyPivot);
-            torso = m.Spawn("Torso", body.transform, bodyPivot, _mKnight);
-            head = m.Spawn("Head", torso.transform, torsoPivot, _mKnight);
-            armL = m.Spawn("ArmL", torso.transform, torsoPivot, _mKnight);
-            armR = m.Spawn("ArmR", torso.transform, torsoPivot, _mKnight);
-            legL = m.Spawn("LegL", body.transform, bodyPivot, _mKnight);
-            legR = m.Spawn("LegR", body.transform, bodyPivot, _mKnight);
+            var inst = _knightModel.Spawn(root, _mKnight);
+            _knightInst = inst;
+            body = inst["Hips"].gameObject;
+            torso = inst["Spine"].gameObject;
+            head = inst["Head"].gameObject;
+            armL = inst["UpperArm.L"].gameObject;
+            armR = inst["UpperArm.R"].gameObject;
+            legL = inst["Thigh.L"].gameObject;
+            legR = inst["Thigh.R"].gameObject;
             // El GLB no trae arma: espada procedural en el puño derecho.
-            Sword(armR.transform, new Vector3(0.05f, -0.5f, 0.04f));
+            Sword(inst["Hand.R"], new Vector3(0.01f, -0.07f, 0.03f));
+        }
+
+        /// <summary>Articulaciones extra y capa con física para el caballero con esqueleto.</summary>
+        static void RigKnightSkin(GameObject root, CharacterRig rig, SkinnedModel.Instance inst)
+        {
+            rig.chest = inst["Chest"]; rig.neck = inst["Neck"];
+            rig.forearmL = inst["Forearm.L"]; rig.forearmR = inst["Forearm.R"];
+            rig.shinL = inst["Shin.L"]; rig.shinR = inst["Shin.R"];
+            rig.footL = inst["Foot.L"]; rig.footR = inst["Foot.R"];
+            rig.strideDegrees = 30f;
+            rig.kneeDegrees = 55f;
+            rig.elbowDegrees = 12f;
+            rig.armBackSwing = 0.5f;   // la capa va detrás: el brazo apenas se va hacia atrás
+
+            var cape = root.AddComponent<SpringChains>();
+            var chains = new List<SpringChains.Chain>();
+            for (int c = 0; inst["Cape" + c + "_1"] != null; c++)
+            {
+                var nodes = new List<Transform>();
+                Transform last = null;
+                for (int k = 1; inst["Cape" + c + "_" + k] != null; k++) nodes.Add(last = inst["Cape" + c + "_" + k]);
+                nodes.Add(inst[last.name + "_fin"]);
+                chains.Add(new SpringChains.Chain { nodes = nodes.ToArray() });
+            }
+            cape.chains = chains.ToArray();
+            cape.colliders = new[]
+            {
+                new SpringChains.SphereCollider { bone = inst["Hips"], offset = new Vector3(0f, -0.02f, 0f), radius = 0.2f },
+                new SpringChains.SphereCollider { bone = inst["Spine"], offset = new Vector3(0f, 0.12f, 0f), radius = 0.17f },
+                new SpringChains.SphereCollider { bone = inst["Thigh.L"], offset = new Vector3(0f, -0.15f, 0f), radius = 0.13f },
+                new SpringChains.SphereCollider { bone = inst["Thigh.R"], offset = new Vector3(0f, -0.15f, 0f), radius = 0.13f },
+                new SpringChains.SphereCollider { bone = inst["Shin.L"], offset = new Vector3(0f, -0.18f, 0f), radius = 0.11f },
+                new SpringChains.SphereCollider { bone = inst["Shin.R"], offset = new Vector3(0f, -0.18f, 0f), radius = 0.11f },
+                new SpringChains.SphereCollider { bone = inst["Forearm.L"], offset = new Vector3(0f, -0.12f, 0f), radius = 0.09f },
+                new SpringChains.SphereCollider { bone = inst["Forearm.R"], offset = new Vector3(0f, -0.12f, 0f), radius = 0.09f },
+            };
+            cape.stiffness = 0.05f;
+            cape.rootStiffness = 0.3f;
+            cape.damping = 0.08f;
+            cape.gravity = 9f;
+            cape.inertia = 0.85f;
+            cape.flutter = 0.5f;
         }
 
         static void Sword(Transform hand, Vector3 pos)
@@ -557,20 +601,34 @@ namespace HollowFable.EditorTools
             if (_goblinModel != null && _mGoblin != null)
             {
                 Part("Taburete", t, B(0.5f, 0.3f, 0.5f, 1f), "WoodDark", new Vector3(0, 0.35f, -0.45f));
-                var m = _goblinModel;
                 var goblin = Node("Duende", t, new Vector3(0, 0.5f, -0.45f));
-                Vector3 bp = m["Body"].Pivot;
-                var gBody = m.Spawn("Body", goblin.transform, Vector3.zero, _mGoblin);
-                var gHead = m.Spawn("Head", gBody.transform, bp, _mGoblin);
-                var gArmL = m.Spawn("ArmL", gBody.transform, bp, _mGoblin);
-                var gArmR = m.Spawn("ArmR", gBody.transform, bp, _mGoblin);
-                // Pose de reposo: brazos más pegados y hacia el mostrador.
-                gArmL.transform.localRotation = Quaternion.Euler(-25f, 0f, 25f);
-                gArmR.transform.localRotation = Quaternion.Euler(-25f, 0f, -25f);
-                merchant.body = gBody.transform;
-                merchant.head = gHead.transform;
-                merchant.armL = gArmL.transform;
-                merchant.armR = gArmR.transform;
+                var g = _goblinModel.Spawn(goblin.transform, _mGoblin);
+                // Pose de reposo: brazos más pegados y codos doblados hacia el mostrador.
+                g["UpperArm.L"].localRotation = Quaternion.Euler(-20f, 0f, 28f);
+                g["UpperArm.R"].localRotation = Quaternion.Euler(-20f, 0f, -28f);
+                g["Forearm.L"].localRotation = Quaternion.Euler(-35f, 0f, 0f);
+                g["Forearm.R"].localRotation = Quaternion.Euler(-35f, 0f, 0f);
+                merchant.body = g["Hips"];
+                merchant.chest = g["Chest"];
+                merchant.neck = g["Neck"];
+                merchant.head = g["Head"];
+                merchant.armL = g["UpperArm.L"];
+                merchant.armR = g["UpperArm.R"];
+                merchant.forearmL = g["Forearm.L"];
+                merchant.forearmR = g["Forearm.R"];
+                // Orejas blandas: se mecen al mover la cabeza.
+                var ears = goblin.AddComponent<SpringChains>();
+                ears.chains = new[]
+                {
+                    new SpringChains.Chain { nodes = new[] { g["Ear.L"], g["EarTip.L"], g["EarTip.L_fin"] } },
+                    new SpringChains.Chain { nodes = new[] { g["Ear.R"], g["EarTip.R"], g["EarTip.R_fin"] } },
+                };
+                ears.stiffness = 0.16f;
+                ears.rootStiffness = 0.3f;
+                ears.damping = 0.12f;
+                ears.gravity = 1.5f;
+                ears.inertia = 0.9f;
+                ears.flutter = 0f;
             }
             return root;
         }

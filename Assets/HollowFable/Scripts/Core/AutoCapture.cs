@@ -186,6 +186,102 @@ namespace HollowFable.Core
         /// Recorrido y QA del incremento D (canon V3, Parte IV): orden P00 → P09, jefe separado de la reparación,
         /// acceso directo bloqueado, Atrio con ida y vuelta, cuadros sellados y revisita sin sellos duplicados.
         /// </summary>
+        // ------------------------------------------------------------ estudio de animación
+
+        Vector3 _studyVel;
+
+        IEnumerator Mover(PlayerController p, Func<bool> active)
+        {
+            while (active())
+            {
+                p.transform.position += _studyVel * Time.deltaTime;
+                yield return null;
+            }
+        }
+
+        /// <summary>
+        /// El caballero andando, corriendo, en reposo, atacando y rodando, con la cámara libre de lado y de espaldas,
+        /// para revisar el esqueleto, la capa con física y la naturalidad del paso.
+        /// </summary>
+        IEnumerator AnimStudy(PlayerController player)
+        {
+            var rig = player.rig;
+            var pcam = PlayerCamera.Instance;
+            if (rig == null || pcam == null) yield break;
+            var cam = pcam.transform;
+            var motor = player.Motor;
+            player.enabled = false;
+            motor.enabled = false;
+            pcam.enabled = false;
+            bool moving = true;
+            Vector3 dir = Vector3.right;
+            player.transform.SetPositionAndRotation(new Vector3(-8f, 0f, -3f), Quaternion.LookRotation(dir));
+            StartCoroutine(Mover(player, () => moving));
+            void Frame(Vector3 offset, float lookY = 0.95f)
+            {
+                Vector3 c = player.transform.position + Vector3.up * lookY;
+                cam.position = c + offset;
+                cam.rotation = Quaternion.LookRotation(c - cam.position);
+            }
+            Vector3 side = Vector3.forward * -3.2f + Vector3.up * 0.15f;   // lado izquierdo del caballero
+            Vector3 back = -dir * 3.4f + Vector3.forward * -1.2f + Vector3.up * 0.6f;
+
+            rig.Pose = RigPose.Locomotion;
+            rig.Speed01 = 0.5f;
+            _studyVel = dir * 2.6f;
+            yield return new WaitForSecondsRealtime(1.2f);
+            for (int i = 0; i < 2; i++)
+            {
+                Frame(side);
+                yield return Shot("21_andar_lado_" + i, 0.11f + i * 0.07f);
+            }
+            rig.Speed01 = 1f;
+            _studyVel = dir * 6f;
+            yield return new WaitForSecondsRealtime(0.9f);
+            for (int i = 0; i < 2; i++)
+            {
+                Frame(side);
+                yield return Shot("22_correr_lado_" + i, 0.08f + i * 0.05f);
+            }
+            Frame(back);
+            yield return Shot("23_correr_espalda", 0.05f);
+            Frame(-dir * 2.6f + Vector3.forward * 2.2f + Vector3.up * 0.3f);
+            yield return Shot("23b_correr_frente", 0.07f);
+
+            // Frena: la capa sigue un instante por inercia.
+            rig.Speed01 = 0f;
+            _studyVel = Vector3.zero;
+            Frame(back * 0.9f);
+            yield return Shot("24_frenada_capa", 0.25f);
+            Frame(new Vector3(0.6f, 0.2f, -2.6f));
+            yield return Shot("25_reposo", 1.6f);
+
+            // Tajo pesado: carga y golpe.
+            rig.Heavy = true;
+            rig.Mirror = false;
+            rig.Pose = RigPose.Windup;
+            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime / 0.5f) { rig.PoseT = t; yield return null; }
+            rig.PoseT = 1f;
+            Frame(new Vector3(-1.2f, 0.4f, -2.8f));
+            yield return Shot("26_carga", 0.05f);
+            rig.Pose = RigPose.Strike;
+            rig.PoseT = 0.85f;
+            yield return Shot("27_golpe", 0.05f);
+            rig.Pose = RigPose.Dodge;
+            rig.PoseT = 0.3f;
+            Frame(side);
+            yield return Shot("28_voltereta", 0.05f);
+
+            rig.Pose = RigPose.Locomotion;
+            rig.Heavy = false;
+            moving = false;
+            yield return null;
+            motor.enabled = true;
+            player.enabled = true;
+            pcam.enabled = true;
+            pcam.SnapBehindTarget();
+        }
+
         IEnumerator FableTour()
         {
             _log.AppendLine("--- QA fábulas");
@@ -402,6 +498,8 @@ namespace HollowFable.Core
                     yield return Shot("08c_ojos_patio", 1.5f);
                 }
                 else _log.AppendLine("AVISO: no hay ojos en el cielo del Patio");
+
+                yield return AnimStudy(player);
             }
 
             SceneTransition.Load("SilentChapel", "default");
