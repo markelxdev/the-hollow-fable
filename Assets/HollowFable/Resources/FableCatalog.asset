@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a24555a135b2458488de6b730a28bcc5, type: 3}
+  m_Name: FableCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Fables.FableCatalog
+  fables:
+  - {fileID: 11400000, guid: 414cc1c31f6c7ce4498777d737746d6e, type: 2}
+  - {fileID: 11400000, guid: 704aa576fc31a904caf1e384fcadd0c7, type: 2}
+  - {fileID: 11400000, guid: d486aab6c5bab18438d0c9560c217f6a, type: 2}
+  - {fileID: 11400000, guid: ad3d4fec3d901f14ab7d57d460fa6542, type: 2}
+  - {fileID: 11400000, guid: 76a376930ab0ef14e89049fb4bbd671f, type: 2}
+  - {fileID: 11400000, guid: 2c29ab6ecf8bbd54c8d1b253e21e32d8, type: 2}
+  - {fileID: 11400000, guid: 4d88e1fb6fb3e084b8af13a49a5a3ed5, type: 2}
+  - {fileID: 11400000, guid: 407bed2ae62e3db42a76816c339a8ea7, type: 2}
+  - {fileID: 11400000, guid: 5ce6793e10ffb0c41a2efd0ad7d530f0, type: 2}
+  - {fileID: 11400000, guid: 126e2c8372b0dd148998db7fb0a41592, type: 2}

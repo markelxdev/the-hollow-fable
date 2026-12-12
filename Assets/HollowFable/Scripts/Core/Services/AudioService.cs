@@ -24,6 +24,8 @@ namespace HollowFable.Core
         EnemyAlert,
         Coins,
         Goblin,
+        Bell,       // campana funeraria (inarmónica)
+        Canvas,     // cruzar un cuadro: roce de pincel y nota de cuerda
     }
 
     /// <summary>
@@ -128,6 +130,12 @@ namespace HollowFable.Core
                 case Sfx.Coins: return Mix("coins", 0.45f, (t, i) => 0.2f * (Square(i, 1568f) * Env(t, 0.001f, 0.12f) + Square(i, 2093f) * Env(t - 0.09f, 0.001f, 0.14f) + Square(i, 2637f) * Env(t - 0.2f, 0.001f, 0.25f)));
                 // Parloteo del duende: sílabas cuadradas con tono que salta.
                 case Sfx.Goblin: return Mix("goblin", 0.6f, (t, i) => 0.2f * Square(i, 300f + 180f * Mathf.Sin(t * 41f) + 90f * Mathf.Sin(t * 13f)) * Env(Mathf.Repeat(t, 0.12f), 0.005f, 0.1f) * Env(t, 0.01f, 0.6f));
+                // Campana: parciales inarmónicos de bronce con caída larga.
+                case Sfx.Bell: return Mix("bell", 3.2f, (t, i) => 0.16f * (Sine(i, 220f) * Env(t, 0.002f, 3.2f) + 0.7f * Sine(i, 528f) * Env(t, 0.002f, 2.2f)
+                                                                  + 0.5f * Sine(i, 667f) * Env(t, 0.002f, 1.5f) + 0.35f * Sine(i, 1101f) * Env(t, 0.002f, 0.8f)));
+                // Lienzo: roce de pincel (ruido filtrado) y una nota de cuerda que se apaga.
+                case Sfx.Canvas: return Mix("canvas", 1.4f, (t, i) => 0.12f * Rand() * Env(t, 0.15f, 0.7f) * (0.5f + 0.5f * Mathf.Sin(t * 23f))
+                                                                    + 0.2f * Sine(i, 196f) * Env(t - 0.35f, 0.01f, 1.0f));
                 case Sfx.EnemyAlert: return Mix("alert", 0.4f, (t, i) => 0.3f * Square(i, Mathf.Lerp(180f, 120f, t / 0.4f)) * Env(t, 0.02f, 0.4f));
             }
             return Mix("silence", 0.05f, (t, i) => 0f);

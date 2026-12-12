@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using HollowFable.Fables;
 using HollowFable.Progression;
 using UnityEngine;
 
@@ -11,12 +12,14 @@ namespace HollowFable.Core
     ///   v1 → v2: se elimina la Lucidez (sin equivalencia: no era comprable ni se convierte en Ecos).
     ///   v2 → v3: los Ecos pasan a <see cref="PlayerProgression"/>, que añade los cuatro rangos (a 0:
     ///            no había puntos comprados que trasladar ni coste que devolver) y los recursos actuales.
+    ///   v3 → v4: se añaden el Atrio (hubUnlocked), las fábulas y los jefes vencidos, vacíos: en v3 no
+    ///            existían cuadros ni jefes principales, así que la partida sigue en P00 sin nada resuelto.
     /// JsonUtility ignora los campos desconocidos, así que una partida antigua se lee sin pérdida.
     /// </summary>
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         public int version = CurrentVersion;
 
@@ -25,6 +28,12 @@ namespace HollowFable.Core
         public string shrineId = "";
 
         public PlayerProgression progression = new PlayerProgression();
+
+        // Progresión por cuadros (canon V3). El desbloqueo se deduce de las reparaciones.
+        public bool hubUnlocked;
+        public List<FableRuntimeState> fables = new List<FableRuntimeState>();
+        /// <summary>IDs de jefes vencidos (persisten: no reaparecen al descansar).</summary>
+        public List<string> bosses = new List<string>();
 
         public int maxFlasks = 3;
         public int flasks = 3;
@@ -106,6 +115,8 @@ namespace HollowFable.Core
                 data = JsonUtility.FromJson<SaveData>(json);
                 if (data == null) return false;
                 if (data.flags == null) data.flags = new List<string>();
+                if (data.fables == null) data.fables = new List<FableRuntimeState>();
+                if (data.bosses == null) data.bosses = new List<string>();
                 return true;
             }
             catch (Exception e)

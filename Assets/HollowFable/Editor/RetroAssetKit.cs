@@ -15,7 +15,7 @@ namespace HollowFable.EditorTools
     {
         public const string Root = "Assets/HollowFable";
         const string TexDir = Root + "/Art/Textures";
-        const string MatDir = Root + "/Art/Materials";
+        public const string MatDir = Root + "/Art/Materials";
         const string MeshDir = Root + "/Art/Meshes";
 
         readonly Dictionary<string, Material> _materials = new Dictionary<string, Material>();
@@ -51,6 +51,7 @@ namespace HollowFable.EditorTools
             var skin = SaveTexture("T_HollowSkin", 32, Skin, 2);
             var white = SaveTexture("T_White", 8, (x, y) => Color.white, 1);
             var clouds = SaveTexture("T_Clouds", 64, Clouds, 2);
+            _white = white; _clouds = clouds; _cloth = cloth; _wood = wood;
             var glow = SaveTexture("T_GlowSoft", 64, GlowRadial, 1, clamp: true);
 
             //   nombre, textura, color, brillo especular (0 mate … 1 metal pulido), emisión
@@ -76,6 +77,12 @@ namespace HollowFable.EditorTools
             Mat("PotionAmber", white, new Color(0.35f, 0.18f, 0.05f), 0.6f, new Color(0.95f, 0.6f, 0.15f));
             Mat("PotionGreen", white, new Color(0.1f, 0.25f, 0.08f), 0.6f, new Color(0.45f, 0.85f, 0.3f));
             Mat("PotionCrimson", white, new Color(0.3f, 0.04f, 0.06f), 0.6f, new Color(0.8f, 0.12f, 0.18f));
+            Mat("Curtain", cloth, new Color(0.12f, 0.07f, 0.16f), 0f);
+            Mat("Wax", white, new Color(0.55f, 0.06f, 0.08f), 0.5f, new Color(0.15f, 0.01f, 0.02f));
+            Mat("Bronze", gold, new Color(0.7f, 0.5f, 0.32f), 0.6f);
+            Mat("Grass", floor, new Color(0.42f, 0.5f, 0.36f), 0.04f);
+            Mat("Path", stone, new Color(0.62f, 0.58f, 0.5f), 0.05f);
+            Mat("Marble", floor, new Color(0.9f, 0.86f, 0.95f), 0.25f);
 
             var blobShader = Shader.Find("HollowFable/BlobShadow");
             BlobShadow = LoadOrCreate<Material>(MatDir + "/M_BlobShadow.mat", () => new Material(blobShader));
@@ -96,6 +103,35 @@ namespace HollowFable.EditorTools
         }
 
         public Material M(string name) => _materials[name];
+        Texture2D _white, _clouds, _cloth, _wood;
+
+        /// <summary>Lienzo de un cuadro del Atrio (HollowFable/Painting) con los colores de su fábula.</summary>
+        public Material Painting(string name, Color top, Color bottom, Color accent)
+        {
+            var shader = Shader.Find("HollowFable/Painting");
+            var m = LoadOrCreate<Material>(MatDir + "/M_Cuadro_" + name + ".mat", () => new Material(shader));
+            m.shader = shader;
+            m.SetColor("_Top", top);
+            m.SetColor("_Bottom", bottom);
+            m.SetColor("_Accent", accent);
+            m.SetTexture("_CloudTex", _clouds);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Material de ojo del cielo (HollowFable/SkyEye).</summary>
+        public Material SkyEye(string name, Color iris, Color irisDark, Color glow)
+        {
+            var shader = Shader.Find("HollowFable/SkyEye");
+            var m = LoadOrCreate<Material>(MatDir + "/M_OjoCielo_" + name + ".mat", () => new Material(shader));
+            m.shader = shader;
+            m.SetColor("_Iris", iris);
+            m.SetColor("_IrisDark", irisDark);
+            m.SetColor("_Glow", glow);
+            m.renderQueue = 3000;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
         public Material Sky { get; private set; }
         Texture2D _glowTex;
 

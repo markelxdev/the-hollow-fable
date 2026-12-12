@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using HollowFable.AI;
 using HollowFable.Combat;
+using HollowFable.Fables;
 using HollowFable.Core;
 using HollowFable.Core.Retro;
 using HollowFable.Player;
@@ -25,7 +26,7 @@ namespace HollowFable.EditorTools
     /// Genera texturas, materiales, mallas, armas (ScriptableObjects), prefabs, las escenas
     /// Bootstrap / PrototypeArena / SilentChapel, URP y los ajustes del proyecto.
     /// </summary>
-    public static class HollowFableBuilder
+    public static partial class HollowFableBuilder
     {
         const string Root = RetroAssetKit.Root;
         const string PrefabDir = Root + "/Prefabs";
@@ -64,8 +65,11 @@ namespace HollowFable.EditorTools
             K = new RetroAssetKit();
             K.BuildTexturesAndMaterials();
             BuildWeapons();
+            BuildBossWeapons();
             BuildProgressionBalance();
+            BuildFableData();
             BuildPrefabs();
+            _pSacristan = SavePrefab(BuildSacristan(), "Jefe_SacristanCiego");
             AssetDatabase.SaveAssets();
 
             var scenes = new List<EditorBuildSettingsScene>
@@ -73,6 +77,8 @@ namespace HollowFable.EditorTools
                 new EditorBuildSettingsScene(BuildBootstrap(), true),
                 new EditorBuildSettingsScene(BuildArena(), true),
                 new EditorBuildSettingsScene(BuildChapel(), true),
+                new EditorBuildSettingsScene(BuildAtrium(), true),
+                new EditorBuildSettingsScene(BuildValley(), true),
             };
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
@@ -752,7 +758,7 @@ namespace HollowFable.EditorTools
             var cam = go.AddComponent<Camera>();
             cam.fieldOfView = 60f;
             cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 90f;
+            cam.farClipPlane = 260f; // la niebla corta el mundo; el cielo (y sus ojos) quedan lejos
             cam.clearFlags = CameraClearFlags.Skybox;
             cam.backgroundColor = RetroPalette.RitualViolet;
             cam.allowMSAA = true;
@@ -937,6 +943,10 @@ namespace HollowFable.EditorTools
             // Charca violeta (decorado): refleja la luna.
             Part("CharcaVioleta", world, K.Box(new Vector3(7, 0.06f, 7), 0.25f), "PoolViolet", new Vector3(18, 0.03f, 13));
 
+            // Ojos en el cielo que siguen al jugador (ambientación).
+            BuildSkyEyes(world);
+            world.gameObject.AddComponent<FableSceneGuard>().fableId = "P00";
+
             Place(_pRemnant, world, Vector3.zero);
             PlayerAndCamera(world, new Vector3(0, 0, -26), 0f);
             return Save(scene, "PrototypeArena");
@@ -1014,7 +1024,9 @@ namespace HollowFable.EditorTools
             big.transform.localScale = Vector3.one * 1.8f;
 
             // Muro del ábside con verja: el atajo se abre desde la cripta secreta (+Z).
-            WallBox(world, "Absid_O", new Vector3(-4.15f, 4.5f, 17.8f), new Vector3(15.7f, 9, 1), "StoneDark");
+            WallBox(world, "Absid_O", new Vector3(-8.5f, 4.5f, 17.8f), new Vector3(7f, 9, 1), "StoneDark");
+            WallBox(world, "Absid_C", new Vector3(1.35f, 4.5f, 17.8f), new Vector3(4.7f, 9, 1), "StoneDark");
+            // (el tramo x −5…−1 es el pasaje tras el altar: lo construye BuildChapelFable)
             WallBox(world, "Absid_E", new Vector3(10.15f, 4.5f, 17.8f), new Vector3(3.7f, 9, 1), "StoneDark");
             WallBox(world, "Absid_Sobre", new Vector3(6f, 6.8f, 17.8f), new Vector3(4.6f, 4.4f, 1), "StoneDark");
             var gate = Place(_pGate, world, new Vector3(6f, 0, 17.8f));
@@ -1032,10 +1044,12 @@ namespace HollowFable.EditorTools
 
             // Huecos entre los bancos.
             var enemies = Node("Enemigos", world, Vector3.zero).transform;
-            foreach (var p in new[] { new Vector3(-8, 0, -5.5f), new Vector3(8, 0, 0.5f), new Vector3(0, 0, 4), new Vector3(-2.5f, 0, 10) })
+            foreach (var p in new[] { new Vector3(-8, 0, -5.5f), new Vector3(8, 0, 0.5f), new Vector3(-8, 0, 4f), new Vector3(0, 0, -4f) })
                 Place(_pHollow, enemies, p, 180f);
 
-            Place(_pBrute, enemies, new Vector3(5.5f, 0, 9f), 200f);
+            // P00: Sacristán Ciego, campana funeraria, pasaje y marco de salida al Atrio.
+            BuildChapelFable(world, enemies);
+            world.gameObject.AddComponent<FableSceneGuard>().fableId = "P00";
 
             Place(_pRemnant, world, Vector3.zero);
             PlayerAndCamera(world, new Vector3(0, 0, -20.5f), 0f);
@@ -1051,7 +1065,11 @@ namespace HollowFable.EditorTools
             Directory.CreateDirectory(dir);
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { SceneDir + "/Bootstrap.unity", SceneDir + "/PrototypeArena.unity", SceneDir + "/SilentChapel.unity" },
+                scenes = new[]
+                {
+                    SceneDir + "/Bootstrap.unity", SceneDir + "/PrototypeArena.unity", SceneDir + "/SilentChapel.unity",
+                    SceneDir + "/" + AtriumScene + ".unity", SceneDir + "/" + ValleyScene + ".unity",
+                },
                 locationPathName = Path.Combine(dir, "TheHollowFable.exe"),
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,

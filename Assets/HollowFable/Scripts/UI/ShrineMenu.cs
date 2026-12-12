@@ -1,11 +1,14 @@
 using HollowFable.AI;
 using HollowFable.Core;
+using System.Collections.Generic;
 using HollowFable.Core.Retro;
+using HollowFable.Fables;
 using HollowFable.Input;
 using HollowFable.Player;
 using HollowFable.Progression;
 using HollowFable.World;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace HollowFable.UI
 {
@@ -14,11 +17,12 @@ namespace HollowFable.UI
     ///   Descansar | Mejorar atributos | Equipamiento y hechizos | Viajar | Regresar al Atrio | Salir.
     /// "Mejorar atributos" muestra Ecos, coste del siguiente punto, nivel y las cuatro filas con el valor
     /// anterior → nuevo; cada compra se confirma, debita Ecos y guarda. Mejorar no cambia el progreso de cuadros.
-    /// Equipamiento, Viajar y el Atrio aún no tienen sistema detrás: se muestran atenuados y lo dicen.
+    /// "Viajar" lleva a los santuarios ya descubiertos de la misma fábula; "Regresar al Atrio" se habilita
+    /// tras el prólogo (P00 reparado). Equipamiento y hechizos aún no tiene sistema detrás.
     /// </summary>
     public sealed class ShrineMenu : MonoBehaviour
     {
-        enum View { Main, Upgrade, Confirm }
+        enum View { Main, Upgrade, Confirm, Travel }
 
         public static bool IsOpen { get; private set; }
 
@@ -48,7 +52,27 @@ namespace HollowFable.UI
         GUIStyle _glyphLight, _glyphDark;
         float _glyphScale;
 
-        float CurrentHeight => _view == View.Main ? MainH : _view == View.Upgrade ? UpH : ConfirmH;
+        readonly MenuNavigator _travelNav = new MenuNavigator();
+        readonly List<FableShrine> _destinations = new List<FableShrine>();
+
+        float CurrentHeight => _view == View.Main ? MainH : _view == View.Upgrade ? UpH
+                             : _view == View.Travel ? TravelHeight : ConfirmH;
+        float TravelHeight => 40f + (_destinations.Count + 1) * 16f + 32f;
+
+        static FableDefinition CurrentFable => FableCatalog.Current.ForScene(SceneManager.GetActiveScene().name);
+        static bool InAtrium => SceneManager.GetActiveScene().name == FableCatalog.AtriumScene;
+        static bool CanReturnToAtrium => FableProgressionService.HubUnlocked && !InAtrium;
+
+        /// <summary>Santuarios descubiertos de esta fábula, sin contar en el que estás.</summary>
+        void CollectDestinations()
+        {
+            _destinations.Clear();
+            var fable = CurrentFable;
+            var s = GameSession.Instance;
+            if (fable == null || s == null) return;
+            foreach (var sh in fable.shrines)
+                if (sh.shrineId != _shrine.shrineId && s.HasFlag("shrine:" + sh.shrineId)) _destinations.Add(sh);
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -102,8 +126,22 @@ namespace HollowFable.UI
             {
                 case View.Main: TickMain(s, submit, cancel); break;
                 case View.Upgrade: TickUpgrade(s, submit, cancel); break;
+                case View.Travel: TickTravel(submit, cancel); break;
                 default: TickConfirm(submit, cancel); break;
             }
+        }
+
+        void TickTravel(bool submit, bool cancel)
+        {
+            _travelNav.Tick(_destinations.Count + 1);
+            if (cancel) { AudioService.Play(Sfx.UISelect); Show(View.Main); return; }
+            if (!submit) return;
+            if (_travelNav.Index >= _destinations.Count) { AudioService.Play(Sfx.UISelect); Show(View.Main); return; }
+            var d = _destinations[_travelNav.Index];
+            GameSession.Instance.Save();
+            Close();
+            AudioService.Play(Sfx.Shrine);
+            SceneTransition.Load(d.scene, d.shrineId);
         }
 
         void TickMain(GameSession s, bool submit, bool cancel)
@@ -130,10 +168,27 @@ namespace HollowFable.UI
                     HUDMessages.Show("Aún no llevas equipo ni hechizos que preparar.");
                     break;
                 case OptTravel:
-                    HUDMessages.Show("No conoces otros santuarios en esta fábula.");
+                    CollectDestinations();
+                    if (_destinations.Count == 0)
+                    {
+                        HUDMessages.Show(InAtrium ? "Desde el Atrio se viaja por los cuadros." : "No conoces otros santuarios en esta fábula.");
+                        break;
+                    }
+                    AudioService.Play(Sfx.UISelect);
+                    _travelNav.Index = 0;
+                    Show(View.Travel);
                     break;
                 case OptAtrium:
-                    HUDMessages.Show("El Atrio de las Fábulas aún no se ha abierto.");
+                    if (!CanReturnToAtrium)
+                    {
+                        HUDMessages.Show(InAtrium ? "Ya estás en el Atrio." : "El Atrio de las Fábulas aún no se ha abierto.");
+                        break;
+                    }
+                    var fable = CurrentFable;
+                    s.Save();
+                    Close();
+                    AudioService.Play(Sfx.Canvas);
+                    SceneTransition.Load(FableCatalog.AtriumScene, fable != null ? "frame_" + fable.id : "atrium_center");
                     break;
                 default:
                     AudioService.Play(Sfx.UISelect);
@@ -237,8 +292,19 @@ namespace HollowFable.UI
             {
                 case View.Main: DrawMain(s); break;
                 case View.Upgrade: DrawUpgrade(s); break;
+                case View.Travel: DrawTravel(); break;
                 default: DrawConfirm(s); break;
             }
+        }
+
+        void DrawTravel()
+        {
+            var fable = CurrentFable;
+            var r = Panel(MainW, TravelHeight, "VIAJAR", fable != null ? fable.id + " · " + fable.displayName : "");
+            for (int i = 0; i < _destinations.Count; i++)
+                Row(r, r.y + 38 + i * 16, i == _travelNav.Index, _destinations[i].displayName, null, false);
+            Row(r, r.y + 38 + _destinations.Count * 16, _travelNav.Index == _destinations.Count, "Volver", null, false);
+            Footer(r, "Viajar", "Volver");
         }
 
         Rect Panel(float w, float h, string title, string subtitle)
@@ -272,7 +338,7 @@ namespace HollowFable.UI
                           "Nivel " + p.level + " · Ecos " + s.Echoes + " · Frascos " + s.Flasks + "/" + s.MaxFlasks);
             for (int i = 0; i < MainLabels.Length; i++)
             {
-                bool unavailable = i == OptEquip || i == OptTravel || i == OptAtrium;
+                bool unavailable = i == OptEquip || (i == OptAtrium && !CanReturnToAtrium) || (i == OptTravel && InAtrium);
                 Row(r, r.y + 34 + i * 16, i == _nav.Index, MainLabels[i], null, unavailable);
             }
             Footer(r, "Elegir", "Levantarse");

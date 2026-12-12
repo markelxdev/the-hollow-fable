@@ -42,7 +42,7 @@ El juego detecta el dispositivo automáticamente:
 
 ## Qué hay implementado
 
-Estado frente al canon V3: incrementos **B** (render limpio y Lucidez eliminada) y **C** (cuatro atributos, HUD de tres barras y menú de santuario) hechos. Pendiente: **D** (fábulas P00–P09 y Atrio).
+Estado frente al canon V3: incrementos **B** (render limpio y Lucidez eliminada), **C** (cuatro atributos, HUD de tres barras y menú de santuario) y **D** (fábulas P00–P09, P00 jugable de principio a fin y Atrio en greybox) hechos.
 
 - **Combate** con compromiso de animación: estamina, poise (romperla aturde), parry (ventana corta; deja al enemigo vulnerable a un crítico x2), ataque ligero (combo) y pesado, esquiva con i-frames / paso atrás, correr, **curación comprometida** (lenta, interrumpible, el frasco se gasta igual), fijado de objetivo.
 - **Progresión de cuatro atributos** (únicos, canon V3): **Vida** (+10 HP), **Fuerza** (+3 % de daño físico de todas las armas), **Resistencia** (+5 estamina) y **Magia** (+5 maná y +3 % de potencia mágica). Valores a nivel 1: 100 HP, 100 estamina y 60 maná. Nivel = 1 + puntos comprados; el siguiente punto cuesta 100 + 50 × puntos ya comprados en Ecos, igual para los cuatro. Las cifras viven en `Resources/ProgressionBalance.asset`; los máximos se calculan, no se guardan.
@@ -50,14 +50,24 @@ Estado frente al canon V3: incrementos **B** (render limpio y Lucidez eliminada)
 - **Santuarios del Silencio**: al arrodillarte se abre *Descansar | Mejorar atributos | Equipamiento y hechizos | Viajar | Regresar al Atrio | Salir*.
   - *Descansar* restaura los tres recursos y los frascos, guarda y hace reaparecer a los enemigos.
   - *Mejorar atributos* muestra nivel, Ecos, el coste del siguiente punto y las cuatro filas con el valor anterior → nuevo. Cada compra pide confirmación, debita Ecos y guarda.
-  - *Equipamiento*, *Viajar* y *Regresar al Atrio* aparecen atenuados: no tienen sistema detrás hasta el incremento D.
+  - *Viajar* lleva a los santuarios ya tocados de la misma fábula; *Regresar al Atrio* se activa cuando el Atrio está desbloqueado y te deja frente al cuadro de la fábula en la que estabas.
+  - *Equipamiento y hechizos* sigue atenuado: aún no hay sistema detrás.
   - El santuario ya no ofrece *Avivar el frasco*, que no está en el canon.
 - **Gúmer, el boticario** (duende de `duende.glb`): tiene su caseta contra la muralla sur del Patio, a la derecha de la entrada. Con △/E abres su tienda de pociones, que se pagan con Ecos: *Poción de Ámbar* (rellena un frasco, 60) y *Brebaje Turbio* (vida y estamina al máximo, 90). Te saluda al acercarte, te sigue con la mirada y gesticula al hablar.
+- **Fábulas P00 → P09** (canon V3, Parte IV): cada cuadro es un `FableDefinition` (`ScriptableObjects/Fables/P00…P09`, catálogo en `Resources/FableCatalog.asset`) y su progreso vive en `FableRuntimeState`. `FableProgressionService` es la única puerta:
+  - P00 está abierto desde el principio; P01 pide P00 reparado y el Atrio desbloqueado; cada fábula siguiente pide la anterior reparada.
+  - Vencer al jefe (`bossResolved`), cumplir la conclusión (`conclusionActed`) y la reparación confirmada (`resolutionCommitted`) son tres estados separados que se guardan cada uno al momento. Solo el último abre el cuadro siguiente.
+  - `FableSceneGuard` impide entrar en la escena de un cuadro sellado (te devuelve al Atrio, o al Patio si aún no lo tienes).
+- **P00 · Capilla del Silencio** (Patio + Capilla): el **Sacristán Ciego** (4,2 m, campana por arma, vista casi nula y oído fino) espera en la nave. Al caer dice «¿Ya... es la última?», deja su campana en el suelo y no vuelve a aparecer. Luego, la **campana funeraria** junto al altar abre un pasaje tras el ábside hacia un marco en la cripta. Cruzarlo confirma la reparación, desbloquea el Atrio y te lleva allí. El códice del atril da la pista.
+- **El Atrio de las Fábulas** (greybox): galería de mármol con los diez cuadros (SELLADO con cortina y lazo, ABIERTO, EN CURSO o REPARADO con sello de cera), la Mesa de los Márgenes con el libro, Maevra (cuatro líneas de bienvenida la primera vez) y un santuario. Cruzar un lienzo lo hace ondular unos 0,7 s con sonido de pincel.
+- **P01 · Valle de las Campanas** (fragmento): camino, torres de campanas, casas, dos Huecos, santuario y el umbral de retorno al Atrio. La Torre Real está cerrada con un cartel de fin de fragmento: sin el Rey de los Peregrinos, P01 no se puede reparar y P02 sigue sellado.
+- **Ojos en el cielo del Patio**: ocho ojos enormes (iris violeta, ámbar y cian) flotan sobre las murallas. Te siguen con la mirada con algo de retraso, hacen sacádicas, parpadean y dilatan la pupila. Son solo ambientación: no cambian nada del juego.
 - **Muerte**: los Ecos quedan en el suelo (recuperables una vez), reapareces en el último santuario.
 - **Atajos** (verjas que sólo se abren desde un lado, se guardan), **reliquias** con Ecos y lore, **IA** con vista/oído, persecución, ataques telegrafiados y correa. Las estatuas giran la cabeza al acercarte y les arden los ojos de cerca.
-- **Guardado** versionado (v3): escritura atómica con copia `.bak`. Una partida antigua se respalda como `.vN.bak` antes de migrarla:
+- **Guardado** versionado (v4): escritura atómica con copia `.bak`. Una partida antigua se respalda como `.vN.bak` antes de migrarla:
   - v1 → v2: se quita la Lucidez (no era comprable, así que no hay Ecos que devolver);
-  - v2 → v3: los Ecos pasan a `PlayerProgression` y los cuatro rangos empiezan en 0 (no había puntos que trasladar).
+  - v2 → v3: los Ecos pasan a `PlayerProgression` y los cuatro rangos empiezan en 0 (no había puntos que trasladar);
+  - v3 → v4: se añaden `hubUnlocked`, `fables` y `bosses` vacíos (la partida sigue en P00).
 
   `PlayerProgression` guarda nivel, rangos, Ecos y los recursos actuales (vida, estamina y maná viajan entre escenas).
 
@@ -70,17 +80,18 @@ Estado frente al canon V3: incrementos **B** (render limpio y Lucidez eliminada)
 
 Los personajes usan normales suavizadas. La UI conserva los glifos de píxel en sus marcos. Audio sintetizado (22 kHz) con un dron nocturno.
 
-**Escenas**: `Bootstrap` (título: Continuar / Nueva partida / Salir), `PrototypeArena` (Patio de las Voces: santuario, verja-atajo, plaza con pilares y braseros, charca violeta, reliquia, grieta), `SilentChapel` (Capilla Silenciosa: bancos, antorchas, altar, estatua gigante, cripta secreta sólo accesible por la grieta, con su propio atajo de vuelta).
+**Escenas**: `Bootstrap` (título: Continuar / Nueva partida / Salir), `PrototypeArena` (Patio de las Voces: santuario, verja-atajo, plaza con pilares y braseros, charca violeta, reliquia, grieta), `SilentChapel` (Capilla Silenciosa: bancos, antorchas, altar, estatua gigante, el Sacristán, la campana funeraria, el pasaje y una cripta con el marco de salida y su propio atajo de vuelta), `AtrioDeLasFabulas` y `ValleDeLasCampanas`.
 
 ## Arquitectura (`Assets/HollowFable/`)
 
 ```
-Art/          Shaders (Sky, Glow, BlobShadow), Textures, Materials, Meshes (generados)
+Art/          Shaders (Sky, Glow, SkyEye, Painting, BlobShadow), Textures, Materials, Meshes (generados)
 Prefabs/      Jugador, Huecos, Santuario, CasetaMercader, Estatua, Reliquia, Verja, Grieta, Puerta, Brasero…
-Scenes/       Bootstrap, PrototypeArena, SilentChapel
-ScriptableObjects/Weapons/   EspadaHueca, GarraHueca, GarraDesfigurada (datos separados de la lógica)
+Scenes/       Bootstrap, PrototypeArena, SilentChapel, AtrioDeLasFabulas, ValleDeLasCampanas
+ScriptableObjects/Weapons/   EspadaHueca, GarraHueca, GarraDesfigurada, CampanaDelSacristan (datos separados de la lógica)
+ScriptableObjects/Fables/    P00…P09 (FableDefinition)
 Settings/     URP asset + renderer
-Editor/       HollowFableBuilder (genera todo), RetroAssetKit (texturas, materiales, mallas), SegmentedModel (modelos importados)
+Editor/       HollowFableBuilder (+ .Fables: fábulas, Atrio, Valle, jefe, ojos; genera todo), RetroAssetKit (texturas, materiales, mallas), SegmentedModel (modelos importados)
 Scripts/
   Core/       Servicios persistentes (GameSession, SaveService, AudioService, SceneTransition,
               ServiceBootstrap), Input (InputRouter, InputDeviceTracker, ControlGlyphs),
@@ -88,8 +99,10 @@ Scripts/
   Player/     PlayerController, PlayerStates (máquina de estados), PlayerCamera, PlayerInteractor
   Combat/     Damageable (vida/poise), Stamina, Mana, Hitbox, WeaponData
   Progression/ PlayerProgression, PlayerProgressionService, ProgressionBalance
+  Fables/     FableDefinition, FableCatalog, FableRuntimeState, FableProgressionService
   AI/         EnemyBrain, Perception
-  World/      Merchant, Shrine, Relic, ShortcutGate, SceneDoor, WatchingStatue, EchoRemnant, SpawnPoint
+  World/      Merchant, Shrine, Relic, ShortcutGate, SceneDoor, WatchingStatue, EchoRemnant, SpawnPoint,
+              FramePortal, FableBell, BossEncounter, FableSceneGuard, AtriumIntro, SkyEyes, Inscription
   UI/         PlayerHUD, ControlsHUD, ShrineMenu, ShopMenu, MenuState, TitleScreen, HUDMessages, RetroGUI
 ```
 
@@ -126,4 +139,4 @@ El resultado, `*.hfmodel.json`, lo lee el builder. Si cambias un modelo, vuelve 
 & ".\Builds\Windows\TheHollowFable.exe" -hfCapture "$env:TEMP\hf_capturas" -screen-width 1280 -screen-height 720 -screen-fullscreen 0
 ```
 
-Recorre título, arena, prompt y menú del santuario, la pantalla de atributos, la caseta y la tienda del boticario (con primeros planos del duende y del caballero), la iluminación nocturna de la plaza, la grieta y los braseros, y la capilla; guarda 16 capturas y un `log.txt` (errores, dispositivos, input detectado y el **QA de progresión**: base, efecto y coste de cada atributo, compra fallida sin gasto, y guardado/carga de rangos; un fallo cuenta como error) y se cierra. Usa un guardado temporal en esa carpeta.
+Recorre título, arena, prompt y menú del santuario, la pantalla de atributos, la caseta y la tienda del boticario (con primeros planos del duende y del caballero), la iluminación nocturna de la plaza, la grieta y los braseros, los ojos del cielo, la capilla y después **P00 completo**: jefe, campana, pasaje, marco de salida, Atrio, cuadro sellado, entrada y vuelta de P01, y revisita de la Capilla. Guarda 28 capturas y un `log.txt` con errores, dispositivos, input detectado, el **QA de progresión** (base, efecto y coste de cada atributo, compra fallida sin gasto, guardado y carga de rangos) y el **QA de fábulas** (25 comprobaciones de orden, bloqueos, separación jefe/reparación, Atrio, acceso directo bloqueado y sellos sin duplicar). Un fallo cuenta como error. Después se cierra. Usa un guardado temporal en esa carpeta.

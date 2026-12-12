@@ -1,0 +1,97 @@
+using HollowFable.AI;
+using HollowFable.Combat;
+using HollowFable.Core;
+using HollowFable.Core.Retro;
+using HollowFable.Fables;
+using HollowFable.Player;
+using HollowFable.UI;
+using UnityEngine;
+
+namespace HollowFable.World
+{
+    /// <summary>
+    /// Encuentro principal de una fábula. Al caer el jefe se guarda <c>bossResolved</c> al momento
+    /// (sin reparar la fábula ni abrir cuadros). Un jefe vencido no reaparece. Muestra la barra del jefe
+    /// abajo mientras el jugador está en la arena.
+    /// </summary>
+    public sealed class BossEncounter : MonoBehaviour
+    {
+        public string fableId = "P00";
+        public string bossId = "boss_sacristan";
+        public string displayName = "Sacristán Ciego";
+        public float arenaRadius = 13f;
+        [TextArea] public string introLine;
+        [TextArea] public string deathLine;
+        [Tooltip("Objeto que queda en la arena tras la derrota (p. ej. su campana en pie).")]
+        public GameObject remains;
+
+        public static BossEncounter Engaged { get; private set; }
+
+        EnemyBrain _brain;
+        Damageable _vitals;
+        bool _introShown;
+        float _hpShown = 1f;
+
+        void Awake()
+        {
+            _brain = GetComponent<EnemyBrain>();
+            _vitals = GetComponent<Damageable>();
+            _vitals.Died += OnDied;
+        }
+
+        void Start()
+        {
+            var s = FableProgressionService.State(fableId);
+            bool beaten = s != null && s.bossResolved;
+            if (remains != null) remains.SetActive(beaten);
+            if (beaten)
+            {
+                if (_brain != null) _brain.respawns = false;
+                gameObject.SetActive(false);
+            }
+        }
+
+        void OnDisable()
+        {
+            if (Engaged == this) Engaged = null;
+        }
+
+        void Update()
+        {
+            var p = PlayerController.Instance;
+            bool inArena = p != null && !_vitals.IsDead && !p.Vitals.IsDead &&
+                           Vector3.Distance(p.transform.position, transform.position) < arenaRadius;
+            if (inArena && Engaged == null)
+            {
+                Engaged = this;
+                if (!_introShown && !string.IsNullOrEmpty(introLine))
+                {
+                    _introShown = true;
+                    HUDMessages.Show(displayName + ": «" + introLine + "»", 4f);
+                }
+            }
+            else if (!inArena && Engaged == this) Engaged = null;
+            _hpShown = Mathf.MoveTowards(_hpShown, _vitals.Health01, Time.deltaTime * 0.4f);
+        }
+
+        void OnDied(DamageInfo info)
+        {
+            if (_brain != null) _brain.respawns = false;
+            if (Engaged == this) Engaged = null;
+            FableProgressionService.MarkBossResolved(fableId, bossId);
+            if (remains != null) remains.SetActive(true);
+            if (!string.IsNullOrEmpty(deathLine)) HUDMessages.Show(displayName + ": «" + deathLine + "»", 5f);
+            AudioService.Play(Sfx.Bell, transform.position);
+        }
+
+        void OnGUI()
+        {
+            if (Engaged != this) return;
+            GUI.depth = 9;
+            float vw = RetroGUI.VW, vh = RetroGUI.VH;
+            float w = Mathf.Round(vw * 0.6f), x = Mathf.Round((vw - w) * 0.5f), y = vh - 46f;
+            RetroGUI.Text(new Rect(x, y - 12, w, 11), displayName.ToUpperInvariant(), 8, RetroPalette.SpectralWhite);
+            RetroGUI.Bar(new Rect(x, y, w, 6), _vitals.Health01, RetroPalette.HealthRed, _hpShown);
+        }
+    }
+}

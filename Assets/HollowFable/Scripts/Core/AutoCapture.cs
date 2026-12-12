@@ -2,12 +2,14 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Text;
+using HollowFable.Fables;
 using HollowFable.Input;
 using HollowFable.Player;
 using HollowFable.Progression;
 using HollowFable.UI;
 using HollowFable.World;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace HollowFable.Core
 {
@@ -151,6 +153,151 @@ namespace HollowFable.Core
                    && d.progression.echoes == 299, "guardar y cargar conserva rangos, nivel y ecos");
         }
 
+        void Expect(bool ok, string what)
+        {
+            _log.AppendLine("  QA " + (ok ? "OK    " : "FALLO ") + what);
+            if (!ok) Debug.LogError("[QA] " + what);
+        }
+
+        static string Active => SceneManager.GetActiveScene().name;
+
+        IEnumerator Travel(Action go, float seconds = 4.5f)
+        {
+            go();
+            yield return new WaitForSecondsRealtime(seconds);
+        }
+
+        static void Face(PlayerController p, Vector3 pos, Vector3 lookAt)
+        {
+            Vector3 d = lookAt - pos;
+            d.y = 0f;
+            p.Motor.Teleport(pos, Quaternion.LookRotation(d));
+            PlayerCamera.Instance?.SnapBehindTarget();
+        }
+
+        static T Find<T>(Predicate<T> match) where T : UnityEngine.Object
+        {
+            foreach (var o in FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (match(o)) return o;
+            return null;
+        }
+
+        /// <summary>
+        /// Recorrido y QA del incremento D (canon V3, Parte IV): orden P00 → P09, jefe separado de la reparación,
+        /// acceso directo bloqueado, Atrio con ida y vuelta, cuadros sellados y revisita sin sellos duplicados.
+        /// </summary>
+        IEnumerator FableTour()
+        {
+            _log.AppendLine("--- QA fábulas");
+            var cat = FableCatalog.Current;
+            bool order = cat.fables.Length == 10;
+            for (int i = 0; order && i < 10; i++) order = cat.fables[i] != null && cat.fables[i].id == "P0" + i;
+            Expect(order, "catálogo con P00…P09 en orden");
+            Expect(FableProgressionService.IsUnlocked("P00") && !FableProgressionService.HubUnlocked, "partida nueva: P00 abierto, Atrio cerrado");
+            bool noneOpen = true;
+            for (int i = 1; i < 10; i++) noneOpen &= !FableProgressionService.IsUnlocked("P0" + i);
+            Expect(noneOpen, "P01…P09 sellados al empezar");
+            Expect(!FableProgressionService.ActConclusion("P00") && !FableProgressionService.CommitResolution("P00"),
+                   "sin vencer al jefe no hay conclusión ni reparación");
+            Expect(!FableProgressionService.MarkBossResolved("P01", "boss_pilgrim_king"), "no se registra un jefe de un cuadro sellado");
+
+            // Acceso directo a la escena de P01 con el cuadro sellado: el guardián devuelve al Patio.
+            yield return Travel(() => SceneTransition.Load("ValleDeLasCampanas", "from_atrium"), 6f);
+            Expect(Active == "PrototypeArena", "acceso directo a P01 sellado → devuelto al Patio (" + Active + ")");
+
+            yield return Travel(() => SceneTransition.Load("SilentChapel", "default"), 4.5f);
+            var player = PlayerController.Instance;
+            var boss = Find<BossEncounter>(b => b.fableId == "P00");
+            Expect(boss != null && boss.gameObject.activeSelf, "el Sacristán Ciego está en la capilla");
+            if (player == null || boss == null) yield break;
+
+            Face(player, new Vector3(0f, 0f, -1.5f), boss.transform.position);
+            yield return Shot("11_sacristan_ciego", 1.4f);
+            boss.GetComponent<Combat.Damageable>().Kill();
+            yield return new WaitForSecondsRealtime(1f);
+            var st = FableProgressionService.State("P00");
+            Expect(st.bossResolved && !st.conclusionActed && !st.resolutionCommitted && !FableProgressionService.IsUnlocked("P01"),
+                   "jefe vencido: bossResolved sin reparar; P01 sigue sellado");
+            Expect(SaveService.TryLoad(out var afterBoss) && afterBoss.fables.Exists(f => f.id == "P00" && f.bossResolved && !f.resolutionCommitted)
+                   && afterBoss.bosses.Contains("boss_sacristan"), "la derrota se guarda al momento, aparte de la reparación");
+            AI.EnemyBrain.ResetAll();
+            Expect(!boss.gameObject.activeSelf || boss.GetComponent<Combat.Damageable>().IsDead, "el jefe no reaparece al descansar");
+
+            var bell = FindAnyObjectByType<FableBell>();
+            Expect(bell != null, "campana funeraria en el altar");
+            if (bell == null) yield break;
+            Face(player, bell.transform.position + new Vector3(0.4f, -0.6f, -1.6f), bell.transform.position);
+            bell.Interact(player);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Expect(st.conclusionActed && !st.resolutionCommitted && !FableProgressionService.IsUnlocked("P01"),
+                   "campana tocada: pasaje abierto, reparación aún sin confirmar");
+            Face(player, new Vector3(-3f, 0f, 12.5f), new Vector3(-3f, 0f, 24f));
+            yield return Shot("12_pasaje_abierto", 1.2f);
+
+            var exit = Find<FramePortal>(f => f.kind == FramePortal.Kind.ConclusionExit);
+            Expect(exit != null && exit.gameObject.activeInHierarchy, "marco de salida visible tras la campana");
+            if (exit == null) yield break;
+            Face(player, exit.transform.position + new Vector3(0f, 0f, -2.6f), exit.transform.position);
+            yield return Shot("13_marco_salida", 1f);
+            yield return Travel(() => exit.Interact(player), 6f);
+            Expect(Active == FableCatalog.AtriumScene, "cruzar el marco lleva al Atrio (" + Active + ")");
+            Expect(st.resolutionCommitted && FableProgressionService.HubUnlocked, "P00 reparado y Atrio desbloqueado");
+            Expect(FableProgressionService.IsUnlocked("P01") && !FableProgressionService.IsUnlocked("P02"), "se abre exactamente P01");
+            Expect(FableProgressionService.FrameStateOf("P00") == FrameState.Repaired && FableProgressionService.FrameStateOf("P01") == FrameState.Open
+                   && FableProgressionService.FrameStateOf("P02") == FrameState.Sealed, "estados de marco: P00 reparado, P01 abierto, P02 sellado");
+            player = PlayerController.Instance;
+            var spawnP00 = SpawnPoint.Find("frame_P00");
+            Expect(player != null && spawnP00 != null && Vector3.Distance(player.transform.position, spawnP00.transform.position) < 0.6f,
+                   "se aparece frente al cuadro de la Capilla");
+            yield return Shot("14_atrio_llegada", 1.5f);
+            Face(player, new Vector3(-5f, 0f, -10.5f), new Vector3(-11.8f, 0f, -10.5f));
+            yield return Shot("15_atrio_cuadros", 1f);
+            Face(player, new Vector3(0f, 0f, -8f), new Vector3(0f, 0f, 6f));
+            yield return Shot("16_atrio_mesa", 6f);
+
+            var p02 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P02");
+            p02.Interact(player);
+            yield return new WaitForSecondsRealtime(2f);
+            Expect(Active == FableCatalog.AtriumScene, "el cuadro sellado P02 no se puede cruzar");
+
+            var p01 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P01");
+            Face(player, p01.transform.position + p01.transform.forward * 2.4f, p01.transform.position);
+            yield return Shot("17_cuadro_p01", 1f);
+            yield return Travel(() => p01.Interact(player), 6f);
+            Expect(Active == "ValleDeLasCampanas" && FableProgressionService.FrameStateOf("P01") == FrameState.InProgress,
+                   "entrar en P01: Valle de las Campanas, estado EN CURSO");
+            yield return Shot("18_valle_p01", 1.5f);
+            Expect(!FableProgressionService.CommitResolution("P01") && !FableProgressionService.IsUnlocked("P02"),
+                   "P01 sin jefe ni conclusión no se repara; P02 sigue sellado");
+
+            player = PlayerController.Instance;
+            var ret = Find<FramePortal>(f => f.kind == FramePortal.Kind.ReturnThreshold);
+            yield return Travel(() => ret.Interact(player), 6f);
+            player = PlayerController.Instance;
+            var spawnP01 = SpawnPoint.Find("frame_P01");
+            Expect(Active == FableCatalog.AtriumScene && player != null && spawnP01 != null
+                   && Vector3.Distance(player.transform.position, spawnP01.transform.position) < 0.6f,
+                   "umbral de retorno: de vuelta al Atrio frente al cuadro del Valle");
+            yield return Shot("19_atrio_vuelta", 1.2f);
+
+            // Revisitar P00: el jefe sigue vencido y salir de nuevo no duplica el sello.
+            var p00 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P00");
+            yield return Travel(() => p00.Interact(player), 6f);
+            var bossAgain = Find<BossEncounter>(b => b.fableId == "P00");
+            Expect(Active == "SilentChapel" && (bossAgain == null || !bossAgain.gameObject.activeSelf), "revisitar la Capilla: el jefe no vuelve");
+            yield return Shot("20_capilla_revisitada", 1f);
+            player = PlayerController.Instance;
+            var exit2 = Find<FramePortal>(f => f.kind == FramePortal.Kind.ConclusionExit);
+            yield return Travel(() => exit2.Interact(player), 6f);
+            var d = GameSession.Instance.Data;
+            Expect(Active == FableCatalog.AtriumScene && d.fables.FindAll(f => f.id == "P00").Count == 1
+                   && d.bosses.FindAll(b => b == "boss_sacristan").Count == 1 && !FableProgressionService.IsUnlocked("P02"),
+                   "volver a salir de P00 no duplica sello ni jefe ni abre P02");
+
+            Expect(SaveService.TryLoad(out var saved) && saved.version == SaveData.CurrentVersion && saved.hubUnlocked
+                   && saved.fables.Exists(f => f.id == "P00" && f.resolutionCommitted), "guardar y cargar conserva Atrio y reparación");
+        }
+
         IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(1f);
@@ -236,6 +383,25 @@ namespace HollowFable.Core
                 player.Motor.Teleport(new Vector3(-12f, 0f, -14f), Quaternion.LookRotation(new Vector3(0.6f, 0f, 1f)));
                 PlayerCamera.Instance?.SnapBehindTarget();
                 yield return Shot("08_plaza_braseros", 1.5f);
+
+                // Ojos del cielo: cámara libre mirando hacia arriba, con el jugador en cuadro.
+                var eyesCam = PlayerCamera.Instance;
+                var eyesRoot = FindAnyObjectByType<SkyEyes>();
+                if (eyesCam != null && eyesRoot != null && eyesRoot.eyes.Length > 0)
+                {
+                    player.Motor.Teleport(new Vector3(0f, 0f, -12f), Quaternion.identity);
+                    eyesCam.enabled = false;
+                    var eye = eyesRoot.eyes[0].transform.position;
+                    eyesCam.transform.position = player.transform.position + new Vector3(0f, 1.2f, -5f);
+                    eyesCam.transform.rotation = Quaternion.LookRotation(eye - eyesCam.transform.position);
+                    yield return Shot("08b_ojos_cielo", 1.5f);
+                    // Con la cámara de juego normal: los ojos asoman sobre los muros.
+                    eyesCam.enabled = true;
+                    player.Motor.Teleport(new Vector3(-4f, 0f, -20f), Quaternion.LookRotation(new Vector3(0.2f, 0f, 1f)));
+                    eyesCam.SnapBehindTarget();
+                    yield return Shot("08c_ojos_patio", 1.5f);
+                }
+                else _log.AppendLine("AVISO: no hay ojos en el cielo del Patio");
             }
 
             SceneTransition.Load("SilentChapel", "default");
@@ -243,6 +409,9 @@ namespace HollowFable.Core
 
             InputDeviceTracker.DebugForce(ControlScheme.KeyboardMouse);
             yield return Shot("10_capilla_teclado", 0.8f);
+            InputDeviceTracker.DebugForce(ControlScheme.Gamepad);
+
+            yield return FableTour();
 
             _log.Insert(0, "errores: " + _errors + "\n");
             File.WriteAllText(Path.Combine(Directory, "log.txt"), _log.ToString());

@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25036aa6bb2548e4797ee0feafc157c1, type: 3}
+  m_Name: P00
+  m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Fables.FableDefinition
+  id: P00
+  order: 0
+  displayName: Capilla del Silencio
+  region: Capilla
+  entryScene: SilentChapel
+  entrySpawnId: frame_return
+  scenes:
+  - PrototypeArena
+  - SilentChapel
+  shrines:
+  - shrineId: arena_shrine
+    scene: PrototypeArena
+    displayName: Santuario del Patio
+  - shrineId: chapel_shrine
+    scene: SilentChapel
+    displayName: Santuario de la Capilla
+  bossId: boss_sacristan
+  bossName: "Sacrist\xE1n Ciego"
+  conclusion: Tocar la campana funeraria del altar
+  sealName: Sello del Margen P00
+  sealedHint: Una capilla de piedra gris. Las velas arden bajo el agua.
+  paintingTop: {r: 0.32, g: 0.38, b: 0.62, a: 1}
+  paintingBottom: {r: 0.08, g: 0.08, b: 0.12, a: 1}

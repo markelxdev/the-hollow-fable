@@ -14,4 +14,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/HollowFable/Scenes/SilentChapel.unity
     guid: 8720c7c5261da3442a781a7cc86b44a6
+  - enabled: 1
+    path: Assets/HollowFable/Scenes/AtrioDeLasFabulas.unity
+    guid: 54a9b616efc50eb42b45a680bfe8a273
+  - enabled: 1
+    path: Assets/HollowFable/Scenes/ValleDeLasCampanas.unity
+    guid: 8bb078b3958d2cf44ba3530cbfd2beed
   m_configObjects: {}

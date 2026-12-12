@@ -26,6 +26,8 @@ namespace HollowFable.AI
         public WeaponData weapon;
         public CharacterRig rig;
         public int echoReward = 60;
+        [Tooltip("Falso para jefes vencidos: no vuelven al descansar.")]
+        public bool respawns = true;
 
         [Header("Comportamiento")]
         public float walkSpeed = 1.4f;
@@ -93,6 +95,7 @@ namespace HollowFable.AI
 
         public void ResetToSpawn()
         {
+            if (!respawns) return;
             gameObject.SetActive(true);
             _motor.Teleport(_spawnPos, _spawnRot);
             Vitals.ResetVitals();
