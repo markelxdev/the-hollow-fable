@@ -83,6 +83,7 @@ namespace HollowFable.EditorTools
                 new EditorBuildSettingsScene(BuildValley(), true),
             };
             EditorBuildSettings.scenes = scenes.ToArray();
+            BuildChapterBlockout(); // capítulo I, bloque B: escenas de blockout fuera de la build
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
