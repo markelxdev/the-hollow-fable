@@ -21,6 +21,6 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
-          OWNER: ${{ github.repository_owner }}
+          OWNER: MarkelMB   # dueño humano del proyecto (el repositorio es de la organización markelxdev)
           SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
         run: bash .github/scripts/guardia.sh
