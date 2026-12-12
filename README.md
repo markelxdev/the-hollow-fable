@@ -1,5 +1,7 @@
 # THE HOLLOW FABLE — Desarrollo con Claude Code
 
+> **¿Vas a colaborar o eres una IA?** Lee primero [AGENTS.md](AGENTS.md) (reglas obligatorias) y [Docs/COLABORAR.md](Docs/COLABORAR.md) (cómo empezar).
+
 Un action RPG soulslike de fantasía medieval oscura y surrealista con estética N64 / CGI de finales de los 90: lisa, sin pixelado.
 
 Canon único: [Docs/THE_HOLLOW_FABLE_V3.txt](Docs/THE_HOLLOW_FABLE_V3.txt) · referencias visuales en [Docs/ArtReferences/](Docs/ArtReferences/). Los documentos Gemini anteriores están archivados en `Docs/Legacy/` y ya no mandan.

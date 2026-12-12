@@ -1,0 +1,19 @@
+# Binarios: sin conversión de finales de línea ni intentos de fusión de texto.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.tga binary
+*.psd binary
+*.exr binary
+*.fbx binary
+*.glb binary
+*.blend binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.pdf binary
+# Hooks y scripts de shell siempre con LF (se ejecutan en Git Bash, macOS y Linux).
+.githooks/* text eol=lf
+*.sh text eol=lf

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Bloqueo local (ver AGENTS.md §2). Se activa con tools/setup.ps1 o tools/setup.sh.
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+case "$branch" in
+  main|master)
+    echo "BLOQUEADO: no se hace commit en '$branch'. Crea tu rama: git switch -c <tu-nombre>/<tarea>" >&2
+    exit 1 ;;
+esac
+bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(Library|Temp|Obj|Logs|Builds|UserSettings)/|(^|/)\.env$|settings\.local\.json$|^ArtSource/build_knight\.py$|^Docs/ArtReferences/.*\.glb$')
+if [ -n "$bad" ]; then
+  echo "BLOQUEADO: estos archivos no se suben (AGENTS.md §2):" >&2
+  echo "$bad" >&2
+  exit 1
+fi
+git diff --cached --name-only --diff-filter=ACM | while IFS= read -r f; do
+  if [ -f "$f" ] && [ "$(wc -c < "$f")" -gt 52428800 ]; then
+    echo "BLOQUEADO: '$f' pesa más de 50 MB." >&2
+    exit 1
+  fi
+done || exit 1
+exit 0

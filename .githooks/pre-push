@@ -1,0 +1,24 @@
+#!/bin/sh
+# Bloqueo local (ver AGENTS.md §1-2): solo se empuja a ramas que empiezan por tu nombre.
+name=$(git config hf.nombre)
+if [ -z "$name" ]; then
+  echo "BLOQUEADO: falta tu nombre. Ejecuta tools/setup.ps1 -Nombre <nombre> (o tools/setup.sh <nombre>)." >&2
+  exit 1
+fi
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  branch=${remote_ref#refs/heads/}
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      echo "BLOQUEADO: nadie empuja a '$branch'. Abre un Pull Request desde tu rama." >&2
+      exit 1 ;;
+    refs/heads/"$name"/*) ;;
+    refs/tags/*)
+      echo "BLOQUEADO: las etiquetas las crea solo el dueño del repositorio." >&2
+      exit 1 ;;
+    *)
+      echo "BLOQUEADO: '$branch' no es tuya. Tus ramas empiezan por '$name/'." >&2
+      exit 1 ;;
+  esac
+done
+exit 0

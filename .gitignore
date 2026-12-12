@@ -19,3 +19,10 @@
 *.tmp
 crashlytics-buildid.txt
 __pycache__/
+
+# Nunca se suben (AGENTS.md §2)
+.env
+.claude/settings.local.json
+*.blend1
+ArtSource/build_knight.py
+Docs/ArtReferences/*.glb

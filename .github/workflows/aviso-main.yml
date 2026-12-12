@@ -1,0 +1,34 @@
+name: Aviso de push directo a main
+# GitHub gratis no bloquea main en repos privados: si alguien empuja sin PR, se abre un Issue para revisarlo.
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.before != '0000000000000000000000000000000000000000' }}
+    steps:
+      - name: Comprobar que cada commit llega por un PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          FORCED: ${{ github.event.forced }}
+        run: |
+          shas=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.commits[].sha' 2>/dev/null || echo "$AFTER")
+          loose=""
+          for s in $shas; do
+            n=$(gh api "repos/$REPO/commits/$s/pulls" --jq 'length' 2>/dev/null || echo 0)
+            [ "$n" = "0" ] && loose="$loose $s"
+          done
+          if [ -n "$loose" ] || [ "$FORCED" = "true" ]; then
+            body="@$ACTOR ha empujado a main sin pasar por un Pull Request (forzado: $FORCED). Commits:$loose. Revisa el cambio y, si no debía estar, reviértelo. Recordatorio: AGENTS.md prohíbe tocar main directamente."
+            gh issue create --repo "$REPO" --title "Push directo a main de @$ACTOR" --body "$body"
+            exit 1
+          fi
+          echo "Todos los commits llegan por PR."
