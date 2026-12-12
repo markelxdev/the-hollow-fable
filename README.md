@@ -132,7 +132,15 @@ Por cada personaje deja `<nombre>_rig.blend`, la fuente editable con malla, Arma
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python ArtSource\rig_characters.py -- todos
 ```
 
-**Movimiento**: `CharacterRig` mueve los huesos de forma procedural, con poses de combate y locomoción. Al andar y correr, las rodillas se doblan en la fase de vuelo y los pies compensan para apoyar planos. Los codos van algo flexionados, hombros y cadera giran en sentido contrario, hay balanceo de peso y la cabeza se estabiliza. En reposo, el personaje respira y cambia el peso de pierna. La velocidad se suaviza para que el paso no salte al arrancar o frenar.
+**Animaciones de captura (jugador)**: el caballero se mueve con clips de Mixamo del pack de espada grande, copiados de `Downloads/SOULS` a `Art/Animations/Mixamo/` con nombres en castellano: `Reposo`, `Andar`, `Correr`, `AndarAtras`, `CorrerAtras`, `LateralIzq`, `LateralDer` (y su versión corriendo), `Tajo1`, `Tajo3`, `TajoPesado`, `Parry`, `Curar`, `Impacto`, `Voltereta`, `PasoAtras` y `Muerte`. `Editor/HumanoidClips.cs` los importa como Humanoid. La orientación y la altura van horneadas en la pose, para que el cuerpo baje al rodar o caer. El avance no se hornea: se descarta, así cada clip va en el sitio y el desplazamiento lo pone el controlador. También crea `Caballero_Avatar.asset`, un avatar Humanoid para el esqueleto de Blender cuya pose T sale de girar brazos y piernas hasta su eje ideal.
+
+En juego, `ClipRig` reproduce los clips con un PlayableGraph y lee el mismo contrato que `CharacterRig` (Pose, PoseT, Heavy, Mirror), así que los estados del jugador no cambian:
+- **Locomoción**: mezcla reposo, andar y correr en ocho direcciones según la velocidad local real del personaje, con fase común y velocidad de reproducción ajustada para que los pies no patinen.
+- **Acciones**: cada pose recorre un tramo de su clip. En los tajos, la carga, el golpe y la recuperación caen en los tramos medidos del clip, así el impacto coincide con la ventana activa del ataque. El combo alterna dos tajos distintos.
+
+Los enemigos siguen con `CharacterRig`. La captura automática guarda tres hojas de estudio (`29_hoja_locomocion`, `30_hoja_ataques` y `31_hoja_acciones`), con cada clip en cuatro momentos.
+
+**Movimiento procedural** (enemigos, o el caballero sin avatar): `CharacterRig` mueve los huesos de forma procedural, con poses de combate y locomoción. Al andar y correr, las rodillas se doblan en la fase de vuelo y los pies compensan para apoyar planos. Los codos van algo flexionados, hombros y cadera giran en sentido contrario, hay balanceo de peso y la cabeza se estabiliza. En reposo, el personaje respira y cambia el peso de pierna. La velocidad se suaviza para que el paso no salte al arrancar o frenar.
 
 `SpringChains` añade el movimiento secundario: la capa tiene inercia y gravedad, choca con cadera, piernas y antebrazos y aletea un poco; las orejas del duende se mecen. El duende además respira, sigue al jugador con cuello y cabeza, tamborilea en el mostrador y gesticula con todo el brazo al hablar. El GLB no trae espada: la del caballero se genera por código y va en el hueso de su mano derecha. Si falta el JSON, el builder usa el caballero procedural de antes.
 

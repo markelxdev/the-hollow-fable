@@ -224,7 +224,7 @@ namespace HollowFable.Player
             float k = Mathf.Clamp01(Time / _duration);
             float speed = _backstep ? Mathf.Lerp(6f, 0.5f, k) : Mathf.Lerp(8f, 1.5f, k * k);
             P.Motor.Move(_dir * speed);
-            if (_backstep) SetPose(RigPose.Stagger, k * 0.5f);
+            if (_backstep) SetPose(RigPose.Backstep, k);
             else SetPose(RigPose.Dodge, k);
 
             if (Time >= _duration)

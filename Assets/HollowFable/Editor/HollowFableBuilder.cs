@@ -384,6 +384,8 @@ namespace HollowFable.EditorTools
             rig.body = body.transform; rig.torso = torso.transform; rig.head = head.transform;
             rig.armL = armL.transform; rig.armR = armR.transform; rig.legL = legL.transform; rig.legR = legR.transform;
             if (_knightInst != null) RigKnightSkin(root, rig, _knightInst);
+            // Clips de captura (Mixamo) sobre el esqueleto: sustituyen la animación procedural del jugador.
+            if (_knightInst != null) HumanoidClips.Attach(root, rig, _knightModel, _knightInst, Root + "/Art/Animations/Caballero_Avatar.asset");
 
             var pc = root.AddComponent<PlayerController>();
             root.AddComponent<Mana>();
@@ -600,8 +602,9 @@ namespace HollowFable.EditorTools
 
             if (_goblinModel != null && _mGoblin != null)
             {
-                Part("Taburete", t, B(0.5f, 0.3f, 0.5f, 1f), "WoodDark", new Vector3(0, 0.35f, -0.45f));
-                var goblin = Node("Duende", t, new Vector3(0, 0.5f, -0.45f));
+                // Duende grande (≈2,2 m): de pie tras el mostrador, le saca una cabeza al caballero.
+                var goblin = Node("Duende", t, new Vector3(0, 0f, -0.6f));
+                goblin.transform.localScale = Vector3.one * 1.85f;
                 var g = _goblinModel.Spawn(goblin.transform, _mGoblin);
                 // Pose de reposo: brazos más pegados y codos doblados hacia el mostrador.
                 g["UpperArm.L"].localRotation = Quaternion.Euler(-20f, 0f, 28f);

@@ -272,6 +272,8 @@ namespace HollowFable.Core
             Frame(side);
             yield return Shot("28_voltereta", 0.05f);
 
+            yield return ClipSheets(player, rig, cam, dir);
+
             rig.Pose = RigPose.Locomotion;
             rig.Heavy = false;
             moving = false;
@@ -280,6 +282,151 @@ namespace HollowFable.Core
             player.enabled = true;
             pcam.enabled = true;
             pcam.SnapBehindTarget();
+        }
+
+        // ------------------------------------------------------------------ hojas de estudio de animación
+
+        Texture2D _sheet;
+        int _sheetRows;
+        const int CellW = 320, CellH = 360, SheetCols = 4;
+
+        void BeginSheet(int rows)
+        {
+            _sheetRows = rows;
+            _sheet = new Texture2D(CellW * SheetCols, CellH * rows, TextureFormat.RGB24, false);
+            var fill = new Color[_sheet.width * _sheet.height];
+            for (int i = 0; i < fill.Length; i++) fill[i] = Color.black;
+            _sheet.SetPixels(fill);
+        }
+
+        /// <summary>Recorta el centro de la pantalla (640x720), lo reduce a la mitad y lo pone en la celda.</summary>
+        IEnumerator Cell(int row, int col)
+        {
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            int cw = Mathf.Min(CellW * 2, tex.width), ch = Mathf.Min(CellH * 2, tex.height);
+            int x0 = (tex.width - cw) / 2, y0 = (tex.height - ch) / 2;
+            Color[] src = tex.GetPixels(x0, y0, cw, ch);
+            var dst = new Color[CellW * CellH];
+            for (int y = 0; y < CellH; y++)
+            for (int x = 0; x < CellW; x++)
+            {
+                int sx = Mathf.Min(x * 2, cw - 2), sy = Mathf.Min(y * 2, ch - 2);
+                dst[y * CellW + x] = (src[sy * cw + sx] + src[sy * cw + sx + 1] + src[(sy + 1) * cw + sx] + src[(sy + 1) * cw + sx + 1]) * 0.25f;
+            }
+            _sheet.SetPixels(col * CellW, (_sheetRows - 1 - row) * CellH, CellW, CellH, dst);
+            Destroy(tex);
+        }
+
+        void SaveSheet(string name)
+        {
+            _sheet.Apply();
+            File.WriteAllBytes(Path.Combine(Directory, name + ".png"), _sheet.EncodeToPNG());
+            Destroy(_sheet);
+            _log.AppendLine("hoja: " + name);
+        }
+
+        /// <summary>Cada clip de Mixamo en cuatro momentos, con cámara fija de tres cuartos.</summary>
+        IEnumerator ClipSheets(PlayerController player, CharacterRig rig, Transform cam, Vector3 dir)
+        {
+            // Sin interrupciones: enemigos quietos y el caballero con la vida llena.
+            var brains = FindObjectsByType<HollowFable.AI.EnemyBrain>(FindObjectsSortMode.None);
+            foreach (var b in brains) b.enabled = false;
+            var health = player.GetComponent<HollowFable.Combat.Damageable>();
+            if (health != null) health.Heal(9999f);
+            Vector3 left = Vector3.Cross(dir, Vector3.up).normalized;   // izquierda del caballero
+            void Frame3q()
+            {
+                Vector3 c = player.transform.position + Vector3.up * 0.9f;
+                cam.position = c + dir * 1.9f - left * 2.1f + Vector3.up * 0.25f;
+                cam.rotation = Quaternion.LookRotation(c - cam.position);
+            }
+            void Side()
+            {
+                Vector3 c = player.transform.position + Vector3.up * 0.9f;
+                cam.position = c - left * 3.0f + Vector3.up * 0.2f;
+                cam.rotation = Quaternion.LookRotation(c - cam.position);
+            }
+
+            // Locomoción: andar, correr, reposo y desplazamientos con objetivo fijado.
+            BeginSheet(4);
+            rig.Pose = RigPose.Locomotion;
+            player.transform.SetPositionAndRotation(new Vector3(-12f, 0f, -6f), Quaternion.LookRotation(dir));
+            Vector3[] vel = { dir * 1.6f, dir * 5.8f };
+            for (int r = 0; r < 2; r++)
+            {
+                _studyVel = vel[r];
+                yield return new WaitForSecondsRealtime(0.8f);
+                for (int c = 0; c < SheetCols; c++)
+                {
+                    Side();
+                    yield return Cell(r, c);
+                    yield return new WaitForSecondsRealtime(r == 0 ? 0.18f : 0.09f);
+                }
+                player.transform.position = new Vector3(-12f, 0f, -6f);
+            }
+            _studyVel = Vector3.zero;
+            yield return new WaitForSecondsRealtime(0.6f);
+            for (int c = 0; c < SheetCols; c++)
+            {
+                Frame3q();
+                yield return Cell(2, c);
+                yield return new WaitForSecondsRealtime(0.45f);
+            }
+            Vector3[] strafe = { left * 2.5f, -left * 2.5f, -dir * 1.4f, -dir * 3.2f };
+            for (int c = 0; c < SheetCols; c++)
+            {
+                player.transform.position = new Vector3(-12f, 0f, -6f);
+                _studyVel = strafe[c];
+                yield return new WaitForSecondsRealtime(0.7f);
+                Frame3q();
+                yield return Cell(3, c);
+            }
+            _studyVel = Vector3.zero;
+            SaveSheet("29_hoja_locomocion");
+
+            player.transform.position = new Vector3(-12f, 0f, -6f);
+            (RigPose pose, float t)[] slash =
+                { (RigPose.Windup, 0.5f), (RigPose.Windup, 1f), (RigPose.Strike, 0.7f), (RigPose.Recover, 0.4f) };
+            (RigPose pose, float t)[] four(RigPose p, float a, float b, float c, float d) =>
+                new[] { (p, a), (p, b), (p, c), (p, d) };
+            var rows = new (string name, bool heavy, bool mirror, (RigPose pose, float t)[] cells)[]
+            {
+                ("tajo1", false, false, slash),
+                ("tajo2", false, true, slash),
+                ("pesado", true, false, slash),
+                ("parry", false, false, four(RigPose.Parry, 0.1f, 0.25f, 0.45f, 0.7f)),
+                ("voltereta", false, false, four(RigPose.Dodge, 0.12f, 0.38f, 0.62f, 0.88f)),
+                ("pasoatras", false, false, four(RigPose.Backstep, 0.15f, 0.4f, 0.65f, 0.9f)),
+                ("curar", false, false, four(RigPose.Heal, 0.2f, 0.45f, 0.7f, 0.9f)),
+                ("impacto", false, false, four(RigPose.Stagger, 0.1f, 0.35f, 0.6f, 0.85f)),
+                ("muerte", false, false, four(RigPose.Dead, 0.3f, 0.9f, 1.5f, 2.6f)),
+            };
+            for (int sheet = 0; sheet < 2; sheet++)
+            {
+                int from = sheet == 0 ? 0 : 4, count = sheet == 0 ? 4 : 5;
+                BeginSheet(count);
+                for (int r = 0; r < count; r++)
+                {
+                    var row = rows[from + r];
+                    rig.Heavy = row.heavy;
+                    rig.Mirror = row.mirror;
+                    for (int c = 0; c < SheetCols; c++)
+                    {
+                        rig.Pose = row.cells[c].pose;
+                        rig.PoseT = row.cells[c].t;
+                        yield return new WaitForSecondsRealtime(0.25f);
+                        Frame3q();
+                        yield return Cell(r, c);
+                    }
+                    rig.Pose = RigPose.Locomotion;
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+                SaveSheet(sheet == 0 ? "30_hoja_ataques" : "31_hoja_acciones");
+            }
+            rig.Heavy = false;
+            rig.Mirror = false;
+            foreach (var b in brains) if (b != null) b.enabled = true;
         }
 
         IEnumerator FableTour()

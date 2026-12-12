@@ -1,0 +1,258 @@
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace HollowFable.Core
+{
+    /// <summary>
+    /// Anima un personaje Humanoid con clips de captura de movimiento (Mixamo, pack de espada grande) mediante
+    /// un <see cref="PlayableGraph"/> sin AnimatorController. Lee el mismo contrato que <see cref="CharacterRig"/>
+    /// (Pose, PoseT, Heavy, Mirror) para que los estados del jugador no cambien, y desactiva la animación
+    /// procedural de ese componente.
+    /// <list type="bullet">
+    /// <item>Locomoción: reposo, andar y correr adelante, atrás y de lado, mezclados por la velocidad local real
+    /// del personaje. Fase común y velocidad de reproducción ajustada a la velocidad para que no patinen los pies.</item>
+    /// <item>Acciones: cada pose del estado elige un clip y un tramo de él; PoseT recorre ese tramo, así el golpe
+    /// del clip coincide con la ventana activa del ataque. Al cambiar de clip hay fundido corto.</item>
+    /// </list>
+    /// Orden 100: después de los estados (Update) y antes de la física de la capa (SpringChains, 200).
+    /// </summary>
+    [DefaultExecutionOrder(100)]
+    public sealed class ClipRig : MonoBehaviour
+    {
+        public Animator animator;
+        public CharacterRig rig;
+
+        [Header("Locomoción")]
+        public AnimationClip idle;
+        public AnimationClip walk, run, walkBack, runBack, leftWalk, leftRun, rightWalk, rightRun;
+        [Tooltip("Velocidad (m/s) a la que se grabaron: andar, correr, atrás andar/correr, izq andar/correr, der andar/correr.")]
+        public float[] references = { 1.1f, 4.37f, 1.02f, 2.64f, 1.17f, 2.39f, 1.27f, 3.16f };
+
+        [Header("Acciones")]
+        public AnimationClip slashA, slashB, heavy, parry, heal, stagger, roll, backstep, death;
+
+        [Header("Mezclas")]
+        public float actionFadeIn = 16f;
+        public float actionFadeOut = 7f;
+        public float clipCrossfade = 14f;
+        public float velocitySharpness = 10f;
+
+        PlayableGraph _graph;
+        AnimationMixerPlayable _root, _loco, _act;
+        AnimationClipPlayable[] _locoP, _actP;
+        AnimationClip[] _locoClips, _actClips;
+        float[] _actW;
+        float _actionWeight, _phase, _idleTime;
+        Vector3 _lastPos;
+        Vector2 _local;
+        bool _ready;
+
+        // Índices de locomoción.
+        const int Idle = 0, FW = 1, FR = 2, BW = 3, BR = 4, LW = 5, LR = 6, RW = 7, RR = 8, LocoCount = 9;
+        // Índices de acción.
+        const int SlashA = 0, SlashB = 1, Heavy = 2, Parry = 3, Heal = 4, Stagger = 5, Roll = 6, Backstep = 7, Death = 8;
+
+        /// <summary>Tramos (0..1) de cada tajo: fin de la carga, fin del golpe y fin de la recuperación.</summary>
+        static readonly Vector3[] SlashWindows =
+        {
+            new Vector3(0.38f, 0.60f, 0.95f), // tajo diagonal
+            new Vector3(0.38f, 0.60f, 0.92f), // tajo horizontal
+            new Vector3(0.30f, 0.45f, 0.95f), // golpe pesado
+        };
+
+        void OnEnable()
+        {
+            if (animator == null || animator.avatar == null || !animator.avatar.isHuman) return;
+            if (rig != null) rig.enabled = false;
+            Build();
+            _lastPos = transform.position;
+            _ready = true;
+        }
+
+        void OnDisable()
+        {
+            if (_graph.IsValid()) _graph.Destroy();
+            _ready = false;
+            if (rig != null) rig.enabled = true;
+        }
+
+        void Build()
+        {
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.runtimeAnimatorController = null;
+
+            _graph = PlayableGraph.Create(name + ".Clips");
+            _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            var output = AnimationPlayableOutput.Create(_graph, "Anim", animator);
+
+            _root = AnimationMixerPlayable.Create(_graph, 2);
+            _locoClips = new[] { idle, walk, run, walkBack, runBack, leftWalk, leftRun, rightWalk, rightRun };
+            _actClips = new[] { slashA, slashB, heavy, parry, heal, stagger, roll, backstep, death };
+            _loco = Mixer(_locoClips, true, out _locoP);
+            _act = Mixer(_actClips, false, out _actP);
+            _actW = new float[_actClips.Length];
+            _graph.Connect(_loco, 0, _root, 0);
+            _graph.Connect(_act, 0, _root, 1);
+            _root.SetInputWeight(0, 1f);
+            output.SetSourcePlayable(_root);
+            _graph.Play();
+        }
+
+        AnimationMixerPlayable Mixer(AnimationClip[] clips, bool footIK, out AnimationClipPlayable[] playables)
+        {
+            var mixer = AnimationMixerPlayable.Create(_graph, clips.Length);
+            playables = new AnimationClipPlayable[clips.Length];
+            for (int i = 0; i < clips.Length; i++)
+            {
+                playables[i] = AnimationClipPlayable.Create(_graph, clips[i]);
+                playables[i].SetSpeed(0);
+                playables[i].SetApplyFootIK(footIK);
+                _graph.Connect(playables[i], 0, mixer, i);
+            }
+            return mixer;
+        }
+
+        void LateUpdate()
+        {
+            if (!_ready) return;
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            // Velocidad local real (x derecha, y delante); los teletransportes no cuentan.
+            Vector3 delta = transform.position - _lastPos;
+            _lastPos = transform.position;
+            if (delta.sqrMagnitude > 4f) delta = Vector3.zero;
+            Vector3 lv = transform.InverseTransformDirection(delta / dt);
+            _local = Vector2.Lerp(_local, new Vector2(lv.x, lv.z), 1f - Mathf.Exp(-velocitySharpness * dt));
+
+            Locomotion(dt);
+            float target = Action(out int clip, out float time, out bool snap);
+
+            // Fundido entre clips de acción y entre locomoción y acción.
+            float sum = 0f;
+            for (int i = 0; i < _actW.Length; i++)
+            {
+                _actW[i] = Mathf.MoveTowards(_actW[i], i == clip ? 1f : 0f, (snap ? 3f : 1f) * clipCrossfade * dt);
+                sum += _actW[i];
+            }
+            for (int i = 0; i < _actW.Length; i++) _act.SetInputWeight(i, sum > 0f ? _actW[i] / sum : 0f);
+            if (clip >= 0 && _actClips[clip] != null) _actP[clip].SetTime(time * _actClips[clip].length);
+
+            float rate = target > _actionWeight ? actionFadeIn * (snap ? 2f : 1f) : actionFadeOut;
+            _actionWeight = Mathf.MoveTowards(_actionWeight, target, rate * dt);
+            _root.SetInputWeight(0, 1f - _actionWeight);
+            _root.SetInputWeight(1, _actionWeight);
+
+            _graph.Evaluate(0f);
+        }
+
+        // ------------------------------------------------------------------ locomoción
+
+        void Locomotion(float dt)
+        {
+            float speed = _local.magnitude;
+            var w = new float[LocoCount];
+            float idleW = Mathf.Clamp01(1f - speed / 0.6f);
+            w[Idle] = idleW;
+            float moving = 1f - idleW;
+            if (moving > 0f)
+            {
+                Vector2 d = speed > 0.01f ? _local / speed : Vector2.up;
+                float wf = Mathf.Max(0f, d.y), wb = Mathf.Max(0f, -d.y), wr = Mathf.Max(0f, d.x), wl = Mathf.Max(0f, -d.x);
+                float s = Mathf.Max(0.0001f, wf + wb + wr + wl);
+                Split(w, FW, FR, 0, speed, moving * wf / s);
+                Split(w, BW, BR, 2, speed, moving * wb / s);
+                Split(w, LW, LR, 4, speed, moving * wl / s);
+                Split(w, RW, RR, 6, speed, moving * wr / s);
+            }
+
+            // Fase común: ciclos por segundo mezclados según el peso de cada clip en marcha.
+            float cycles = 0f, movingW = 0f;
+            for (int i = 1; i < LocoCount; i++)
+            {
+                if (w[i] <= 0f || _locoClips[i] == null) continue;
+                float rateScale = Mathf.Clamp(Mathf.Max(speed, 0.3f) / references[i - 1], 0.55f, 1.45f);
+                cycles += w[i] * rateScale / _locoClips[i].length;
+                movingW += w[i];
+            }
+            if (movingW > 0f) _phase = Mathf.Repeat(_phase + dt * cycles / movingW, 1f);
+            _idleTime += dt;
+
+            for (int i = 0; i < LocoCount; i++)
+            {
+                _loco.SetInputWeight(i, w[i]);
+                if (_locoClips[i] == null) continue;
+                float len = _locoClips[i].length;
+                _locoP[i].SetTime(i == Idle ? Mathf.Repeat(_idleTime, len) : _phase * len);
+            }
+        }
+
+        // Reparte el peso de una dirección entre andar y correr según la velocidad.
+        void Split(float[] w, int walkI, int runI, int refI, float speed, float weight)
+        {
+            if (weight <= 0f) return;
+            float a = references[refI], b = references[refI + 1];
+            float t = Mathf.Clamp01((speed - a) / Mathf.Max(0.01f, b - a));
+            w[walkI] += weight * (1f - t);
+            w[runI] += weight * t;
+        }
+
+        // ------------------------------------------------------------------ acciones
+
+        /// <summary>Elige clip y tiempo normalizado para la pose actual. Devuelve el peso deseado de la acción.</summary>
+        float Action(out int clip, out float time, out bool snap)
+        {
+            clip = -1; time = 0f; snap = false;
+            if (rig == null) return 0f;
+            float t = Mathf.Clamp01(rig.PoseT);
+            switch (rig.Pose)
+            {
+                case RigPose.Windup:
+                case RigPose.Strike:
+                case RigPose.Recover:
+                {
+                    clip = rig.Heavy ? Heavy : rig.Mirror ? SlashB : SlashA;
+                    Vector3 win = SlashWindows[rig.Heavy ? 2 : rig.Mirror ? 1 : 0];
+                    if (rig.Pose == RigPose.Windup) time = Mathf.Lerp(0.02f, win.x, t);
+                    else if (rig.Pose == RigPose.Strike) { time = Mathf.Lerp(win.x, win.y, t); snap = true; }
+                    else { time = Mathf.Lerp(win.y, win.z, t); return 1f - Smooth(0.55f, 1f, t); }
+                    return 1f;
+                }
+                case RigPose.Dodge:
+                    clip = Roll; snap = true;
+                    time = Mathf.Lerp(0.36f, 0.98f, t);
+                    return 1f - Smooth(0.85f, 1f, t);
+                case RigPose.Backstep:
+                    clip = Backstep; snap = true;
+                    time = Mathf.Lerp(0.08f, 0.6f, t);
+                    return 1f - Smooth(0.8f, 1f, t);
+                case RigPose.Parry:
+                    clip = Parry;
+                    time = Mathf.Min(t / 0.55f, 1f) * 0.98f;
+                    return 1f - Smooth(0.6f, 1f, t);
+                case RigPose.Heal:
+                    clip = Heal;
+                    time = Mathf.Lerp(0f, 0.3f, t);
+                    return 1f - Smooth(0.8f, 1f, t);
+                case RigPose.Stagger:
+                    clip = Stagger; snap = true;
+                    time = Mathf.Lerp(0f, 0.9f, t);
+                    return 1f - Smooth(0.7f, 1f, t);
+                case RigPose.Dead:
+                    clip = Death; snap = true;
+                    // En la muerte PoseT son segundos.
+                    time = death != null ? Mathf.Min(rig.PoseT / death.length, 0.99f) : 0f;
+                    return 1f;
+            }
+            return 0f;
+        }
+
+        static float Smooth(float a, float b, float x)
+        {
+            float t = Mathf.Clamp01((x - a) / (b - a));
+            return t * t * (3f - 2f * t);
+        }
+    }
+}

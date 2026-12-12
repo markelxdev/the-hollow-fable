@@ -13,6 +13,8 @@ namespace HollowFable.Core
         Parry,
         Stagger,
         Dead,
+        /// <summary>Paso atrás (esquiva sin dirección).</summary>
+        Backstep,
     }
 
     /// <summary>
@@ -150,7 +152,10 @@ namespace HollowFable.Core
             // ---------------------------------------------------------------- poses de acción
             float t = Mathf.Clamp01(PoseT);
             float side = Mirror ? -1f : 1f;
-            switch (Pose)
+            RigPose pose = Pose;
+            // Sin clips, el paso atrás es medio tambaleo.
+            if (pose == RigPose.Backstep) { pose = RigPose.Stagger; t *= 0.5f; }
+            switch (pose)
             {
                 case RigPose.Windup:
                 {
