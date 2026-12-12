@@ -363,6 +363,8 @@ namespace HollowFable.Core
                     yield return Cell(r, c);
                     yield return new WaitForSecondsRealtime(r == 0 ? 0.18f : 0.09f);
                 }
+                var clipRig = player.GetComponent<ClipRig>();
+                if (clipRig != null) _log.AppendLine((r == 0 ? "andar" : "correr") + ": desvío medio de la cabeza " + clipRig.HeadYawBias.ToString("0.0") + "° (corregido)");
                 player.transform.position = new Vector3(-12f, 0f, -6f);
             }
             _studyVel = Vector3.zero;

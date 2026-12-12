@@ -135,11 +135,12 @@ Por cada personaje deja `<nombre>_rig.blend`, la fuente editable con malla, Arma
 **Animaciones de captura (jugador)**: el caballero se mueve con clips de Mixamo copiados a `Art/Animations/Mixamo/` con nombres en castellano:
 - Del *Sword And Shield Pack* (`Downloads/Sword and Shield Pack.zip`), estilo espada de una mano: `Reposo`, `Andar`, `Correr`, `AndarAtras`, `CorrerAtras`, `LateralIzq`, `LateralDer` (y su versión corriendo), `Tajo1` (slash), `Tajo2` (attack 4), `TajoPesado` (slash 4, de arriba abajo), `Parry` (block), `Curar` (casting 2), `Impacto` y `Muerte`.
 - De `Downloads/SOULS`: `Voltereta` y `PasoAtras`.
+- Descargados aparte: `Reposo` (Idle, de pie relajado) y `ReposoDesdeGuardia` (Action Idle To Standing Idle). Este último suena cada vez que el caballero se para tras moverse o actuar, y enlaza con el reposo.
 
 `Editor/HumanoidClips.cs` los importa como Humanoid. La orientación y la altura van horneadas en la pose, para que el cuerpo baje al rodar o caer. El avance no se hornea: se descarta, así cada clip va en el sitio y el desplazamiento lo pone el controlador. También crea `Caballero_Avatar.asset`, un avatar Humanoid para el esqueleto de Blender cuya pose T sale de girar brazos y piernas hasta su eje ideal.
 
 En juego, `ClipRig` reproduce los clips con un PlayableGraph y lee el mismo contrato que `CharacterRig` (Pose, PoseT, Heavy, Mirror), así que los estados del jugador no cambian:
-- **Locomoción**: mezcla reposo, andar y correr en ocho direcciones según la velocidad local real del personaje, con fase común y velocidad de reproducción ajustada para que los pies no patinen.
+- **Locomoción**: mezcla reposo, andar y correr en ocho direcciones según la velocidad local real del personaje, con fase común y velocidad de reproducción ajustada para que los pies no patinen. Los clips de espada y escudo llevan la cabeza girada a la derecha (unos 29° al andar y 40° al correr). `ClipRig` mide ese desvío medio y lo quita repartido entre cuello y cabeza, así el caballero mira hacia donde va y conserva el vaivén del paso.
 - **Acciones**: cada pose recorre un tramo de su clip. En los tajos, la carga, el golpe y la recuperación caen en los tramos medidos del clip, así el impacto coincide con la ventana activa del ataque. El combo alterna dos tajos distintos.
 
 Los enemigos siguen con `CharacterRig`. La captura automática guarda tres hojas de estudio (`29_hoja_locomocion`, `30_hoja_ataques` y `31_hoja_acciones`), con cada clip en cuatro momentos.

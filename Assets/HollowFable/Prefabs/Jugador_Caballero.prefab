@@ -511,6 +511,7 @@ MonoBehaviour:
   animator: {fileID: 5975686859944797759}
   rig: {fileID: 8448803349989642695}
   idle: {fileID: -203655887218126122, guid: 5c77b9b3e597af54fa1d437c0bab1d2a, type: 3}
+  relax: {fileID: -203655887218126122, guid: 87b7305bec93e64468711375e0c2a42b, type: 3}
   walk: {fileID: -203655887218126122, guid: e39e63369ddf4f04e87d118af23c61eb, type: 3}
   run: {fileID: -203655887218126122, guid: b1e297d5e3ba22349a6dedc41a07072a, type: 3}
   walkBack: {fileID: -203655887218126122, guid: 83180b5834b6e2443a5ebfb05f453c94, type: 3}
@@ -541,6 +542,7 @@ MonoBehaviour:
   actionFadeOut: 7
   clipCrossfade: 14
   velocitySharpness: 10
+  headStraighten: 1
 --- !u!114 &6263606024080029439
 MonoBehaviour:
   m_ObjectHideFlags: 0

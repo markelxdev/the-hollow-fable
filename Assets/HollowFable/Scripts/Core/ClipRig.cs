@@ -25,6 +25,8 @@ namespace HollowFable.Core
 
         [Header("Locomoción")]
         public AnimationClip idle;
+        [Tooltip("Paso de la guardia de combate al reposo relajado; suena al pararse tras moverse o actuar.")]
+        public AnimationClip relax;
         public AnimationClip walk, run, walkBack, runBack, leftWalk, leftRun, rightWalk, rightRun;
         [Tooltip("Velocidad (m/s) a la que se grabaron: andar, correr, atrás andar/correr, izq andar/correr, der andar/correr.")]
         public float[] references = { 1.5f, 4.14f, 1.13f, 4.4f, 1.08f, 3.46f, 1.23f, 3.4f };
@@ -38,18 +40,26 @@ namespace HollowFable.Core
         public float clipCrossfade = 14f;
         public float velocitySharpness = 10f;
 
+        [Header("Mirada")]
+        [Tooltip("Quita el giro medio de la cabeza al andar y correr (los clips de espada y escudo la llevan girada).")]
+        [Range(0f, 1f)] public float headStraighten = 1f;
+
+        /// <summary>Desvío medio (grados, + derecha) de la cabeza respecto al frente al desplazarse, antes de corregir.</summary>
+        public float HeadYawBias => _headBias;
+
         PlayableGraph _graph;
         AnimationMixerPlayable _root, _loco, _act;
         AnimationClipPlayable[] _locoP, _actP;
         AnimationClip[] _locoClips, _actClips;
         float[] _actW;
-        float _actionWeight, _phase, _idleTime;
+        float _actionWeight, _phase, _idleTime, _restTime = -1f, _moveWeight, _headBias;
+        Transform _neck, _head;
         Vector3 _lastPos;
         Vector2 _local;
         bool _ready;
 
         // Índices de locomoción.
-        const int Idle = 0, FW = 1, FR = 2, BW = 3, BR = 4, LW = 5, LR = 6, RW = 7, RR = 8, LocoCount = 9;
+        const int Idle = 0, FW = 1, FR = 2, BW = 3, BR = 4, LW = 5, LR = 6, RW = 7, RR = 8, Relax = 9, LocoCount = 10;
         // Índices de acción.
         const int SlashA = 0, SlashB = 1, Heavy = 2, Parry = 3, Heal = 4, Stagger = 5, Roll = 6, Backstep = 7, Death = 8;
 
@@ -88,7 +98,7 @@ namespace HollowFable.Core
             var output = AnimationPlayableOutput.Create(_graph, "Anim", animator);
 
             _root = AnimationMixerPlayable.Create(_graph, 2);
-            _locoClips = new[] { idle, walk, run, walkBack, runBack, leftWalk, leftRun, rightWalk, rightRun };
+            _locoClips = new[] { idle, walk, run, walkBack, runBack, leftWalk, leftRun, rightWalk, rightRun, relax };
             _actClips = new[] { slashA, slashB, heavy, parry, heal, stagger, roll, backstep, death };
             _loco = Mixer(_locoClips, true, out _locoP);
             _act = Mixer(_actClips, false, out _actP);
@@ -98,6 +108,8 @@ namespace HollowFable.Core
             _root.SetInputWeight(0, 1f);
             output.SetSourcePlayable(_root);
             _graph.Play();
+            _neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+            _head = animator.GetBoneTransform(HumanBodyBones.Head);
         }
 
         AnimationMixerPlayable Mixer(AnimationClip[] clips, bool footIK, out AnimationClipPlayable[] playables)
@@ -146,6 +158,32 @@ namespace HollowFable.Core
             _root.SetInputWeight(1, _actionWeight);
 
             _graph.Evaluate(0f);
+            StraightenHead(dt);
+        }
+
+        /// <summary>
+        /// Al desplazarse, la cabeza mira al frente de la marcha: se mide su giro respecto al personaje, se filtra
+        /// para quedarse con el desvío medio (el vaivén del paso se conserva) y se quita repartido en cuello y cabeza.
+        /// Los huesos tienen rotación de reposo identidad, así que su +Z es la cara.
+        /// </summary>
+        void StraightenHead(float dt)
+        {
+            if (_head == null) return;
+            Vector3 up = transform.up;
+            Vector3 face = Vector3.ProjectOnPlane(_head.rotation * Vector3.forward, up);
+            Vector3 fwd = Vector3.ProjectOnPlane(transform.forward, up);
+            if (face.sqrMagnitude < 1e-4f) return;
+            float yaw = Vector3.SignedAngle(fwd, face, up);
+            float k = 1f - Mathf.Exp(-4f * dt);
+            _headBias = Mathf.Lerp(_headBias, yaw, k);
+            float amount = -_headBias * headStraighten * _moveWeight * (1f - _actionWeight);
+            if (Mathf.Abs(amount) < 0.01f) return;
+            if (_neck != null)
+            {
+                _neck.rotation = Quaternion.AngleAxis(amount * 0.4f, up) * _neck.rotation;
+                _head.rotation = Quaternion.AngleAxis(amount * 0.6f, up) * _head.rotation;
+            }
+            else _head.rotation = Quaternion.AngleAxis(amount, up) * _head.rotation;
         }
 
         // ------------------------------------------------------------------ locomoción
@@ -155,8 +193,18 @@ namespace HollowFable.Core
             float speed = _local.magnitude;
             var w = new float[LocoCount];
             float idleW = Mathf.Clamp01(1f - speed / 0.6f);
-            w[Idle] = idleW;
             float moving = 1f - idleW;
+            _moveWeight = Mathf.Lerp(_moveWeight, moving, 1f - Mathf.Exp(-6f * dt));
+
+            // Al pararse tras moverse o actuar: transición de guardia a reposo y luego el reposo en bucle.
+            bool resting = speed < 0.3f && _actionWeight < 0.05f;
+            if (!resting) _restTime = -1f;
+            else _restTime = _restTime < 0f ? 0f : _restTime + dt;
+            float relaxW = 0f;
+            if (relax != null && _restTime >= 0f && _restTime < relax.length)
+                relaxW = 1f - Smooth(relax.length - 0.25f, relax.length, _restTime);
+            w[Relax] = idleW * relaxW;
+            w[Idle] = idleW * (1f - relaxW);
             if (moving > 0f)
             {
                 Vector2 d = speed > 0.01f ? _local / speed : Vector2.up;
@@ -170,7 +218,7 @@ namespace HollowFable.Core
 
             // Fase común: ciclos por segundo mezclados según el peso de cada clip en marcha.
             float cycles = 0f, movingW = 0f;
-            for (int i = 1; i < LocoCount; i++)
+            for (int i = FW; i <= RR; i++)
             {
                 if (w[i] <= 0f || _locoClips[i] == null) continue;
                 float rateScale = Mathf.Clamp(Mathf.Max(speed, 0.3f) / references[i - 1], 0.55f, 1.45f);
@@ -185,7 +233,10 @@ namespace HollowFable.Core
                 _loco.SetInputWeight(i, w[i]);
                 if (_locoClips[i] == null) continue;
                 float len = _locoClips[i].length;
-                _locoP[i].SetTime(i == Idle ? Mathf.Repeat(_idleTime, len) : _phase * len);
+                float time = i == Idle ? Mathf.Repeat(_idleTime, len)
+                           : i == Relax ? Mathf.Clamp(_restTime, 0f, len)
+                           : _phase * len;
+                _locoP[i].SetTime(time);
             }
         }
 
