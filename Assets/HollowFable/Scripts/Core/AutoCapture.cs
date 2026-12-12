@@ -342,6 +342,7 @@ namespace HollowFable.Core
             yield return Shot("23_correr_espalda", 0.05f);
             Frame(-dir * 2.6f + Vector3.forward * 2.2f + Vector3.up * 0.3f);
             yield return Shot("23b_correr_frente", 0.07f);
+            yield return FeetStudy(player, cam, dir);
 
             // Frena: la capa sigue un instante por inercia.
             rig.Speed01 = 0f;
@@ -461,6 +462,71 @@ namespace HollowFable.Core
             _log.AppendLine("hoja: " + name);
         }
 
+        /// <summary>
+        /// Pies al correr: torsión de espinillas y giro de cada pie apoyado respecto a la marcha, durante un
+        /// segundo, y una hoja de primeros planos de los pies de lado y de frente. Con un avatar de origen mal
+        /// definido la espinilla se torsiona y el pie se ve torcido; aquí queda medido.
+        /// </summary>
+        IEnumerator FeetStudy(PlayerController player, Transform cam, Vector3 dir)
+        {
+            var clip = player.GetComponent<ClipRig>();
+            var anim = clip != null ? clip.animator : null;
+            if (anim == null || !anim.isHuman) yield break;
+            var legs = new[]
+            {
+                (anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg), anim.GetBoneTransform(HumanBodyBones.LeftFoot), anim.GetBoneTransform(HumanBodyBones.LeftToes), "izq"),
+                (anim.GetBoneTransform(HumanBodyBones.RightLowerLeg), anim.GetBoneTransform(HumanBodyBones.RightFoot), anim.GetBoneTransform(HumanBodyBones.RightToes), "der"),
+            };
+            // Torsión de la espinilla sobre su eje (rotación local; el reposo es identidad).
+            static float Twist(Quaternion q, Vector3 axis)
+            {
+                float a = 2f * Mathf.Atan2(Vector3.Dot(new Vector3(q.x, q.y, q.z), axis), q.w) * Mathf.Rad2Deg;
+                return Mathf.Repeat(a + 180f, 360f) - 180f;
+            }
+            var twist = new float[2];
+            var yaw = new float[2];
+            var roll = new float[2];
+            var yawN = new int[2];
+            for (float t = 0f; t < 1.2f; t += Time.unscaledDeltaTime)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    var (shin, foot, toe, _) = legs[i];
+                    if (shin == null || foot == null) continue;
+                    twist[i] = Mathf.Max(twist[i], Mathf.Abs(Twist(shin.localRotation, foot.localPosition.normalized)));
+                    if (toe == null || foot.position.y - player.transform.position.y > 0.3f) continue;
+                    Vector3 f = Vector3.ProjectOnPlane(toe.position - foot.position, Vector3.up);
+                    if (f.sqrMagnitude < 1e-4f) continue;
+                    yaw[i] += Vector3.SignedAngle(player.transform.forward, f, Vector3.up);
+                    yawN[i]++;
+                    roll[i] = Mathf.Max(roll[i], Mathf.Abs(Mathf.Asin(Mathf.Clamp(Vector3.Dot(foot.right, Vector3.up), -1f, 1f)) * Mathf.Rad2Deg));
+                }
+                yield return null;
+            }
+            bool straight = true;
+            for (int i = 0; i < 2; i++)
+            {
+                float y = yawN[i] > 0 ? yaw[i] / yawN[i] : 0f;
+                _log.AppendLine("pie " + legs[i].Item4 + " al correr: torsión máx de la espinilla " + twist[i].ToString("0") + "°, giro medio apoyado " +
+                                y.ToString("0") + "°, alabeo máx " + roll[i].ToString("0") + "°");
+                straight &= twist[i] < 20f && Mathf.Abs(y) < 15f && roll[i] < 20f;
+            }
+            Expect(straight, "pies rectos al correr (sin torsión de espinilla)");
+
+            Vector3 left = Vector3.Cross(dir, Vector3.up).normalized;
+            BeginSheet(2);
+            for (int r = 0; r < 2; r++)
+                for (int c = 0; c < SheetCols; c++)
+                {
+                    Vector3 lowC = player.transform.position + Vector3.up * 0.35f;
+                    cam.position = lowC + (r == 0 ? -left * 1.6f : dir * 1.8f - left * 0.3f) + Vector3.up * 0.1f;
+                    cam.rotation = Quaternion.LookRotation(lowC - cam.position);
+                    yield return Cell(r, c);
+                    yield return new WaitForSecondsRealtime(0.07f);
+                }
+            SaveSheet("22b_hoja_pies");
+        }
+
         /// <summary>Cada clip de Mixamo en cuatro momentos, con cámara fija de tres cuartos.</summary>
         IEnumerator ClipSheets(PlayerController player, CharacterRig rig, Transform cam, Vector3 dir)
         {
@@ -527,27 +593,29 @@ namespace HollowFable.Core
                 { (RigPose.Windup, 0.5f), (RigPose.Windup, 1f), (RigPose.Strike, 0.7f), (RigPose.Recover, 0.4f) };
             (RigPose pose, float t)[] four(RigPose p, float a, float b, float c, float d) =>
                 new[] { (p, a), (p, b), (p, c), (p, d) };
-            var rows = new (string name, bool heavy, bool mirror, (RigPose pose, float t)[] cells)[]
+            var rows = new (string name, bool heavy, int combo, (RigPose pose, float t)[] cells)[]
             {
-                ("tajo1", false, false, slash),
-                ("tajo2", false, true, slash),
-                ("pesado", true, false, slash),
-                ("parry", false, false, four(RigPose.Parry, 0.1f, 0.25f, 0.45f, 0.7f)),
-                ("voltereta", false, false, four(RigPose.Dodge, 0.12f, 0.38f, 0.62f, 0.88f)),
-                ("pasoatras", false, false, four(RigPose.Backstep, 0.15f, 0.4f, 0.65f, 0.9f)),
-                ("curar", false, false, four(RigPose.Heal, 0.2f, 0.45f, 0.7f, 0.9f)),
-                ("impacto", false, false, four(RigPose.Stagger, 0.1f, 0.35f, 0.6f, 0.85f)),
-                ("muerte", false, false, four(RigPose.Dead, 0.3f, 0.9f, 1.5f, 2.6f)),
+                ("tajo1", false, 0, slash),
+                ("tajo2", false, 1, slash),
+                ("tajo3", false, 2, slash),
+                ("pesado", true, 0, slash),
+                ("parry", false, 0, four(RigPose.Parry, 0.1f, 0.25f, 0.45f, 0.7f)),
+                ("voltereta", false, 0, four(RigPose.Dodge, 0.12f, 0.38f, 0.62f, 0.88f)),
+                ("pasoatras", false, 0, four(RigPose.Backstep, 0.15f, 0.4f, 0.65f, 0.9f)),
+                ("curar", false, 0, four(RigPose.Heal, 0.2f, 0.45f, 0.7f, 0.9f)),
+                ("impacto", false, 0, four(RigPose.Stagger, 0.1f, 0.35f, 0.6f, 0.85f)),
+                ("muerte", false, 0, four(RigPose.Dead, 0.3f, 0.9f, 1.5f, 2.6f)),
             };
             for (int sheet = 0; sheet < 2; sheet++)
             {
-                int from = sheet == 0 ? 0 : 4, count = sheet == 0 ? 4 : 5;
+                int from = sheet == 0 ? 0 : 4, count = sheet == 0 ? 4 : 6;
                 BeginSheet(count);
                 for (int r = 0; r < count; r++)
                 {
                     var row = rows[from + r];
                     rig.Heavy = row.heavy;
-                    rig.Mirror = row.mirror;
+                    rig.Mirror = row.combo == 1;
+                    rig.Combo = row.combo;
                     for (int c = 0; c < SheetCols; c++)
                     {
                         rig.Pose = row.cells[c].pose;
@@ -563,6 +631,7 @@ namespace HollowFable.Core
             }
             rig.Heavy = false;
             rig.Mirror = false;
+            rig.Combo = 0;
             foreach (var b in brains) if (b != null) b.enabled = true;
         }
 

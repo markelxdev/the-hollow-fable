@@ -118,7 +118,16 @@ namespace HollowFable.Player
             _heavy = heavy;
             _combo = combo;
             _a = p.weapon != null ? (heavy ? p.weapon.heavy : p.weapon.light) : new AttackData();
+            // El tercer golpe seguido es el remate: más carga, más zancada y más daño.
+            if (!heavy && combo % 3 == 2) _a = Finisher(_a);
         }
+
+        static AttackData Finisher(AttackData a) => new AttackData
+        {
+            damage = a.damage * 1.35f, poiseDamage = a.poiseDamage * 1.6f, staminaCost = a.staminaCost * 1.2f,
+            windup = a.windup * 1.2f, active = a.active * 1.15f, recovery = a.recovery * 1.25f, cancelAt = a.cancelAt,
+            reach = a.reach * 1.15f, radius = a.radius, lunge = a.lunge * 1.8f,
+        };
 
         public override void Enter()
         {
@@ -127,6 +136,7 @@ namespace HollowFable.Player
             {
                 Rig.Heavy = _heavy;
                 Rig.Mirror = _combo % 2 == 1;
+                Rig.Combo = _combo % 3;
             }
             // Orientación inicial: objetivo fijado > dirección del stick.
             Vector3 face = P.LockTarget != null ? P.DirectionToLockTarget() : P.MoveDirection();

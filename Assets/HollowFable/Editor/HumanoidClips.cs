@@ -14,10 +14,38 @@ namespace HollowFable.EditorTools
     public static class HumanoidClips
     {
         const string Dir = "Assets/HollowFable/Art/Animations/Mixamo";
-        const string Marker = "hf-clip-v4";
+        const string Marker = "hf-clip-v6";
+        /// <summary>
+        /// Personaje del pack en pose T. Casi todos los clips vienen sin malla y, sin él, Unity tomaría su primer
+        /// fotograma como pose de referencia: la rodilla izquierda de "Correr" va doblada 110° en ese fotograma y la
+        /// espinilla salía torsionada ~45° (el pie torcido al correr). Todos los clips copian su avatar.
+        /// </summary>
+        const string SourceRig = "XBot";
 
         static readonly string[] Loops =
             { "Reposo", "Andar", "Correr", "AndarAtras", "CorrerAtras", "LateralIzq", "LateralIzqCorrer", "LateralDer", "LateralDerCorrer" };
+
+        static Avatar SourceAvatar()
+        {
+            string path = Dir + "/" + SourceRig + ".fbx";
+            var imp = AssetImporter.GetAtPath(path) as ModelImporter;
+            if (imp == null) return null;
+            if (imp.userData != Marker)
+            {
+                imp.animationType = ModelImporterAnimationType.Human;
+                imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.userData = Marker;
+                imp.SaveAndReimport();
+            }
+            var avatar = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().FirstOrDefault();
+            if (avatar == null || !avatar.isHuman) Debug.LogError("[HollowFable] El avatar de " + SourceRig + " no es Humanoid.");
+            return avatar;
+        }
 
         /// <summary>Configura la importación de un FBX de Mixamo y devuelve su clip (null si no existe).</summary>
         public static AnimationClip Clip(string name)
@@ -29,16 +57,19 @@ namespace HollowFable.EditorTools
             string marker = Marker + (loop ? ":loop" : ":once");
             if (imp.userData != marker)
             {
-                if (imp.animationType != ModelImporterAnimationType.Human)
+                var source = SourceAvatar();
+                imp.animationType = ModelImporterAnimationType.Human;
+                if (source != null)
                 {
-                    imp.animationType = ModelImporterAnimationType.Human;
-                    imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-                    imp.materialImportMode = ModelImporterMaterialImportMode.None;
-                    imp.importBlendShapes = false;
-                    imp.importCameras = false;
-                    imp.importLights = false;
-                    imp.SaveAndReimport();
+                    imp.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+                    imp.sourceAvatar = source;
                 }
+                else imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.SaveAndReimport();
                 var clips = imp.defaultClipAnimations;
                 if (clips.Length > 0)
                 {
@@ -71,6 +102,9 @@ namespace HollowFable.EditorTools
             ("RightUpperArm", "UpperArm.R"), ("RightLowerArm", "Forearm.R"), ("RightHand", "Hand.R"),
             ("LeftUpperLeg", "Thigh.L"), ("LeftLowerLeg", "Shin.L"), ("LeftFoot", "Foot.L"),
             ("RightUpperLeg", "Thigh.R"), ("RightLowerLeg", "Shin.R"), ("RightFoot", "Foot.R"),
+            // Opcionales: solo si el esqueleto los trae (el Desnombrado riggeado a mano sí).
+            ("UpperChest", "UpperChest"), ("LeftShoulder", "Shoulder.L"), ("RightShoulder", "Shoulder.R"),
+            ("LeftToes", "Toe.L"), ("RightToes", "Toe.R"),
         };
 
         /// <summary>
@@ -114,7 +148,7 @@ namespace HollowFable.EditorTools
                 });
             }
 
-            var human = Map.Select(m => new HumanBone
+            var human = Map.Where(m => inst[m.bone] != null).Select(m => new HumanBone
             {
                 humanName = m.human,
                 boneName = m.bone,
@@ -171,6 +205,7 @@ namespace HollowFable.EditorTools
             c.rightRun = Clip("LateralDerCorrer");
             c.slashA = Clip("Tajo1");
             c.slashB = Clip("Tajo2");
+            c.slashC = Clip("Tajo3");
             c.heavy = Clip("TajoPesado");
             c.parry = Clip("Parry");
             c.heal = Clip("Curar");

@@ -75,7 +75,7 @@ Estado frente al canon V3: incrementos **B** (render limpio y Lucidez eliminada)
 - un **perfil de atmósfera** por escena (`AtmosphereProfile`, assets en `ScriptableObjects/Atmosfera/`: Titulo, Patio, Capilla, Atrio, Valle) con los colores medidos en las referencias: cielo, niebla, ambiente en tres tonos, luna, fuego, contorno y sonido de la zona. `SceneAtmosphere` lo aplica;
 - cielo pintado procedural (`HollowFable/Sky`, sin texturas): degradado índigo/cobalto, nubes en remolino con interior iluminado y borde lavanda hacia la luna, acentos cobalto, nebulosa, estrellas que titilan (algunas con destello en cruz) y luna con cráteres y halo;
 - luz de luna direccional fría y luces puntuales cálidas (#F08440) con parpadeo (`LightFlicker`) que bañan muro y suelo, más destellos aditivos (`HollowFable/Glow`);
-- el Desnombrado se separa del fondo con una luz de contorno fría (`RimLight`) que solo toca su capa de render, y un visor en V emisivo #B7DDF5;
+- el Desnombrado se separa del fondo con una luz de contorno fría (`RimLight`) que solo toca su capa de render, y la rendija en V del yelmo brilla por emisión;
 - sombras "blob" de borde suave.
 - texturas pintadas por código a 128 px (Pase 2): piedra en ladrillo cobalto/índigo moteada de verde y magenta con borde superior iluminado; damero de losas hueso/gris con musgo en manchas (Patio, Capilla, título); damero negro/cobalto (Atrio); adoquín redondeado (caminos); musgo; teja de escama verde azulado (`RoofTeal`) y pizarra (`RoofSlate`); rosetón de vidriera rojo y azul emisivo;
 - arquitectura de las referencias: torres con tejado cónico y ventanas encendidas, fachada con rosetón sobre la puerta norte del Patio, rosetón en el ábside de la Capilla, antorchas de pared con crepitar 3D, musgo, árboles secos y cadenas; casitas de piedra con pizarra y ventanas cálidas en el Valle.
@@ -131,7 +131,17 @@ Para añadir una acción: créala en `InputRouter.cs` con un binding por grupo y
 
 ## Modelos importados (`ArtSource/`)
 
-`caballero.glb` (protagonista) y `duende.glb` (el boticario) vienen de `Desktop/juego rpg`. En `ArtSource/` hay una copia de cada uno, y `rig_characters.py` (Blender 5.3) los prepara para el juego:
+**El Desnombrado (protagonista)** viene ya riggeado a mano: `ArtSource/desnombrado_rig.blend` (copia de `Downloads/Desnombrado_Rig.blend`), 2,12 m con cuernos, cuerpo de piezas rígidas con atlas de obsidiana y manto de terciopelo de una cara con tres cadenas de cinco huesos. `export_desnombrado.py` lo pasa al juego:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b ArtSource\desnombrado_rig.blend --python ArtSource\export_desnombrado.py
+```
+
+- Renombra los huesos a la convención del juego (`LowerArm` → `Forearm`, `UpperLeg`/`LowerLeg` → `Thigh`/`Shin`, `CapeNN.R/C/L` → `Cape0..2_N`), quita `Root` y añade puntas de pie (`Toe.L/R`, sin peso) para que el avatar sepa hacia dónde mira el pie. `UpperChest`, los hombros y las puntas se mapean en el avatar Humanoid.
+- Dos mallas: `Cuerpo` (con las hombreras) y `Capa` (el terciopelo, pintado por las dos caras).
+- Texturas: `T_Caballero.png` (atlas a 1024), `T_CaballeroCapa.png` y `T_Caballero_Emision.png`, una máscara con solo la rendija en V del yelmo, que brilla por emisión (ya no hay visor procedural).
+
+`caballero.glb` (el protagonista anterior) y `duende.glb` (el boticario) vienen de `Desktop/juego rpg`. En `ArtSource/` hay una copia de cada uno, y `rig_characters.py` (Blender 5.3) los prepara para el juego (hoy solo se usa el duende):
 
 - **Limpieza**: suelda las costuras UV (el GLB venía partido en más de 400 trozos) para que la malla sea continua y no se abra al deformarse.
 - **Capa separada** del caballero: la detecta como lámina fina por detrás y a los lados, la corta y cierra los huecos de los dos lados. Cuerpo y capa son mallas distintas.
@@ -145,17 +155,17 @@ Por cada personaje deja `<nombre>_rig.blend`, la fuente editable con malla, Arma
 ```
 
 **Animaciones de captura (jugador)**: el caballero se mueve con clips de Mixamo copiados a `Art/Animations/Mixamo/` con nombres en castellano:
-- Del *Sword And Shield Pack* (`Downloads/Sword and Shield Pack.zip`), estilo espada de una mano: `Reposo`, `Andar`, `Correr`, `AndarAtras`, `CorrerAtras`, `LateralIzq`, `LateralDer` (y su versión corriendo), `Tajo1` (slash), `Tajo2` (attack 4), `TajoPesado` (slash 4, de arriba abajo), `Parry` (block), `Curar` (casting 2), `Impacto` y `Muerte`.
+- Del *Sword And Shield Pack* (`Downloads/Sword and Shield Pack.zip`), estilo espada de una mano: `Reposo`, `Andar`, `Correr`, `AndarAtras`, `CorrerAtras`, `LateralIzq`, `LateralDer` (y su versión corriendo), `Tajo1` (slash, tajo horizontal), `Tajo2` (slash 3, tajo amplio en diagonal), `Tajo3` (attack 3, estocada con zancada), `TajoPesado` (slash 4, de arriba abajo), `Parry` (block), `Curar` (casting 2), `Impacto` y `Muerte`.
 - De `Downloads/SOULS`: `Voltereta` y `PasoAtras`.
 - Descargados aparte: `Reposo` (Idle, de pie relajado) y `ReposoDesdeGuardia` (Action Idle To Standing Idle). Este último suena cada vez que el caballero se para tras moverse o actuar, y enlaza con el reposo.
 
-`Editor/HumanoidClips.cs` los importa como Humanoid. La orientación y la altura van horneadas en la pose, para que el cuerpo baje al rodar o caer. El avance no se hornea: se descarta, así cada clip va en el sitio y el desplazamiento lo pone el controlador. También crea `Caballero_Avatar.asset`, un avatar Humanoid para el esqueleto de Blender cuya pose T sale de girar brazos y piernas hasta su eje ideal.
+`Editor/HumanoidClips.cs` los importa como Humanoid. Todos copian el avatar de `XBot.fbx` (el personaje del pack, en pose T): casi todos los clips vienen sin malla y Unity tomaría su primer fotograma como pose de referencia, lo que torsionaba la espinilla izquierda unos 45° al correr (el pie se veía torcido) y giraba la cabeza. La orientación y la altura van horneadas en la pose, para que el cuerpo baje al rodar o caer. El avance no se hornea: se descarta, así cada clip va en el sitio y el desplazamiento lo pone el controlador. También crea `Caballero_Avatar.asset`, un avatar Humanoid para el esqueleto de Blender cuya pose T sale de girar brazos y piernas hasta su eje ideal.
 
 En juego, `ClipRig` reproduce los clips con un PlayableGraph y lee el mismo contrato que `CharacterRig` (Pose, PoseT, Heavy, Mirror), así que los estados del jugador no cambian:
-- **Locomoción**: mezcla reposo, andar y correr en ocho direcciones según la velocidad local real del personaje, con fase común y velocidad de reproducción ajustada para que los pies no patinen. Los clips de espada y escudo llevan la cabeza girada a la derecha (unos 29° al andar y 40° al correr). `ClipRig` mide ese desvío medio y lo quita repartido entre cuello y cabeza, así el caballero mira hacia donde va y conserva el vaivén del paso.
-- **Acciones**: cada pose recorre un tramo de su clip. En los tajos, la carga, el golpe y la recuperación caen en los tramos medidos del clip, así el impacto coincide con la ventana activa del ataque. El combo alterna dos tajos distintos.
+- **Locomoción**: mezcla reposo, andar y correr en ocho direcciones según la velocidad local real del personaje, con fase común y velocidad de reproducción ajustada para que los pies no patinen. `ClipRig` mide el desvío medio de la cabeza respecto a la marcha y lo quita repartido entre cuello y cabeza (con el avatar de origen correcto ya es de 1–2°).
+- **Acciones**: cada pose recorre un tramo de su clip. En los tajos, la carga, el golpe y la recuperación caen en los tramos medidos del clip, así el impacto coincide con la ventana activa del ataque. El ataque ligero encadena un **combo de tres golpes** (`CharacterRig.Combo`): tajo horizontal, tajo en diagonal y una estocada de remate con más carga, zancada (×1,8), alcance y daño (×1,35). Tras el remate vuelve a empezar.
 
-Los enemigos siguen con `CharacterRig`. La captura automática guarda tres hojas de estudio (`29_hoja_locomocion`, `30_hoja_ataques` y `31_hoja_acciones`), con cada clip en cuatro momentos.
+Los enemigos siguen con `CharacterRig`. La captura automática guarda las hojas de estudio `29_hoja_locomocion`, `30_hoja_ataques` (los tres golpes del combo y el pesado) y `31_hoja_acciones`, con cada clip en cuatro momentos, y `22b_hoja_pies` con primeros planos de los pies al correr. También mide la torsión de las espinillas y el giro de cada pie apoyado (QA «pies rectos al correr»).
 
 **Movimiento procedural** (enemigos, o el caballero sin avatar): `CharacterRig` mueve los huesos de forma procedural, con poses de combate y locomoción. Al andar y correr, las rodillas se doblan en la fase de vuelo y los pies compensan para apoyar planos. Los codos van algo flexionados, hombros y cadera giran en sentido contrario, hay balanceo de peso y la cabeza se estabiliza. En reposo, el personaje respira y cambia el peso de pierna. La velocidad se suaviza para que el paso no salte al arrancar o frenar.
 

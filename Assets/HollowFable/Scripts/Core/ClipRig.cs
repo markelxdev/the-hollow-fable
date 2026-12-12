@@ -32,7 +32,9 @@ namespace HollowFable.Core
         public float[] references = { 1.5f, 4.14f, 1.13f, 4.4f, 1.08f, 3.46f, 1.23f, 3.4f };
 
         [Header("Acciones")]
-        public AnimationClip slashA, slashB, heavy, parry, heal, stagger, roll, backstep, death;
+        [Tooltip("Combo ligero: primer, segundo y tercer golpe (remate).")]
+        public AnimationClip slashA, slashB, slashC;
+        public AnimationClip heavy, parry, heal, stagger, roll, backstep, death;
 
         [Header("Mezclas")]
         public float actionFadeIn = 16f;
@@ -61,13 +63,17 @@ namespace HollowFable.Core
         // Índices de locomoción.
         const int Idle = 0, FW = 1, FR = 2, BW = 3, BR = 4, LW = 5, LR = 6, RW = 7, RR = 8, Relax = 9, LocoCount = 10;
         // Índices de acción.
-        const int SlashA = 0, SlashB = 1, Heavy = 2, Parry = 3, Heal = 4, Stagger = 5, Roll = 6, Backstep = 7, Death = 8;
+        const int SlashA = 0, SlashB = 1, Heavy = 2, Parry = 3, Heal = 4, Stagger = 5, Roll = 6, Backstep = 7, Death = 8, SlashC = 9;
 
-        /// <summary>Tramos (0..1) de cada tajo: fin de la carga, fin del golpe y fin de la recuperación.</summary>
+        /// <summary>
+        /// Tramos (0..1) de cada tajo: fin de la carga, fin del golpe y fin de la recuperación. Medidos con la
+        /// velocidad de la mano derecha en cada clip: el golpe cubre el pico de velocidad.
+        /// </summary>
         static readonly Vector3[] SlashWindows =
         {
-            new Vector3(0.32f, 0.48f, 0.85f), // tajo (slash)
-            new Vector3(0.37f, 0.53f, 0.85f), // segundo tajo del combo (attack 4)
+            new Vector3(0.30f, 0.47f, 0.85f), // 1.º del combo: tajo horizontal (slash)
+            new Vector3(0.44f, 0.60f, 0.88f), // 2.º: tajo amplio en diagonal (slash 3)
+            new Vector3(0.30f, 0.50f, 0.86f), // 3.º, remate: estocada con zancada (attack 3)
             new Vector3(0.52f, 0.65f, 0.92f), // golpe pesado de arriba abajo (slash 4)
         };
 
@@ -99,7 +105,7 @@ namespace HollowFable.Core
 
             _root = AnimationMixerPlayable.Create(_graph, 2);
             _locoClips = new[] { idle, walk, run, walkBack, runBack, leftWalk, leftRun, rightWalk, rightRun, relax };
-            _actClips = new[] { slashA, slashB, heavy, parry, heal, stagger, roll, backstep, death };
+            _actClips = new[] { slashA, slashB, heavy, parry, heal, stagger, roll, backstep, death, slashC != null ? slashC : slashA };
             _loco = Mixer(_locoClips, true, out _locoP);
             _act = Mixer(_actClips, false, out _actP);
             _actW = new float[_actClips.Length];
@@ -264,8 +270,9 @@ namespace HollowFable.Core
                 case RigPose.Strike:
                 case RigPose.Recover:
                 {
-                    clip = rig.Heavy ? Heavy : rig.Mirror ? SlashB : SlashA;
-                    Vector3 win = SlashWindows[rig.Heavy ? 2 : rig.Mirror ? 1 : 0];
+                    int step = ((rig.Combo % 3) + 3) % 3;
+                    clip = rig.Heavy ? Heavy : step == 0 ? SlashA : step == 1 ? SlashB : SlashC;
+                    Vector3 win = SlashWindows[rig.Heavy ? 3 : step];
                     if (rig.Pose == RigPose.Windup) time = Mathf.Lerp(0.02f, win.x, t);
                     else if (rig.Pose == RigPose.Strike) { time = Mathf.Lerp(win.x, win.y, t); snap = true; }
                     else { time = Mathf.Lerp(win.y, win.z, t); return 1f - Smooth(0.55f, 1f, t); }

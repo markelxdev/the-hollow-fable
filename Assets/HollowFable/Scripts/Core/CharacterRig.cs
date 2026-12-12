@@ -67,6 +67,8 @@ namespace HollowFable.Core
         public bool Heavy { get; set; }
         /// <summary>Alterna el lado del tajo en combos.</summary>
         public bool Mirror { get; set; }
+        /// <summary>Golpe del combo ligero (0, 1, 2: el tercero es el remate). Lo usan los clips capturados.</summary>
+        public int Combo { get; set; }
 
         Quaternion _torso0, _head0, _armL0, _armR0, _legL0, _legR0, _body0;
         Quaternion _chest0, _neck0, _foreL0, _foreR0, _shinL0, _shinR0, _footL0, _footR0;

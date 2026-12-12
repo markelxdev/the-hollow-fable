@@ -39,7 +39,7 @@ namespace HollowFable.EditorTools
         static GameObject _pKnight, _pHollow, _pBrute, _pShrine, _pStatue, _pRelic, _pGate, _pRift, _pArch, _pRemnant, _pBrazier, _pStall;
         static SkinnedModel _knightModel, _goblinModel;
         static SkinnedModel.Instance _knightInst;
-        static Material _mKnight, _mGoblin;
+        static Material _mKnight, _mKnightCape, _mGoblin;
 
         [MenuItem("Hollow Fable/Construir prototipo", priority = 0)]
         public static void BuildAllMenu()
@@ -333,9 +333,14 @@ namespace HollowFable.EditorTools
             // Personajes con esqueleto preparados en Blender por ArtSource/rig_characters.py (si faltan, se usan los procedurales).
             string proj = Path.GetDirectoryName(Application.dataPath);
             string meshDir = Root + "/Art/Meshes/Modelos";
-            _knightModel = SkinnedModel.Load(Path.Combine(proj, "ArtSource/caballero.hfskin.json"), "Caballero", meshDir);
+            // El Desnombrado viene riggeado a mano (ArtSource/desnombrado_rig.blend → export_desnombrado.py).
+            _knightModel = SkinnedModel.Load(Path.Combine(proj, "ArtSource/desnombrado.hfskin.json"), "Caballero", meshDir);
             _goblinModel = SkinnedModel.Load(Path.Combine(proj, "ArtSource/duende.hfskin.json"), "Duende", meshDir);
-            _mKnight = K.TexturedMaterial("Caballero", Root + "/Art/Textures/T_Caballero.png", 1.3f, 0.45f);
+            // La rendija en V del yelmo va pintada en el atlas: su máscara es el mapa de emisión.
+            _mKnight = K.TexturedMaterial("Caballero", Root + "/Art/Textures/T_Caballero.png", 1.45f, 0.45f,
+                                          Root + "/Art/Textures/T_Caballero_Emision.png", new Color(0.8f, 0.92f, 1f));
+            // El manto es una lámina de una cara: se pinta por las dos.
+            _mKnightCape = K.TexturedMaterial("CaballeroCapa", Root + "/Art/Textures/T_CaballeroCapa.png", 1.45f, 0.15f, cullOff: true);
             _mGoblin = K.TexturedMaterial("Duende", Root + "/Art/Textures/T_Duende.png", 1.1f, 0.2f);
             if (_knightModel == null || _mKnight == null) Debug.LogWarning("[HollowFable] Sin modelo del caballero: se usa el procedural.");
             if (_goblinModel == null || _mGoblin == null) Debug.LogWarning("[HollowFable] Sin modelo del duende: la caseta no tendrá mercader.");
@@ -451,11 +456,13 @@ namespace HollowFable.EditorTools
         static void KnightFromModel(Transform root, out GameObject body, out GameObject torso, out GameObject head,
                                     out GameObject armL, out GameObject armR, out GameObject legL, out GameObject legR)
         {
-            // Canon V3: el Desnombrado mide 2,12 m (el modelo viene a 1,85 m). La escala va en un nodo
-            // intermedio para que el avatar humanoide se construya sobre el esqueleto sin escalar.
+            // Canon V3: el Desnombrado mide 2,12 m (cuernos incluidos). La escala va en un nodo intermedio
+            // para que el avatar humanoide se construya sobre el esqueleto sin escalar.
             var scale = Node("Escala", root, Vector3.zero).transform;
-            scale.localScale = Vector3.one * (KnightHeight / 1.85f);
+            scale.localScale = Vector3.one * (KnightHeight / _knightModel.Height);
             var inst = _knightModel.Spawn(scale, _mKnight);
+            if (_mKnightCape != null && inst.Renderers.TryGetValue("Capa", out var capeRenderer))
+                capeRenderer.sharedMaterial = _mKnightCape;
             _knightInst = inst;
             body = inst["Hips"].gameObject;
             torso = inst["Spine"].gameObject;
@@ -464,25 +471,16 @@ namespace HollowFable.EditorTools
             armR = inst["UpperArm.R"].gameObject;
             legL = inst["Thigh.L"].gameObject;
             legR = inst["Thigh.R"].gameObject;
-            // El GLB no trae arma: espada procedural en el puño derecho.
-            Sword(inst["Hand.R"], new Vector3(0.01f, -0.07f, 0.03f));
+            // El modelo no trae arma: espada procedural en el puño derecho (el guantelete acaba 0,13 m bajo la muñeca).
+            Sword(inst["Hand.R"], new Vector3(0f, -0.07f, 0.01f));
         }
 
         /// <summary>
-        /// Visor en V #B7DDF5 (emisivo, sin quemar) sobre la celada y luz de contorno fría que solo
-        /// ilumina al Desnombrado (capa de render "Personaje"), para separarlo del fondo nocturno.
+        /// Luz de contorno fría que solo ilumina al Desnombrado (capa de render "Personaje"), para separarlo
+        /// del fondo nocturno. La rendija en V del yelmo ya brilla por el mapa de emisión del atlas.
         /// </summary>
         static void KnightVisorAndRim(GameObject root, SkinnedModel.Instance inst)
         {
-            var head = inst["Head"];
-            // Rendija en V: dos barras finas que bajan hacia el centro de la celada.
-            // Coordenadas medidas en caballero.hfskin.json (frente de la celada en y≈1.60, z≈0.20; hueso Head en y 1.409, z 0.083).
-            var visor = Node("Visor", head, Vector3.zero);
-            foreach (int sgn in new[] { -1, 1 })
-            {
-                Part(sgn < 0 ? "VisorL" : "VisorR", visor.transform, B(0.1f, 0.02f, 0.014f), "Visor",
-                     new Vector3(0.043f * sgn, 0.198f, 0.128f), new Vector3(0f, -24f * sgn, 22f * sgn));
-            }
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 r.renderingLayerMask = 1u | RimLight.CharacterLayer;
             var rim = Node("LuzContorno", root.transform, new Vector3(0, 2f, 1f)).AddComponent<Light>();

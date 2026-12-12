@@ -280,9 +280,19 @@ namespace HollowFable.EditorTools
         /// Material de mundo/personaje con una textura externa (modelos convertidos): filtrado trilineal.
         /// Devuelve null si la textura no existe.
         /// </summary>
-        public Material TexturedMaterial(string name, string texturePath, float brightness = 1f, float specular = 0.3f)
+        public Material TexturedMaterial(string name, string texturePath, float brightness = 1f, float specular = 0.3f,
+                                         string emissionPath = null, Color? emission = null, bool cullOff = false)
         {
             if (!File.Exists(texturePath)) return null;
+            var tex = ImportCharacterTexture(texturePath);
+            Texture2D em = emissionPath != null && File.Exists(emissionPath) ? ImportCharacterTexture(emissionPath) : null;
+            Mat(name, tex, new Color(brightness, brightness, brightness, 1f), specular,
+                em != null ? emission ?? Color.white : (Color?)null, cullOff, em);
+            return _materials[name];
+        }
+
+        static Texture2D ImportCharacterTexture(string texturePath)
+        {
             AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceUpdate);
             var imp = (TextureImporter)AssetImporter.GetAtPath(texturePath);
             if (imp != null)
@@ -296,9 +306,7 @@ namespace HollowFable.EditorTools
                 imp.textureCompression = TextureImporterCompression.Uncompressed;
                 imp.SaveAndReimport();
             }
-            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
-            Mat(name, tex, new Color(brightness, brightness, brightness, 1f), specular);
-            return _materials[name];
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
         }
 
         /// <summary>
