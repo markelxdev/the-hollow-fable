@@ -176,7 +176,8 @@ namespace HollowFable.Player
 
             if (InputRouter.LightAttack.WasPressedThisFrame()) Buffer(BufferedAction.Light);
             if (InputRouter.HeavyAttack.WasPressedThisFrame()) Buffer(BufferedAction.Heavy);
-            if (InputRouter.Parry.WasPressedThisFrame()) Buffer(BufferedAction.Parry);
+            // El escudo se recoge en C01 (C_SHIELD): sin él no hay bloqueo ni parry.
+            if (InputRouter.Parry.WasPressedThisFrame() && GameSession.Instance != null && GameSession.Instance.HasFlag("C_SHIELD")) Buffer(BufferedAction.Parry);
             if (InputRouter.Heal.WasPressedThisFrame()) Buffer(BufferedAction.Heal);
 
             if (InputRouter.LockOn.WasPressedThisFrame() && PlayerCamera.Instance != null)

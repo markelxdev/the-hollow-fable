@@ -594,7 +594,7 @@ MonoBehaviour:
   roll: {fileID: -203655887218126122, guid: 8c172275932c8aa47b76636769b4ff1e, type: 3}
   backstep: {fileID: -203655887218126122, guid: 002703f44cfe28a468f9eeb3006b6b6d, type: 3}
   death: {fileID: -203655887218126122, guid: 7248f9850484b3141a745c5f221e6b33, type: 3}
-  handClips: {fileID: 4900000, guid: 00dc78f3daee6bb46bf270d73c4da1bc, type: 3}
+  handClips: {fileID: 0}
   walkReference: 0
   runReference: 0
   maxCadence: 2

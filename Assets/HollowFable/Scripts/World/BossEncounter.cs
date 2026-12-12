@@ -22,6 +22,9 @@ namespace HollowFable.World
         public float arenaRadius = 13f;
         [TextArea] public string introLine;
         [TextArea] public string deathLine;
+        [Tooltip("Segunda fase por debajo de la mitad de la vida: más rápido y más golpes pesados.")]
+        [TextArea] public string phaseTwoLine;
+        bool _phaseTwo;
         [Tooltip("Objeto que queda en la arena tras la derrota (p. ej. su campana en pie).")]
         public GameObject remains;
 
@@ -72,6 +75,19 @@ namespace HollowFable.World
             }
             else if (!inArena && Engaged == this) Engaged = null;
             _hpShown = Mathf.MoveTowards(_hpShown, _vitals.Health01, Time.deltaTime * 0.4f);
+            if (!_phaseTwo && !_vitals.IsDead && _vitals.Health01 <= 0.5f) EnterPhaseTwo();
+        }
+
+        void EnterPhaseTwo()
+        {
+            _phaseTwo = true;
+            if (_brain != null)
+            {
+                _brain.chaseSpeed *= 1.3f;
+                _brain.heavyChance = Mathf.Max(_brain.heavyChance, 0.6f);
+            }
+            AudioService.Play(Sfx.Bell, transform.position);
+            if (!string.IsNullOrEmpty(phaseTwoLine)) HUDMessages.Show(Loc.T(displayName) + ": «" + Loc.T(phaseTwoLine) + "»", 4f);
         }
 
         void OnDied(DamageInfo info)

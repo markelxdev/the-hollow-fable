@@ -21,9 +21,18 @@ MonoBehaviour:
   scenes:
   - ValleDeLasCampanas
   shrines:
-  - shrineId: valle_shrine
+  - shrineId: SANT_V_01
     scene: ValleDeLasCampanas
-    displayName: Santuario del Camino
+    displayName: Refugio
+  - shrineId: SANT_V_02
+    scene: ValleDeLasCampanas
+    displayName: Molino
+  - shrineId: SANT_V_03
+    scene: ValleDeLasCampanas
+    displayName: Campanario
+  - shrineId: SANT_V_04
+    scene: ValleDeLasCampanas
+    displayName: Santuario
   bossId: boss_pilgrim_king
   bossName: Rey de los Peregrinos
   conclusion: Liberar la cuerda de la campana real

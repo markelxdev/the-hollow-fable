@@ -1,4 +1,5 @@
 using HollowFable.Core;
+using HollowFable.Fables;
 using UnityEngine;
 
 namespace HollowFable.World
@@ -15,7 +16,7 @@ namespace HollowFable.World
 
         void Update()
         {
-            bool open = GameSession.Instance != null && GameSession.Instance.HasFlag(gateId);
+            bool open = FableProgressionService.Flag(gateId);
             if (blocker != null && blocker.activeSelf == open) blocker.SetActive(!open);
         }
 

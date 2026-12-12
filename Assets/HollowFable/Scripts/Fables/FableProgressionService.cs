@@ -117,6 +117,22 @@ namespace HollowFable.Fables
             return true;
         }
 
+        /// <summary>
+        /// Flags semánticos del capítulo (Layout JSON / prompt §11) mapeados una sola vez al estado del repo:
+        /// la derrota y la conclusión viven en <see cref="FableRuntimeState"/>; el resto son flags de la partida.
+        /// </summary>
+        public static bool Flag(string id)
+        {
+            switch (id)
+            {
+                case "C_BOSS_DEFEATED": return State("P00")?.bossResolved == true;
+                case "C_RITE_DONE": return State("P00")?.conclusionActed == true;
+                case "V_BOSS_DEFEATED": return State("P01")?.bossResolved == true;
+                case "V_ROPE_RELEASED": return State("P01")?.conclusionActed == true;
+            }
+            return GameSession.Instance != null && GameSession.Instance.HasFlag(id);
+        }
+
         /// <summary>Desbloqueado y con la apertura aún sin presentar en el Atrio (P02 tras liberar la cuerda de P01).</summary>
         public static bool PendingPresentation(string id)
         {

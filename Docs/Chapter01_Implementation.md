@@ -60,18 +60,18 @@ retira o se convierte en C00–C02); escenas con nombres distintos a las rutas s
    a 1 m de altura, nada corta el paso salvo el gate declarado. Informe en `Logs/layout_report.txt`.
    Último resultado: **41/41 OK** (40 enlaces + 3 tramos de escalera).
 
-Gates en estado de prueba (`FlagGate`: desaparece con el flag; menú contextual *Test: abrir*):
-C_GATE_BELL, C_BOSS_DEFEATED, C_RITE_DONE, V_GATE_FIELD, V_BRIDGE_OPEN (lado V06), V_TOWER_GATE, V_BOSS_DEFEATED,
-V_ROPE_RELEASED, H_LATER_STAIR, H_LATER_WING (estos dos sin mecanismo: siempre cerrados).
-Atajos de un solo lado (`ShortcutGate`, se abre solo desde la zona de origen): C_GATE_SHORTCUT (desde C04) y
-V_BRIDGE_OPEN (desde V-S2). Nieblas C/V_BOSS_FOG = triggers de las anclas, no bloqueos. V_TOWER_ASCENT = escalera
-siempre transitable. Ascensor (`Lift`) T0 ↔ T3, detenido hasta V_LIFT_OPEN.
+Gates (`FlagGate`: desaparece cuando se cumple su flag; menú contextual *Test: abrir*): C_GATE_BELL, C_GATE_SHORTCUT,
+C_BOSS_DEFEATED, C_RITE_DONE, V_GATE_FIELD, V_BRIDGE_OPEN, V_TOWER_GATE, V_BOSS_DEFEATED, V_ROPE_RELEASED,
+H_LATER_STAIR, H_LATER_WING (estos dos, siempre cerrados). Los flags semánticos se traducen al estado del repo en un
+solo sitio, `FableProgressionService.Flag`: C/V_BOSS_DEFEATED = `bossResolved`, C_RITE_DONE / V_ROPE_RELEASED =
+`conclusionActed`; el resto son flags de la partida. Los atajos son de un solo lado porque su palanca está en el lado
+lejano. Nieblas C/V_BOSS_FOG = triggers de las anclas. V_TOWER_ASCENT = escalera siempre transitable. Ascensor (`Lift`)
+T0 ↔ T3, detenido hasta V_LIFT_OPEN.
 
-Escenas **fuera de la build**: las jugables actuales (`SilentChapel`, `AtrioDeLasFabulas`, `ValleDeLasCampanas`) no
-cambian hasta que C–F lleven su contenido a esta geometría. Por eso tampoco se renombran aún los santuarios del guardado
-(`chapel_shrine`…): se hará con migración v4→v5 cuando se cambie de escena.
-
-Para probarlo a pie: abrir una escena de `Scenes/Blockout` y pulsar Play.
+**Son las escenas del juego** desde el bloque C: `SilentChapel` (P00), `AtrioDeLasFabulas` y `ValleDeLasCampanas` (P01)
+se generan sobre esta geometría. El Patio (`PrototypeArena`) desaparece: P00 empieza en C00. Guardado v5 con migración:
+escena del Patio → Capilla, santuarios antiguos → `SANT_C_01` / `SANT_H_00` / `SANT_V_01`, depósito de Ecos movido
+junto al primer santuario de su región (no se pierde).
 
 ### Desviaciones respecto al JSON
 - **Rampas**: el JSON solo da la cota del centro de cada zona. El recorrido va plano a la cota de cada zona y sube o baja
@@ -84,12 +84,39 @@ Para probarlo a pie: abrir una escena de `Scenes/Blockout` y pulsar Play.
 - **ARRIVAL_P00** (22,0,35) cae en el pasillo H00→H01, no dentro de una zona; el validador lo admite.
 - El pasillo H00→H03 roza la esquina de H06: el muro de H06 queda abierto donde lo toca.
 
-Sin comprobar (no se ha abierto el juego): la cámara en pasillos estrechos y rampas, el ascensor arrastrando al jugador,
-y las esquinas exteriores de los pasillos inclinados, donde puede quedar una rendija junto a la barandilla.
+Sin comprobar: la cámara en pasillos estrechos y rampas, el ascensor arrastrando al jugador, y las esquinas exteriores
+de los pasillos inclinados, donde puede quedar una rendija junto a la barandilla. No hay plano de muerte bajo el mapa.
+
+## Bloque C — P00 jugable
+
+`Editor/HollowFableBuilder.Chapter.cs` coloca el contenido en las anclas del JSON:
+- C00 sarcófago y lápida (C_GRAVE); C01 **escudo** recogible (`Relic` C_SHIELD): sin él no hay parry.
+- Registros P00-L01 (Claustro) y P00-L02 (Osario).
+- C03 **campana menor** (`FlagSwitch`) → C_GATE_BELL abre la reja hacia C06. C04 **palanca** → C_GATE_SHORTCUT, atajo a S1.
+- Enemigos (placeholders con los prefabs del Hueco): CAP01 peregrino en C02 y C06, CAP03 acólitos ×2 en C03,
+  CAP06 corista en C06 (Hueco desfigurado), CAP05 **élite único** en C05 (`UniqueEnemy`, C_ELITE_DEFEATED, 350 Ecos).
+- C07 **Sacristán Ciego** entre cuatro columnas, con **segunda fase** al 50 % de vida (más rápido, más golpes pesados).
+  Su derrota abre C07→C08; la campana funeraria de C08 (rito) abre C09 y revela el marco de salida; cruzarlo confirma P00.
+- Santuarios SANT_C_01–03 reales; S3 solo es accesible tras la derrota (está detrás de la reja del jefe).
+- Ojos del cielo del antiguo Patio, ahora sobre la Capilla.
+
+Atrio mínimo para cerrar el recorrido (el bloque D lo completa): marcos P00 (H01), P01–P03 (galería de la Tierra), P04
+(H06, sellado); mesa con el libro, Maevra, santuario SANT_H_00, la caseta del boticario en la forja menor y el registro
+ATR-L01. P01: umbral de retorno en V_RETURN_ENTRY y llegada en V00; el resto del Valle es blockout (bloques E/F).
+
+Pruebas ejecutadas (build de Windows + `-hfCapture`): **0 errores, 70 QA OK**. Incluyen el recorrido completo de P00
+(escudo, campana menor y reja, atajo desde el lado correcto, élite único, jefe → reja, rito → salida), el Atrio con
+llegadas en las coordenadas del JSON, ida y vuelta a P01, revisita sin duplicados, guardar/cargar y la presentación
+única de P02 con «Fin del capítulo disponible».
+
+Pendiente del bloque C: fauna (CAP02 polillas, CAP04 velas andantes), tutoriales en C01, diseño propio de los enemigos
+CAP03/05/06 (ahora son el Hueco y el Hueco desfigurado), registro de logs leídos y morir antes y después de cada flag
+probado a mano.
+
+Protagonista: vuelve a la locomoción original de Mixamo (petición del usuario); las tomas hechas a mano quedan sin usar.
 
 ## Plan de los bloques siguientes
 
-- **C — P00 jugable** sobre ese blockout: escudo recogible, campana menor (C_GATE_BELL), atajo C04, élite C05, Sacristán.
 - **D — Atrio**: mesa, libro, Nym/forja, patio, galería de la Tierra (P01 en 79,0,29; P02/P03 marcos).
 - **E / F — Valle**: zonas bajas, luego torre y Rey; la cuerda llama a `CommitResolution("P01")`, que ya deja P02 elegible.
 - **G / H** — arte, narrativa, QA.

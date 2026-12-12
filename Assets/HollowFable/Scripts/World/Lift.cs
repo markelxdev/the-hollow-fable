@@ -1,4 +1,5 @@
 using HollowFable.Core;
+using HollowFable.Fables;
 using HollowFable.Player;
 using HollowFable.UI;
 using UnityEngine;
@@ -18,7 +19,7 @@ namespace HollowFable.World
         public Vector2 halfSize = new Vector2(1.6f, 1.6f);
 
         float _target;
-        bool Enabled => string.IsNullOrEmpty(requiredFlag) || (GameSession.Instance != null && GameSession.Instance.HasFlag(requiredFlag));
+        bool Enabled => string.IsNullOrEmpty(requiredFlag) || FableProgressionService.Flag(requiredFlag);
         bool Moving => platform != null && !Mathf.Approximately(platform.position.y, _target);
 
         public override string Prompt => Enabled ? "Usar el ascensor" : "Examinar el ascensor";

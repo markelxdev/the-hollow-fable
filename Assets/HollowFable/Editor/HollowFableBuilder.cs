@@ -24,7 +24,7 @@ namespace HollowFable.EditorTools
     ///   Menú: Hollow Fable → Construir prototipo
     ///   Batch: Unity -batchmode -executeMethod HollowFable.EditorTools.HollowFableBuilder.BuildAllBatch
     /// Genera texturas, materiales, mallas, armas (ScriptableObjects), prefabs, las escenas
-    /// MainMenu / PrototypeArena / SilentChapel, URP y los ajustes del proyecto.
+    /// MainMenu, el capítulo I (SilentChapel, Atrio, Valle), URP y los ajustes del proyecto.
     /// </summary>
     public static partial class HollowFableBuilder
     {
@@ -46,7 +46,7 @@ namespace HollowFable.EditorTools
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             BuildAll();
-            EditorSceneManager.OpenScene(SceneDir + "/PrototypeArena.unity");
+            EditorSceneManager.OpenScene(SceneDir + "/SilentChapel.unity");
         }
 
         public static void BuildAllBatch()
@@ -77,13 +77,10 @@ namespace HollowFable.EditorTools
             var scenes = new List<EditorBuildSettingsScene>
             {
                 new EditorBuildSettingsScene(BuildMainMenu(), true),
-                new EditorBuildSettingsScene(BuildArena(), true),
-                new EditorBuildSettingsScene(BuildChapel(), true),
-                new EditorBuildSettingsScene(BuildAtrium(), true),
-                new EditorBuildSettingsScene(BuildValley(), true),
             };
+            // Capítulo I: P00, el Atrio y P01 sobre la geometría del layout JSON (bloques B y C).
+            foreach (var path in BuildChapterScenes()) scenes.Add(new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = scenes.ToArray();
-            BuildChapterBlockout(); // capítulo I, bloque B: escenas de blockout fuera de la build
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -1153,7 +1150,7 @@ namespace HollowFable.EditorTools
             var cam = MakeCamera(null, new Vector3(0.8f, 1.7f, -5.5f), new Vector3(-12.8f, -3.2f, 0f));
             var title = new GameObject("MenuPrincipal").AddComponent<TitleScreen>();
             title.cameraRig = cam.transform;
-            title.firstScene = "PrototypeArena";
+            title.firstScene = "SilentChapel";
             // La escena de título anterior (Bootstrap) queda sustituida por MainMenu.
             AssetDatabase.DeleteAsset(SceneDir + "/Bootstrap.unity");
             return Save(scene, "MainMenu");
@@ -1180,274 +1177,6 @@ namespace HollowFable.EditorTools
                 mr.receiveShadows = false;
             }
         }
-
-        // ------------------------------------------------------------- PrototypeArena
-
-        static string BuildArena()
-        {
-            var scene = NewScene("PatioDeLasVoces", out var world);
-            // Patio: castillo bajo cielo cobalto con luna (8989cf49, images1); antorchas naranjas.
-            Atmosphere(Profile("Patio", p =>
-            {
-                p.fogColor = H(0x1C1650); p.fogStart = 16f; p.fogEnd = 64f;
-                p.ambientSky = H(0x6852D4); p.ambientEquator = H(0x40308C); p.ambientGround = H(0x1A1430);
-                p.moonDirection = new Vector3(-0.45f, 0.5f, 0.75f);
-                p.moonLightIntensity = 0.85f;
-            }));
-
-            // Suelo y murallas exteriores (con almenas).
-            Solid("Suelo", world, K.Box(new Vector3(64, 1, 64), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
-            var walls = Node("Murallas", world, Vector3.zero).transform;
-            WallBox(walls, "Sur", new Vector3(0, 3, -30.5f), new Vector3(62, 6, 1));
-            WallBox(walls, "Este", new Vector3(30.5f, 3, 0), new Vector3(1, 6, 62));
-            WallBox(walls, "Oeste", new Vector3(-30.5f, 3, 0), new Vector3(1, 6, 62));
-            WallBox(walls, "NorteO", new Vector3(-16.75f, 3, 30.5f), new Vector3(28.5f, 6, 1));
-            WallBox(walls, "NorteE", new Vector3(16.75f, 3, 30.5f), new Vector3(28.5f, 6, 1));
-            Crenellations(walls, new Vector3(-30, 0, -30.5f), new Vector3(30, 0, -30.5f), 6f);
-            Crenellations(walls, new Vector3(30.5f, 0, -30), new Vector3(30.5f, 0, 30), 6f);
-            Crenellations(walls, new Vector3(-30.5f, 0, -30), new Vector3(-30.5f, 0, 30), 6f);
-
-            // Silueta de castillo (8989cf49): torres de esquina con tejado de teja verde azulado,
-            // torres que flanquean la puerta norte y fachada con rosetón rojo y azul sobre el arco.
-            var castle = Node("Castillo", world, Vector3.zero).transform;
-            Tower(castle, new Vector3(-30.5f, 0, -30.5f), 3.2f, 12f, "RoofTeal", 1);
-            Tower(castle, new Vector3(30.5f, 0, -30.5f), 3.2f, 13f, "RoofTeal", 2);
-            Tower(castle, new Vector3(-30.5f, 0, 30.5f), 3.6f, 15f, "RoofSlate", 3);
-            Tower(castle, new Vector3(30.5f, 0, 30.5f), 3.6f, 14f, "RoofSlate", 4);
-            Tower(castle, new Vector3(-5.2f, 0, 31.2f), 2.1f, 11f, "RoofTeal", 5);
-            Tower(castle, new Vector3(5.2f, 0, 31.2f), 2.1f, 11f, "RoofTeal", 6);
-            WallBox(castle, "Fachada", new Vector3(0, 8.5f, 30.8f), new Vector3(8.4f, 5f, 1.4f));
-            Crenellations(castle, new Vector3(-3.6f, 0, 30.8f), new Vector3(3.6f, 0, 30.8f), 11f);
-            RoseWindowAt(castle, new Vector3(0, 8.4f, 30.05f), 0f, 3.2f, new Color(0.75f, 0.25f, 0.45f));
-
-            // Antorchas de pared a lo largo de las murallas (charcos de luz cálida sobre piedra fría).
-            var torches = Node("Antorchas", world, Vector3.zero).transform;
-            foreach (float x in new[] { -22f, -12f, 17f, 24f }) WallTorch(torches, new Vector3(x, 2.6f, -29.95f), 0f);
-            foreach (float x in new[] { -22f, -11f, 11f, 22f }) WallTorch(torches, new Vector3(x, 2.6f, 29.95f), 180f);
-            foreach (float z in new[] { -20f, 0f, 14f }) WallTorch(torches, new Vector3(29.95f, 2.6f, z), -90f);
-            foreach (float z in new[] { -20f, 0f, 14f }) WallTorch(torches, new Vector3(-29.95f, 2.6f, z), 90f);
-
-            // Musgo en las juntas del patio, árboles secos y cadenas junto a la verja.
-            var deco = Node("Decorado", world, Vector3.zero).transform;
-            var rng = new System.Random(64);
-            for (int i = 0; i < 16; i++)
-            {
-                float side = (float)rng.NextDouble();
-                Vector3 p = side < 0.5f
-                    ? new Vector3(-28f + (float)rng.NextDouble() * 56f, 0, rng.NextDouble() < 0.5 ? -28.6f : 28.6f)
-                    : new Vector3(rng.NextDouble() < 0.5 ? -28.6f : 28.6f, 0, -28f + (float)rng.NextDouble() * 56f);
-                MossPatch(deco, p, new Vector2(1f + (float)rng.NextDouble() * 1.6f, 0.8f + (float)rng.NextDouble() * 1.2f), (float)rng.NextDouble() * 360f);
-            }
-            foreach (var p in new[] { new Vector3(-6, 0, 6), new Vector3(7, 0, -3), new Vector3(-12, 0, 18), new Vector3(12, 0, 20) })
-                MossPatch(deco, p, new Vector2(1.6f, 1.1f), p.x * 13f);
-            DeadTree(deco, new Vector3(-25f, 0, 8f), 1);
-            DeadTree(deco, new Vector3(25f, 0, -20f), 2);
-            DeadTree(deco, new Vector3(-24f, 0, -26f), 3);
-            HangingChain(deco, new Vector3(2.4f, 3.4f, -11.45f), 1.8f);
-            HangingChain(deco, new Vector3(6.2f, 3.4f, -11.45f), 1.3f);
-
-            // Muro interior con paso al oeste y la verja-atajo (se abre desde el norte).
-            var inner = Node("MuroInterior", world, Vector3.zero).transform;
-            WallBox(inner, "Tramo1", new Vector3(-28f, 1.75f, -12), new Vector3(4, 3.5f, 1), "StoneDark");
-            WallBox(inner, "Tramo2", new Vector3(-10f, 1.75f, -12), new Vector3(24, 3.5f, 1), "StoneDark");
-            WallBox(inner, "Tramo3", new Vector3(18.3f, 1.75f, -12), new Vector3(23.4f, 3.5f, 1), "StoneDark");
-            var gate = Place(_pGate, world, new Vector3(4.3f, 0, -12));
-            gate.GetComponent<ShortcutGate>().gateId = "arena_gate";
-
-            // Entrada, santuario y puntos de aparición.
-            Spawn(world, SpawnPoint.DefaultId, new Vector3(0, 0, -26), 0f);
-            var shrine = Place(_pShrine, world, new Vector3(-6, 0, -21), 30f).GetComponent<Shrine>();
-            shrine.shrineId = "arena_shrine";
-            shrine.displayName = "Santuario del Patio";
-            Spawn(world, "arena_shrine", new Vector3(-4.6f, 0, -17.6f), 20f);
-            Place(_pBrazier, world, new Vector3(-3.5f, 0, -24));
-            Place(_pBrazier, world, new Vector3(3.5f, 0, -24));
-
-            // Caseta del boticario (el duende vende pociones), contra la muralla sur.
-            Place(_pStall, world, new Vector3(9f, 0, -27.4f), 0f);
-
-            // Puerta norte → Capilla Silenciosa.
-            var arch = Place(_pArch, world, new Vector3(0, 0, 30.5f));
-            var archDoor = arch.GetComponent<SceneDoor>();
-            archDoor.targetScene = "SilentChapel";
-            archDoor.targetSpawnId = SpawnPoint.DefaultId;
-            archDoor.verb = "Entrar en la capilla";
-            Spawn(world, "from_chapel", new Vector3(0, 0, 26.5f), 180f);
-            Place(_pBrazier, world, new Vector3(-4, 0, 27));
-            Place(_pBrazier, world, new Vector3(4, 0, 27));
-
-            // Plaza central: anillo de pilares, algunos rotos.
-            var plaza = Node("Plaza", world, Vector3.zero).transform;
-            for (int i = 0; i < 8; i++)
-            {
-                float a = i / 8f * Mathf.PI * 2f + 0.2f;
-                Pillar(plaza, new Vector3(Mathf.Sin(a) * 10f, 0, 6 + Mathf.Cos(a) * 10f), i % 3 == 1 ? 2.2f : 5f, i % 3 == 1, i);
-            }
-            foreach (var bp in new[] { new Vector3(-5, 0, 0), new Vector3(5, 0, 0), new Vector3(-5, 0, 12), new Vector3(5, 0, 12), new Vector3(-20, 0, 17), new Vector3(20, 0, 17), new Vector3(-20, 0, -8), new Vector3(20, 0, -8) })
-                Place(_pBrazier, plaza, bp);
-
-            // Estatuas que observan (Percepción alterada).
-            Place(_pStatue, world, new Vector3(-14, 0, -4), 60f);
-            Place(_pStatue, world, new Vector3(14, 0, -4), -60f);
-            Place(_pStatue, world, new Vector3(0, 0, 23), 180f);
-
-            // Huecos.
-            var enemies = Node("Enemigos", world, Vector3.zero).transform;
-            foreach (var p in new[] { new Vector3(6, 0, 2), new Vector3(-7, 0, 8), new Vector3(3, 0, 14), new Vector3(14, 0, -7), new Vector3(-22, 0, -4) })
-                Place(_pHollow, enemies, p, Random.Range(0f, 360f));
-
-            // Hueco desfigurado en la plaza y grieta hacia la cripta de la capilla (ruta interna del prototipo).
-            Place(_pBrute, enemies, new Vector3(0, 0, 6), 180f);
-            var rift = Place(_pRift, world, new Vector3(24, 0, 22), -45f);
-            var riftDoor = rift.GetComponent<SceneDoor>();
-            riftDoor.targetScene = "SilentChapel";
-            riftDoor.targetSpawnId = "rift";
-
-            // Reliquia sobre un altar.
-            Solid("Altar", world, K.Box(new Vector3(1.6f, 1f, 1f), 1f), "Stone", new Vector3(-22, 0.5f, 20));
-            var relic = Place(_pRelic, world, new Vector3(-22, 1.6f, 20)).GetComponent<Relic>();
-            relic.relicId = "relic_tooth";
-            relic.displayName = "Diente de la Santa Muda";
-            relic.lore = "Nunca pronunció una oración. Dicen que por eso todas las suyas fueron escuchadas.";
-            relic.echoes = 200;
-
-            // Charca violeta (decorado): refleja la luna.
-            Part("CharcaVioleta", world, K.Box(new Vector3(7, 0.06f, 7), 0.25f), "PoolViolet", new Vector3(18, 0.03f, 13));
-            var agua = Node("SonidoAgua", world, new Vector3(18, 0.4f, 13));
-            agua.AddComponent<AudioSource>().playOnAwake = false;
-            var ae = agua.AddComponent<AmbientEmitter>();
-            ae.kind = LoopSfx.Water; ae.volume = 0.5f; ae.minDistance = 2f; ae.maxDistance = 11f;
-
-            // Ojos en el cielo que siguen al jugador (ambientación).
-            BuildSkyEyes(world);
-            Stardust(world, new Vector3(0, 4f, 4f), new Vector3(50f, 7f, 50f), 14f, H(0xA4AAE8), H(0xB7DDF5));
-            world.gameObject.AddComponent<FableSceneGuard>().fableId = "P00";
-
-            Place(_pRemnant, world, Vector3.zero);
-            PlayerAndCamera(world, new Vector3(0, 0, -26), 0f);
-            return Save(scene, "PrototypeArena");
-        }
-
-        // ------------------------------------------------------------- SilentChapel
-
-        static string BuildChapel()
-        {
-            var scene = NewScene("CapillaSilenciosa", out var world);
-            // Capilla: interior violeta con vidriera roja y haz de luz (images7). Reverberación de piedra.
-            Atmosphere(Profile("Capilla", p =>
-            {
-                p.fogColor = H(0x2E1A47); p.fogStart = 12f; p.fogEnd = 44f;
-                p.ambientSky = H(0x6A46A4); p.ambientEquator = H(0x46306E); p.ambientGround = H(0x1C1228);
-                p.skyZenith = H(0x120A2E); p.skyMid = H(0x2A1440); p.skyGround = H(0x0E0911);
-                p.cloudShadow = H(0x24112E); p.cloudLit = H(0x3F154D); p.cloudRim = H(0x93403E); p.cobalt = H(0x3A1A8C);
-                p.nebulaAmount = 0.5f;
-                p.moonDirection = new Vector3(0.3f, 0.6f, 0.7f);
-                p.moonLight = H(0x9A8CF0); p.moonLightIntensity = 0.45f;
-                p.rimColor = H(0x9088FF);
-                p.audioSnapshot = "Interior"; p.windVolume = 0.12f; p.reverb = AudioReverbPreset.StoneCorridor;
-            }));
-
-            Solid("Suelo", world, K.Box(new Vector3(24, 1, 48), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
-            Solid("Techo", world, K.Box(new Vector3(26, 1, 50), 0.25f), "StoneDark", new Vector3(0, 9.5f, 0));
-            WallBox(world, "MuroE", new Vector3(12.5f, 4.5f, 0), new Vector3(1, 9, 50));
-            WallBox(world, "MuroO", new Vector3(-12.5f, 4.5f, 0), new Vector3(1, 9, 50));
-            WallBox(world, "MuroN", new Vector3(0, 4.5f, 24.5f), new Vector3(26, 9, 1));
-            WallBox(world, "MuroS_O", new Vector3(-7.5f, 4.5f, -24.5f), new Vector3(10, 9, 1));
-            WallBox(world, "MuroS_E", new Vector3(7.5f, 4.5f, -24.5f), new Vector3(10, 9, 1));
-            WallBox(world, "MuroS_Sobre", new Vector3(0, 7f, -24.5f), new Vector3(6, 4, 1));
-
-            // Salida al patio.
-            var exit = Place(_pArch, world, new Vector3(0, 0, -24.5f), 180f);
-            var exitDoor = exit.GetComponent<SceneDoor>();
-            exitDoor.targetScene = "PrototypeArena";
-            exitDoor.targetSpawnId = "from_chapel";
-            exitDoor.verb = "Salir al patio";
-            Spawn(world, SpawnPoint.DefaultId, new Vector3(0, 0, -20.5f), 0f);
-
-            var shrine = Place(_pShrine, world, new Vector3(-8, 0, -18), 60f).GetComponent<Shrine>();
-            shrine.shrineId = "chapel_shrine";
-            shrine.displayName = "Santuario de la Capilla";
-            Spawn(world, "chapel_shrine", new Vector3(-5.6f, 0, -15.4f), 30f);
-
-            // Columnas y bancos.
-            for (int i = 0; i < 5; i++)
-            {
-                float z = -14f + i * 6.5f;
-                Solid("ColumnaO", world, K.Prism(8, 0.5f, 0.45f, 9f, 0.5f), "Stone", new Vector3(-5, 0, z), default, false);
-                Solid("ColumnaE", world, K.Prism(8, 0.5f, 0.45f, 9f, 0.5f), "Stone", new Vector3(5, 0, z), default, false);
-                if (i % 2 == 0)
-                    foreach (float sx in new[] { -1f, 1f })
-                    {
-                        // Antorcha de pared en la cara interior de la columna.
-                        var sc = Node("Antorcha", world, new Vector3(sx * 4.45f, 2.6f, z)).transform;
-                        Part("Soporte", sc, B(0.12f, 0.5f, 0.12f), "IronDark", Vector3.zero, new Vector3(0, 0, -sx * 25f));
-                        Part("Fuego", sc, K.Prism(4, 0.1f, 0f, 0.3f, 1f), "Flame", new Vector3(-sx * 0.12f, 0.3f, 0), new Vector3(0, 45, 0));
-                        PointGlow(sc, new Vector3(-sx * 0.6f, 0.4f, 0), new Color(1f, 0.55f, 0.25f), 9f, 1.5f, "GlowFire", 0.9f, 0.2f);
-                    }
-            }
-            for (int i = 0; i < 7; i++)
-            {
-                float z = -12f + i * 3f;
-                Pew(world, new Vector3(-8.5f, 0, z), 5f);
-                Pew(world, new Vector3(8.5f, 0, z), 5f);
-            }
-
-            // Presbiterio y altar.
-            Solid("Grada1", world, K.Box(new Vector3(9, 0.3f, 4.5f), 0.5f), "Stone", new Vector3(0, 0.15f, 13));
-            Solid("Grada2", world, K.Box(new Vector3(6.5f, 0.3f, 3f), 0.5f), "Stone", new Vector3(0, 0.45f, 13.5f));
-            Solid("Altar", world, K.Box(new Vector3(3, 1f, 1.2f), 1f), "Stone", new Vector3(0, 1.1f, 13.6f));
-            Part("Mantel", world, K.Box(new Vector3(3.1f, 0.05f, 1.3f), 1f), "ClothViolet", new Vector3(0, 1.62f, 13.6f));
-            for (int i = 0; i < 6; i++)
-            {
-                float x = -1.3f + i * 0.52f;
-                float h = 0.2f + (i % 3) * 0.1f;
-                Part("Vela" + i, world, K.Box(new Vector3(0.07f, h, 0.07f), 2f), "Bone", new Vector3(x, 1.65f + h * 0.5f, 13.4f));
-                Part("Llama" + i, world, K.Box(new Vector3(0.05f, 0.08f, 0.05f), 2f), "Flame", new Vector3(x, 1.65f + h + 0.04f, 13.4f));
-            }
-            PointGlow(world, new Vector3(0, 2.1f, 13.1f), new Color(1f, 0.7f, 0.4f), 7f, 2f, "GlowFire", 0.6f, 0.1f);
-            var big = Place(_pStatue, world, new Vector3(0, 0, 16.2f), 180f);
-            // Rosetón del ábside (images7): vidriera roja y azul que tiñe la nave de violeta.
-            RoseWindowAt(world, new Vector3(0, 6.4f, 23.95f), 0f, 4.2f, new Color(0.62f, 0.3f, 0.85f));
-            Stardust(world, new Vector3(0, 4f, 4f), new Vector3(20f, 7f, 40f), 10f, H(0x8C5CE0), H(0xC08CF0));
-            foreach (float x in new[] { -9f, 9f }) WallTorch(world, new Vector3(x, 2.8f, 23.95f), 180f);
-            var cdeco = Node("Musgo", world, Vector3.zero).transform;
-            foreach (var p in new[] { new Vector3(-10.5f, 0, -6), new Vector3(10.6f, 0, 4), new Vector3(-10.4f, 0, 18), new Vector3(3, 0, -21), new Vector3(10.5f, 0, -16) })
-                MossPatch(cdeco, p, new Vector2(1.2f, 1.8f), p.z * 7f);
-            big.transform.localScale = Vector3.one * 1.8f;
-
-            // Muro del ábside con verja: el atajo se abre desde la cripta secreta (+Z).
-            WallBox(world, "Absid_O", new Vector3(-8.5f, 4.5f, 17.8f), new Vector3(7f, 9, 1), "StoneDark");
-            WallBox(world, "Absid_C", new Vector3(1.35f, 4.5f, 17.8f), new Vector3(4.7f, 9, 1), "StoneDark");
-            // (el tramo x −5…−1 es el pasaje tras el altar: lo construye BuildChapelFable)
-            WallBox(world, "Absid_E", new Vector3(10.15f, 4.5f, 17.8f), new Vector3(3.7f, 9, 1), "StoneDark");
-            WallBox(world, "Absid_Sobre", new Vector3(6f, 6.8f, 17.8f), new Vector3(4.6f, 4.4f, 1), "StoneDark");
-            var gate = Place(_pGate, world, new Vector3(6f, 0, 17.8f));
-            gate.GetComponent<ShortcutGate>().gateId = "chapel_crypt_gate";
-
-            // Cripta secreta (sólo se llega por la grieta imposible del patio).
-            Spawn(world, "rift", new Vector3(0, 0, 21f), 90f);
-            Solid("AltarCripta", world, K.Box(new Vector3(1.4f, 1f, 1f), 1f), "StoneDark", new Vector3(-8, 0.5f, 21.5f));
-            var relic = Place(_pRelic, world, new Vector3(-8, 1.6f, 21.5f)).GetComponent<Relic>();
-            relic.relicId = "relic_eyelid";
-            relic.displayName = "Párpado de Cera";
-            relic.lore = "Quien lo lleva no puede cerrar los ojos. Tampoco puede dejar de soñar.";
-            relic.echoes = 400;
-            Place(_pBrazier, world, new Vector3(-10, 0, 23));
-
-            // Huecos entre los bancos.
-            var enemies = Node("Enemigos", world, Vector3.zero).transform;
-            foreach (var p in new[] { new Vector3(-8, 0, -5.5f), new Vector3(8, 0, 0.5f), new Vector3(-8, 0, 4f), new Vector3(0, 0, -4f) })
-                Place(_pHollow, enemies, p, 180f);
-
-            // P00: Sacristán Ciego, campana funeraria, pasaje y marco de salida al Atrio.
-            BuildChapelFable(world, enemies);
-            world.gameObject.AddComponent<FableSceneGuard>().fableId = "P00";
-
-            Place(_pRemnant, world, Vector3.zero);
-            PlayerAndCamera(world, new Vector3(0, 0, -20.5f), 0f);
-            return Save(scene, "SilentChapel");
-        }
-
         // ================================================================== build
 
         [MenuItem("Hollow Fable/Compilar Windows", priority = 20)]
@@ -1459,7 +1188,7 @@ namespace HollowFable.EditorTools
             {
                 scenes = new[]
                 {
-                    SceneDir + "/MainMenu.unity", SceneDir + "/PrototypeArena.unity", SceneDir + "/SilentChapel.unity",
+                    SceneDir + "/MainMenu.unity", SceneDir + "/SilentChapel.unity",
                     SceneDir + "/" + AtriumScene + ".unity", SceneDir + "/" + ValleyScene + ".unity",
                 },
                 locationPathName = Path.Combine(dir, "TheHollowFable.exe"),

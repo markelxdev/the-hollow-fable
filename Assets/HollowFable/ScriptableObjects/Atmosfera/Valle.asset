@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Valle
   m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Core.Retro.AtmosphereProfile
   fogColor: {r: 0.14901961, g: 0.15686275, b: 0.26666668, a: 1}
-  fogStart: 18
-  fogEnd: 70
+  fogStart: 30
+  fogEnd: 120
   ambientSky: {r: 0.39215687, g: 0.40784314, b: 0.5882353, a: 1}
   ambientEquator: {r: 0.26666668, g: 0.27450982, b: 0.36862746, a: 1}
   ambientGround: {r: 0.13333334, g: 0.13333334, b: 0.09411765, a: 1}

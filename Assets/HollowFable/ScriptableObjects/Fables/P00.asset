@@ -19,15 +19,17 @@ MonoBehaviour:
   entryScene: SilentChapel
   entrySpawnId: frame_return
   scenes:
-  - PrototypeArena
   - SilentChapel
   shrines:
-  - shrineId: arena_shrine
-    scene: PrototypeArena
-    displayName: Santuario del Patio
-  - shrineId: chapel_shrine
+  - shrineId: SANT_C_01
     scene: SilentChapel
-    displayName: Santuario de la Capilla
+    displayName: Claustro
+  - shrineId: SANT_C_02
+    scene: SilentChapel
+    displayName: Antesala
+  - shrineId: SANT_C_03
+    scene: SilentChapel
+    displayName: "Sacrist\xEDa final"
   bossId: boss_sacristan
   bossName: "Sacrist\xE1n Ciego"
   conclusion: Tocar la campana funeraria del altar

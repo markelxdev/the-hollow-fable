@@ -14,12 +14,15 @@ namespace HollowFable.Core
     ///            no había puntos comprados que trasladar ni coste que devolver) y los recursos actuales.
     ///   v3 → v4: se añaden el Atrio (hubUnlocked), las fábulas y los jefes vencidos, vacíos: en v3 no
     ///            existían cuadros ni jefes principales, así que la partida sigue en P00 sin nada resuelto.
+    ///   v4 → v5: geometría del capítulo I (layout JSON). El Patio desaparece (su zona es la Capilla) y los
+    ///            santuarios toman los IDs del layout: arena/chapel → SANT_C_01, atrium → SANT_H_00,
+    ///            valle → SANT_V_01. El atajo y la reliquia antiguos no tienen equivalente y se quedan como flags muertos.
     /// JsonUtility ignora los campos desconocidos, así que una partida antigua se lee sin pérdida.
     /// </summary>
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         public int version = CurrentVersion;
 
@@ -146,6 +149,20 @@ namespace HollowFable.Core
                 var legacy = JsonUtility.FromJson<LegacyFields>(json);
                 if (legacy != null && legacy.echoes > 0) data.progression.echoes = legacy.echoes;
                 data.progression.level = 1 + data.progression.PointsBought;
+            }
+            if (data.version < 5)
+            {
+                if (data.sceneName == "PrototypeArena") data.sceneName = "SilentChapel";
+                // La geometría cambió: el depósito de Ecos se conserva junto al primer santuario de su región.
+                if (data.remnantScene == "PrototypeArena" || data.remnantScene == "SilentChapel")
+                { data.remnantScene = "SilentChapel"; data.remnantPosition = new Vector3(30f, 0f, 56f); }
+                else if (data.remnantScene == "ValleDeLasCampanas") data.remnantPosition = new Vector3(40f, 2f, 89f);
+                switch (data.shrineId)
+                {
+                    case "arena_shrine": case "chapel_shrine": data.shrineId = "SANT_C_01"; break;
+                    case "atrium_shrine": data.shrineId = "SANT_H_00"; break;
+                    case "valle_shrine": data.shrineId = "SANT_V_01"; break;
+                }
             }
             try
             {

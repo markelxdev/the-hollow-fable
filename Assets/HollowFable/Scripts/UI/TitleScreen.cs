@@ -13,7 +13,7 @@ namespace HollowFable.UI
     /// </summary>
     public sealed class TitleScreen : MonoBehaviour
     {
-        public string firstScene = "PrototypeArena";
+        public string firstScene = "SilentChapel";
         [Tooltip("Cámara del escaparate; deriva alrededor de su pose inicial.")]
         public Transform cameraRig;
         [Tooltip("Amplitud de la deriva (m) y del giro (grados).")]
@@ -303,8 +303,9 @@ namespace HollowFable.UI
             switch (d.sceneName)
             {
                 case "SilentChapel": return "Capilla del Silencio";
-                case "PrototypeArena": return "Santuario del Patio";
-                default: return string.IsNullOrEmpty(d.sceneName) ? "Santuario del Patio" : d.sceneName;
+                case FableCatalog.AtriumScene: return "Atrio de las Fábulas";
+                case "ValleDeLasCampanas": return "Valle de las Campanas";
+                default: return string.IsNullOrEmpty(d.sceneName) ? "Cripta del despertar" : d.sceneName;
             }
         }
 

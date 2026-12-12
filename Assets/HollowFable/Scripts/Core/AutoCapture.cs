@@ -200,7 +200,7 @@ namespace HollowFable.Core
         /// <summary>Pase 4: tema 9-slice, pausa, opciones, interfaz en inglés y pantalla de muerte.</summary>
         IEnumerator UiStudy(PlayerController player)
         {
-            player.Motor.Teleport(new Vector3(0f, 0f, -9f), Quaternion.identity);
+            player.Motor.Teleport(Studio + new Vector3(0f, 0f, -9f), Quaternion.identity);
             PlayerCamera.Instance?.SnapBehindTarget();
             yield return new WaitForSecondsRealtime(0.5f);
 
@@ -310,7 +310,7 @@ namespace HollowFable.Core
             pcam.enabled = false;
             bool moving = true;
             Vector3 dir = Vector3.right;
-            player.transform.SetPositionAndRotation(new Vector3(-8f, 0f, -3f), Quaternion.LookRotation(dir));
+            player.transform.SetPositionAndRotation(Studio + new Vector3(-8f, 0f, -3f), Quaternion.LookRotation(dir));
             StartCoroutine(Mover(player, () => moving));
             void Frame(Vector3 offset, float lookY = 0.95f)
             {
@@ -552,7 +552,7 @@ namespace HollowFable.Core
             // Locomoción: andar, correr, reposo y desplazamientos con objetivo fijado.
             BeginSheet(4);
             rig.Pose = RigPose.Locomotion;
-            player.transform.SetPositionAndRotation(new Vector3(-12f, 0f, -6f), Quaternion.LookRotation(dir));
+            player.transform.SetPositionAndRotation(Studio + new Vector3(-12f, 0f, -6f), Quaternion.LookRotation(dir));
             Vector3[] vel = { dir * 1.6f, dir * 5.8f };
             for (int r = 0; r < 2; r++)
             {
@@ -566,7 +566,7 @@ namespace HollowFable.Core
                 }
                 var clipRig = player.GetComponent<ClipRig>();
                 if (clipRig != null) _log.AppendLine((r == 0 ? "andar" : "correr") + ": desvío medio de la cabeza " + clipRig.HeadYawBias.ToString("0.0") + "° (corregido)");
-                player.transform.position = new Vector3(-12f, 0f, -6f);
+                player.transform.position = Studio + new Vector3(-12f, 0f, -6f);
             }
             _studyVel = Vector3.zero;
             yield return new WaitForSecondsRealtime(0.6f);
@@ -579,7 +579,7 @@ namespace HollowFable.Core
             Vector3[] strafe = { left * 2.5f, -left * 2.5f, -dir * 1.4f, -dir * 3.2f };
             for (int c = 0; c < SheetCols; c++)
             {
-                player.transform.position = new Vector3(-12f, 0f, -6f);
+                player.transform.position = Studio + new Vector3(-12f, 0f, -6f);
                 _studyVel = strafe[c];
                 yield return new WaitForSecondsRealtime(0.7f);
                 Frame3q();
@@ -588,7 +588,7 @@ namespace HollowFable.Core
             _studyVel = Vector3.zero;
             SaveSheet("29_hoja_locomocion");
 
-            player.transform.position = new Vector3(-12f, 0f, -6f);
+            player.transform.position = Studio + new Vector3(-12f, 0f, -6f);
             (RigPose pose, float t)[] slash =
                 { (RigPose.Windup, 0.5f), (RigPose.Windup, 1f), (RigPose.Strike, 0.7f), (RigPose.Recover, 0.4f) };
             (RigPose pose, float t)[] four(RigPose p, float a, float b, float c, float d) =>
@@ -635,9 +635,24 @@ namespace HollowFable.Core
             foreach (var b in brains) if (b != null) b.enabled = true;
         }
 
+        /// <summary>Posición de un marcador del layout (zona o ancla) por ID en la escena activa.</summary>
+        static Vector3 Marker(string id)
+        {
+            var m = Find<LevelMarker>(x => x.id == id);
+            if (m == null) Debug.LogError("[QA capítulo] falta el marcador " + id);
+            return m != null ? m.transform.position : Vector3.zero;
+        }
+
+        static readonly Vector3 Studio = new Vector3(60f, 0f, 56f); // C02, Claustro inundado: 40 × 28 m planos
+
+        /// <summary>
+        /// QA del capítulo I (bloques A–C) sobre la geometría del layout: guardián, escudo, campana menor y su reja,
+        /// atajo, élite único, Sacristán (derrota aparte del rito), campana funeraria, salida al Atrio, cuadros,
+        /// ida y vuelta a P01, revisita sin duplicados y la presentación única de P02.
+        /// </summary>
         IEnumerator FableTour()
         {
-            _log.AppendLine("--- QA fábulas");
+            _log.AppendLine("--- QA capítulo I");
             var cat = FableCatalog.Current;
             bool order = cat.fables.Length == 10;
             for (int i = 0; order && i < 10; i++) order = cat.fables[i] != null && cat.fables[i].id == "P0" + i;
@@ -650,44 +665,101 @@ namespace HollowFable.Core
                    "sin vencer al jefe no hay conclusión ni reparación");
             Expect(!FableProgressionService.MarkBossResolved("P01", "boss_pilgrim_king"), "no se registra un jefe de un cuadro sellado");
 
-            // Acceso directo a la escena de P01 con el cuadro sellado: el guardián devuelve al Patio.
             yield return Travel(() => SceneTransition.Load("ValleDeLasCampanas", "from_atrium"), 6f);
-            Expect(Active == "PrototypeArena", "acceso directo a P01 sellado → devuelto al Patio (" + Active + ")");
-
-            yield return Travel(() => SceneTransition.Load("SilentChapel", "default"), 4.5f);
+            Expect(Active == "SilentChapel", "acceso directo a P01 sellado → devuelto a la Capilla (" + Active + ")");
             var player = PlayerController.Instance;
-            var boss = Find<BossEncounter>(b => b.fableId == "P00");
-            Expect(boss != null && boss.gameObject.activeSelf, "el Sacristán Ciego está en la capilla");
-            if (player == null || boss == null) yield break;
+            var s = GameSession.Instance;
+            if (player == null) yield break;
 
-            Face(player, new Vector3(0f, 0f, -1.5f), boss.transform.position);
-            yield return Shot("11_sacristan_ciego", 1.4f);
+            // Escudo (C01): sin él no hay parry.
+            var shield = Find<Relic>(r => r.relicId == "C_SHIELD");
+            Expect(shield != null && shield.gameObject.activeSelf && !s.HasFlag("C_SHIELD"), "escudo en C01, aún sin recoger");
+            if (shield != null)
+            {
+                Face(player, Marker("C_SHIELD") + new Vector3(-2f, 0f, -1.5f), Marker("C_SHIELD"));
+                yield return Shot("11_escudo", 1f);
+                shield.Interact(player);
+                Expect(s.HasFlag("C_SHIELD") && !shield.gameObject.activeSelf, "recoger el escudo pone C_SHIELD");
+            }
+
+            // Campana menor (C03) → reja hacia el corredor violeta.
+            var bellGate = Find<FlagGate>(g => g.gateId == "C_GATE_BELL");
+            var minorBell = Find<FlagSwitch>(w => w.flagId == "C_GATE_BELL");
+            Expect(bellGate != null && bellGate.blocker.activeSelf && minorBell != null, "reja C03→C06 cerrada y campana menor en el osario");
+            if (bellGate != null && minorBell != null)
+            {
+                Face(player, Marker("C_BELL") + new Vector3(0f, 0f, -2f), Marker("C_BELL"));
+                yield return Shot("12_campana_menor", 1f);
+                minorBell.Interact(player);
+                yield return new WaitForSecondsRealtime(0.3f);
+                Expect(!bellGate.blocker.activeSelf && SaveService.TryLoad(out var dBell) && dBell.flags.Contains("C_GATE_BELL"),
+                       "tocar la campana abre la reja y se guarda al momento");
+                Expect(!minorBell.CanInteract(player), "la campana menor no se vuelve a accionar");
+            }
+
+            // Atajo de la sacristía (C04 → S1): cerrado hasta tirar de la palanca, que está en el lado de C04.
+            var shortcut = Find<FlagGate>(g => g.gateId == "C_GATE_SHORTCUT");
+            var lever = Find<FlagSwitch>(w => w.flagId == "C_GATE_SHORTCUT");
+            Expect(shortcut != null && shortcut.blocker.activeSelf && lever != null, "atajo C04→S1 cerrado con su palanca en la sacristía");
+            if (shortcut != null && lever != null)
+            {
+                var z = Find<LevelMarker>(m => m.id == "C04");
+                Expect(z != null && Mathf.Abs(lever.transform.position.x - z.transform.position.x) < z.size.x / 2f
+                       && Mathf.Abs(lever.transform.position.z - z.transform.position.z) < z.size.z / 2f, "la palanca está dentro de C04 (lado lejano)");
+                lever.Interact(player);
+                yield return new WaitForSecondsRealtime(0.3f);
+                Expect(!shortcut.blocker.activeSelf && s.HasFlag("C_GATE_SHORTCUT"), "la palanca abre el atajo para siempre");
+            }
+
+            // Élite opcional (C05): único.
+            var elite = Find<UniqueEnemy>(u => u.flagId == "C_ELITE_DEFEATED");
+            Expect(elite != null && elite.gameObject.activeSelf, "élite CAP05 en el nicho de los párpados");
+            if (elite != null)
+            {
+                Face(player, Marker("C05") + new Vector3(-6f, 0f, 0f), elite.transform.position);
+                yield return Shot("13_elite_nicho", 1.2f);
+                elite.GetComponent<Combat.Damageable>().Kill();
+                yield return new WaitForSecondsRealtime(0.6f);
+                AI.EnemyBrain.ResetAll();
+                Expect(s.HasFlag("C_ELITE_DEFEATED") && (!elite.gameObject.activeSelf || elite.GetComponent<Combat.Damageable>().IsDead),
+                       "élite vencido: C_ELITE_DEFEATED guardado y no reaparece al descansar");
+            }
+
+            // Sacristán Ciego (C07): la derrota abre C07→C08, no el rito.
+            var bossGate = Find<FlagGate>(g => g.gateId == "C_BOSS_DEFEATED");
+            var riteGate = Find<FlagGate>(g => g.gateId == "C_RITE_DONE");
+            var boss = Find<BossEncounter>(b => b.fableId == "P00");
+            Expect(boss != null && boss.gameObject.activeSelf && bossGate != null && bossGate.blocker.activeSelf && riteGate != null && riteGate.blocker.activeSelf,
+                   "Sacristán en la catedral; salidas C07→C08 y C08→C09 cerradas");
+            if (boss == null || bossGate == null || riteGate == null) yield break;
+            Face(player, Marker("C07") + new Vector3(0f, 0f, -12f), boss.transform.position);
+            yield return Shot("14_sacristan_ciego", 1.4f);
             boss.GetComponent<Combat.Damageable>().Kill();
             yield return new WaitForSecondsRealtime(1f);
             var st = FableProgressionService.State("P00");
             Expect(st.bossResolved && !st.conclusionActed && !st.resolutionCommitted && !FableProgressionService.IsUnlocked("P01"),
                    "jefe vencido: bossResolved sin reparar; P01 sigue sellado");
+            Expect(!bossGate.blocker.activeSelf && riteGate.blocker.activeSelf, "vencer abre C07→C08; C08→C09 sigue cerrado hasta el rito");
             Expect(SaveService.TryLoad(out var afterBoss) && afterBoss.fables.Exists(f => f.id == "P00" && f.bossResolved && !f.resolutionCommitted)
                    && afterBoss.bosses.Contains("boss_sacristan"), "la derrota se guarda al momento, aparte de la reparación");
             AI.EnemyBrain.ResetAll();
             Expect(!boss.gameObject.activeSelf || boss.GetComponent<Combat.Damageable>().IsDead, "el jefe no reaparece al descansar");
 
             var bell = FindAnyObjectByType<FableBell>();
-            Expect(bell != null, "campana funeraria en el altar");
+            Expect(bell != null, "campana funeraria en el altar (C08)");
             if (bell == null) yield break;
-            Face(player, bell.transform.position + new Vector3(0.4f, -0.6f, -1.6f), bell.transform.position);
+            Face(player, bell.transform.position + new Vector3(0.4f, 0f, -1.8f), bell.transform.position);
+            yield return Shot("15_campana_funeraria", 1f);
             bell.Interact(player);
             yield return new WaitForSecondsRealtime(0.5f);
-            Expect(st.conclusionActed && !st.resolutionCommitted && !FableProgressionService.IsUnlocked("P01"),
-                   "campana tocada: pasaje abierto, reparación aún sin confirmar");
-            Face(player, new Vector3(-3f, 0f, 12.5f), new Vector3(-3f, 0f, 24f));
-            yield return Shot("12_pasaje_abierto", 1.2f);
+            Expect(st.conclusionActed && !st.resolutionCommitted && !FableProgressionService.IsUnlocked("P01") && !riteGate.blocker.activeSelf,
+                   "campana tocada: C09 abierto, reparación aún sin confirmar");
 
             var exit = Find<FramePortal>(f => f.kind == FramePortal.Kind.ConclusionExit);
-            Expect(exit != null && exit.gameObject.activeInHierarchy, "marco de salida visible tras la campana");
+            Expect(exit != null && exit.gameObject.activeInHierarchy, "marco de salida visible en C09 tras la campana");
             if (exit == null) yield break;
-            Face(player, exit.transform.position + new Vector3(0f, 0f, -2.6f), exit.transform.position);
-            yield return Shot("13_marco_salida", 1f);
+            Face(player, exit.transform.position + exit.transform.forward * 2.6f, exit.transform.position);
+            yield return Shot("16_marco_salida", 1f);
             yield return Travel(() => exit.Interact(player), 6f);
             Expect(Active == FableCatalog.AtriumScene, "cruzar el marco lleva al Atrio (" + Active + ")");
             Expect(st.resolutionCommitted && FableProgressionService.HubUnlocked, "P00 reparado y Atrio desbloqueado");
@@ -695,14 +767,10 @@ namespace HollowFable.Core
             Expect(FableProgressionService.FrameStateOf("P00") == FrameState.Repaired && FableProgressionService.FrameStateOf("P01") == FrameState.Open
                    && FableProgressionService.FrameStateOf("P02") == FrameState.Sealed, "estados de marco: P00 reparado, P01 abierto, P02 sellado");
             player = PlayerController.Instance;
-            var spawnP00 = SpawnPoint.Find("frame_P00");
-            Expect(player != null && spawnP00 != null && Vector3.Distance(player.transform.position, spawnP00.transform.position) < 0.6f,
-                   "se aparece frente al cuadro de la Capilla");
-            yield return Shot("14_atrio_llegada", 1.5f);
-            Face(player, new Vector3(-5f, 0f, -10.5f), new Vector3(-11.8f, 0f, -10.5f));
-            yield return Shot("15_atrio_cuadros", 1f);
-            Face(player, new Vector3(0f, 0f, -8f), new Vector3(0f, 0f, 6f));
-            yield return Shot("16_atrio_mesa", 6f);
+            Expect(player != null && Vector3.Distance(player.transform.position, new Vector3(22f, 0f, 35f)) < 0.6f,
+                   "llegada al Atrio en ARRIVAL_P00 (22, 0, 35)");
+            yield return Shot("17_atrio_llegada", 6f);
+            Expect(FindAnyObjectByType<Merchant>() != null, "servicio de tienda en la forja menor del Atrio");
 
             var p02 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P02");
             p02.Interact(player);
@@ -711,40 +779,52 @@ namespace HollowFable.Core
 
             var p01 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P01");
             Face(player, p01.transform.position + p01.transform.forward * 2.4f, p01.transform.position);
-            yield return Shot("17_cuadro_p01", 1f);
+            yield return Shot("18_galeria_tierra", 1f);
             yield return Travel(() => p01.Interact(player), 6f);
-            Expect(Active == "ValleDeLasCampanas" && FableProgressionService.FrameStateOf("P01") == FrameState.InProgress,
-                   "entrar en P01: Valle de las Campanas, estado EN CURSO");
-            yield return Shot("18_valle_p01", 1.5f);
-            Expect(!FableProgressionService.CommitResolution("P01") && !FableProgressionService.IsUnlocked("P02"),
-                   "P01 sin jefe ni conclusión no se repara; P02 sigue sellado");
-
             player = PlayerController.Instance;
+            Expect(Active == "ValleDeLasCampanas" && FableProgressionService.FrameStateOf("P01") == FrameState.InProgress
+                   && player != null && Vector3.Distance(player.transform.position, new Vector3(50f, 0f, 25f)) < 0.6f,
+                   "entrar en P01: Valle en V00 (50, 0, 25), estado EN CURSO");
+            yield return Shot("19_valle_llegada", 1.5f);
+            Expect(!FableProgressionService.CommitResolution("P01") && !FableProgressionService.IsUnlocked("P02"),
+                   "P01 sin jefe ni cuerda no se repara; P02 sigue sellado");
+
             var ret = Find<FramePortal>(f => f.kind == FramePortal.Kind.ReturnThreshold);
             yield return Travel(() => ret.Interact(player), 6f);
             player = PlayerController.Instance;
-            var spawnP01 = SpawnPoint.Find("frame_P01");
-            Expect(Active == FableCatalog.AtriumScene && player != null && spawnP01 != null
-                   && Vector3.Distance(player.transform.position, spawnP01.transform.position) < 0.6f,
-                   "umbral de retorno: de vuelta al Atrio frente al cuadro del Valle");
-            yield return Shot("19_atrio_vuelta", 1.2f);
+            Expect(Active == FableCatalog.AtriumScene && player != null && Vector3.Distance(player.transform.position, new Vector3(72f, 0f, 29f)) < 0.6f,
+                   "umbral de retorno: Atrio en ARRIVAL_P01 (72, 0, 29)");
 
-            // Revisitar P00: el jefe sigue vencido y salir de nuevo no duplica el sello.
+            // Revisitar P00: aparece en C09, el jefe sigue vencido y salir de nuevo no duplica el sello.
             var p00 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P00");
             yield return Travel(() => p00.Interact(player), 6f);
+            player = PlayerController.Instance;
             var bossAgain = Find<BossEncounter>(b => b.fableId == "P00");
             Expect(Active == "SilentChapel" && (bossAgain == null || !bossAgain.gameObject.activeSelf), "revisitar la Capilla: el jefe no vuelve");
+            Expect(player != null && Vector3.Distance(player.transform.position, new Vector3(60f, 1f, 201f)) < 0.6f, "revisita: llegada en C09 (60, 1, 201)");
             yield return Shot("20_capilla_revisitada", 1f);
-            player = PlayerController.Instance;
             var exit2 = Find<FramePortal>(f => f.kind == FramePortal.Kind.ConclusionExit);
             yield return Travel(() => exit2.Interact(player), 6f);
             var d = GameSession.Instance.Data;
             Expect(Active == FableCatalog.AtriumScene && d.fables.FindAll(f => f.id == "P00").Count == 1
                    && d.bosses.FindAll(b => b == "boss_sacristan").Count == 1 && !FableProgressionService.IsUnlocked("P02"),
                    "volver a salir de P00 no duplica sello ni jefe ni abre P02");
-
             Expect(SaveService.TryLoad(out var saved) && saved.version == SaveData.CurrentVersion && saved.hubUnlocked
                    && saved.fables.Exists(f => f.id == "P00" && f.resolutionCommitted), "guardar y cargar conserva Atrio y reparación");
+
+            // Bloque A: con P01 reparado (forzado: el Rey es del bloque F), P02 se presenta una sola vez y no se cruza.
+            FableProgressionService.MarkBossResolved("P01", "boss_pilgrim_king");
+            FableProgressionService.ActConclusion("P01");
+            FableProgressionService.CommitResolution("P01");
+            Expect(FableProgressionService.PendingPresentation("P02"), "P02 elegible tras P01, presentación pendiente");
+            yield return Travel(() => SceneTransition.Load(FableCatalog.AtriumScene, "frame_P01"), 9f);
+            Expect(!FableProgressionService.PendingPresentation("P02") && FableProgressionService.State("P02").presentationShown,
+                   "al llegar al Atrio se presenta la apertura de P02");
+            p02 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P02");
+            player = PlayerController.Instance;
+            p02.Interact(player);
+            yield return Shot("21_p02_fin_capitulo", 1.2f);
+            Expect(Active == FableCatalog.AtriumScene, "P02 abierto muestra «Fin del capítulo disponible» y no se cruza");
         }
 
         IEnumerator Run()
@@ -755,19 +835,21 @@ namespace HollowFable.Core
             yield return MenuStudy();
 
             GameSession.Instance.NewGame();
-            SceneTransition.Load("PrototypeArena", "default");
-            yield return Shot("02_arena_teclado", 3.5f);
-            DumpDevices("arena");
-
+            SceneTransition.Load("SilentChapel", "default");
+            yield return Shot("02_cripta_despertar", 4f);
+            DumpDevices("cripta");
             InputDeviceTracker.DebugForce(ControlScheme.Gamepad);
-            yield return Shot("03_arena_mando_ps4", 0.8f);
+            yield return Shot("03_cripta_mando_ps4", 0.8f);
 
-            // Delante del santuario: prompt "△ Arrodillarse".
-            var shrine = FindAnyObjectByType<Shrine>();
             var player = PlayerController.Instance;
+            Expect(player != null && Vector3.Distance(player.transform.position, new Vector3(60f, -4f, 15f)) < 0.6f,
+                   "nueva partida: aparece en la cripta C00 (60, −4, 15)");
+
+            // Primer santuario (S1, Claustro): prompt, menú y progresión.
+            var shrine = Find<Shrine>(x => x.shrineId == "SANT_C_01");
+            Expect(shrine != null, "santuario SANT_C_01 en el Claustro");
             if (shrine != null && player != null)
             {
-                // A 1,9 m del santuario, mirándolo.
                 var sp = SpawnPoint.Find(shrine.shrineId);
                 Vector3 dir = sp != null ? sp.transform.position - shrine.transform.position : shrine.transform.forward;
                 dir.y = 0f;
@@ -783,94 +865,40 @@ namespace HollowFable.Core
                 yield return Shot("05a_mejorar_atributos", 0.8f);
                 ShrineMenu.Close();
             }
-            else _log.AppendLine("AVISO: no hay santuario o jugador en la arena");
 
-            // Caseta del boticario: prompt, tienda y el caballero visto de frente.
-            var merchant = FindAnyObjectByType<Merchant>();
-            if (merchant != null && player != null)
-            {
-                Vector3 f = merchant.transform.forward;
-                player.Motor.Teleport(merchant.InteractionPoint + f * 1.6f, Quaternion.LookRotation(-f));
-                PlayerCamera.Instance?.SnapBehindTarget();
-                yield return Shot("05b_caseta_mercader", 1.5f);
-                GameSession.Instance.AddEchoes(300);
-                merchant.Interact(player);
-                yield return Shot("05c_tienda", 0.8f);
-                ShopMenu.Close();
-                player.Motor.Teleport(player.transform.position, Quaternion.LookRotation(f));
-                yield return Shot("05d_caballero_frente", 0.6f);
-
-                // Primeros planos con la cámara libre.
-                var pcam = PlayerCamera.Instance;
-                var cam = pcam != null ? pcam.transform : null;
-                if (cam != null)
-                {
-                    pcam.enabled = false;
-                    Vector3 mh = merchant.transform.position + Vector3.up * 1.45f - f * 0.45f;
-                    cam.position = merchant.transform.position + f * 2.2f + Vector3.up * 1.6f + merchant.transform.right * 0.4f;
-                    cam.rotation = Quaternion.LookRotation(mh - cam.position);
-                    yield return Shot("05e_duende_cerca", 0.8f);
-                    Vector3 pc = player.transform.position + Vector3.up * 1.05f;
-                    cam.position = pc + f * 2.6f + Vector3.up * 0.25f - merchant.transform.right * 0.8f;
-                    cam.rotation = Quaternion.LookRotation(pc - cam.position);
-                    yield return Shot("05f_caballero_cerca", 0.5f);
-                    pcam.enabled = true;
-                    pcam.SnapBehindTarget();
-                }
-            }
-            else _log.AppendLine("AVISO: no hay caseta del mercader en la arena");
-
-            // Iluminación nocturna: plaza con pilares y braseros, y la grieta junto a la charca.
             if (player != null)
             {
-                player.Motor.Teleport(new Vector3(0f, 0f, -9f), Quaternion.identity);
+                // Estudio en el Claustro sin enemigos alrededor.
+                foreach (var e in FindObjectsByType<AI.EnemyBrain>(FindObjectsSortMode.None)) e.gameObject.SetActive(false);
+                GameSession.Instance.SetFlag("C_SHIELD"); // el estudio de animación incluye el parry
+                player.Motor.Teleport(Studio + new Vector3(0f, 0f, -9f), Quaternion.identity);
                 PlayerCamera.Instance?.SnapBehindTarget();
-                yield return Shot("06_plaza_noche", 1.5f);
-                Vector3 from = new Vector3(19f, 0f, 9f), to = new Vector3(24f, 0f, 22f);
-                player.Motor.Teleport(from, Quaternion.LookRotation(to - from));
-                PlayerCamera.Instance?.SnapBehindTarget();
-                yield return Shot("07_grieta_charca", 1.5f);
-                player.Motor.Teleport(new Vector3(-12f, 0f, -14f), Quaternion.LookRotation(new Vector3(0.6f, 0f, 1f)));
-                PlayerCamera.Instance?.SnapBehindTarget();
-                yield return Shot("08_plaza_braseros", 1.5f);
+                yield return Shot("06_claustro", 1.5f);
 
-                // Ojos del cielo: cámara libre mirando hacia arriba, con el jugador en cuadro.
                 var eyesCam = PlayerCamera.Instance;
                 var eyesRoot = FindAnyObjectByType<SkyEyes>();
+                Expect(eyesRoot != null && eyesRoot.eyes.Length > 0, "ojos del cielo sobre la Capilla");
                 if (eyesCam != null && eyesRoot != null && eyesRoot.eyes.Length > 0)
                 {
-                    player.Motor.Teleport(new Vector3(0f, 0f, -12f), Quaternion.identity);
+                    var eyeMat = eyesRoot.eyes[0].sharedMaterial;
+                    Expect(eyeMat != null && eyeMat.shader.name == "HollowFable/SkyEyeArt" && eyeMat.GetTexture("_IrisTex") != null,
+                           "ojos del cielo con la cuenca y el iris pintados");
                     eyesCam.enabled = false;
                     var eye = eyesRoot.eyes[0].transform.position;
                     eyesCam.transform.position = player.transform.position + new Vector3(0f, 1.2f, -5f);
                     eyesCam.transform.rotation = Quaternion.LookRotation(eye - eyesCam.transform.position);
-                    yield return Shot("08b_ojos_cielo", 1.5f);
-                    var eyeMat = eyesRoot.eyes[0].sharedMaterial;
-                    Expect(eyeMat != null && eyeMat.shader.name == "HollowFable/SkyEyeArt" && eyeMat.GetTexture("_IrisTex") != null,
-                           "ojos del cielo con la cuenca y el iris pintados");
-                    // Primer plano de un ojo para ver el iris dentro de la cuenca.
-                    eyesCam.transform.position = eye + (player.transform.position - eye).normalized * 70f;
-                    eyesCam.transform.rotation = Quaternion.LookRotation(eye - eyesCam.transform.position);
-                    yield return Shot("08d_ojo_cerca", 0.6f);
-                    // Con la cámara de juego normal: los ojos asoman sobre los muros.
+                    yield return Shot("07_ojos_cielo", 1.5f);
                     eyesCam.enabled = true;
-                    player.Motor.Teleport(new Vector3(-4f, 0f, -20f), Quaternion.LookRotation(new Vector3(0.2f, 0f, 1f)));
                     eyesCam.SnapBehindTarget();
-                    yield return Shot("08c_ojos_patio", 1.5f);
                 }
-                else _log.AppendLine("AVISO: no hay ojos en el cielo del Patio");
 
                 yield return UiStudy(player);
                 yield return AnimStudy(player);
             }
 
-            SceneTransition.Load("SilentChapel", "default");
-            yield return Shot("09_capilla_silenciosa", 4.5f);
-
-            InputDeviceTracker.DebugForce(ControlScheme.KeyboardMouse);
-            yield return Shot("10_capilla_teclado", 0.8f);
-            InputDeviceTracker.DebugForce(ControlScheme.Gamepad);
-
+            // El recorrido empieza de cero, sin lo que han tocado los estudios.
+            GameSession.Instance.NewGame();
+            yield return Travel(() => SceneTransition.Load("SilentChapel", "default"), 4.5f);
             yield return FableTour();
 
             _log.Insert(0, "errores: " + _errors + "\n");

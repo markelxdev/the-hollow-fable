@@ -46,7 +46,7 @@ namespace HollowFable.World
             if (FableProgressionService.HubUnlocked)
                 SceneTransition.Load(FableCatalog.AtriumScene, "atrium_center");
             else
-                SceneTransition.Load("PrototypeArena", SpawnPoint.DefaultId);
+                SceneTransition.Load("SilentChapel", SpawnPoint.DefaultId);
         }
     }
 }

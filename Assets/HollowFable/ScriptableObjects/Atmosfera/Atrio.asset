@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Atrio
   m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Core.Retro.AtmosphereProfile
   fogColor: {r: 0.105882354, g: 0.078431375, b: 0.3137255, a: 1}
-  fogStart: 20
-  fogEnd: 70
+  fogStart: 24
+  fogEnd: 90
   ambientSky: {r: 0.36862746, g: 0.3137255, b: 0.7607843, a: 1}
   ambientEquator: {r: 0.22745098, g: 0.17254902, b: 0.4392157, a: 1}
   ambientGround: {r: 0.08627451, g: 0.07058824, b: 0.14901961, a: 1}

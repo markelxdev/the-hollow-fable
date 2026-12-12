@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Capilla
   m_EditorClassIdentifier: Assembly-CSharp::HollowFable.Core.Retro.AtmosphereProfile
   fogColor: {r: 0.18039216, g: 0.101960786, b: 0.2784314, a: 1}
-  fogStart: 12
-  fogEnd: 44
+  fogStart: 18
+  fogEnd: 70
   ambientSky: {r: 0.41568628, g: 0.27450982, b: 0.6431373, a: 1}
   ambientEquator: {r: 0.27450982, g: 0.1882353, b: 0.43137255, a: 1}
   ambientGround: {r: 0.10980392, g: 0.07058824, b: 0.15686275, a: 1}
@@ -36,7 +36,7 @@ MonoBehaviour:
   moonHalo: {r: 0.34509805, g: 0.41960785, b: 0.9137255, a: 1}
   moonSize: 0.0032
   moonLight: {r: 0.6039216, g: 0.54901963, b: 0.9411765, a: 1}
-  moonLightIntensity: 0.45
+  moonLightIntensity: 0.6
   warmLight: {r: 0.9411765, g: 0.5176471, b: 0.2509804, a: 1}
   warmIntensity: 3.4
   warmRange: 1.5

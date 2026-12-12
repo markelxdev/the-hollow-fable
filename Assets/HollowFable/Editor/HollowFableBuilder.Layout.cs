@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using HollowFable.Core.Retro;
 using HollowFable.World;
 using UnityEditor;
 using UnityEngine;
@@ -13,15 +14,14 @@ namespace HollowFable.EditorTools
     /// <summary>
     /// Capítulo I, bloque B: blockout de P00, el Atrio y P01 generado desde el contrato espacial
     /// (Docs/Chapter01/THE_HOLLOW_FABLE_P00_P01_Layout.json), en metros y con las coordenadas tal cual.
-    /// Escenas aparte (Scenes/Blockout), fuera de la build: las escenas jugables actuales no se tocan hasta
-    /// que los bloques C–F lleven su contenido a esta geometría.
+    /// Son las escenas del juego (SilentChapel, AtrioDeLasFabulas, ValleDeLasCampanas); el contenido de cada
+    /// una lo añade HollowFableBuilder.Chapter.cs.
     /// Tras generar, una comprobación estática recorre cada enlace con rayos: suelo continuo, pendiente
     /// transitable y bloqueo físico solo donde el enlace declara un gate.
     /// </summary>
     public static partial class HollowFableBuilder
     {
         const string LayoutPath = "Docs/Chapter01/THE_HOLLOW_FABLE_P00_P01_Layout.json";
-        const string BlockoutDir = SceneDir + "/Blockout";
         const float ZoneWallH = 4f, CorridorWallH = 2.5f, TowerBand = 6f, SameLevel = 3f;
 
         // ------------------------------------------------------------ datos
@@ -374,8 +374,6 @@ namespace HollowFable.EditorTools
             return cross < 0f ? 1f : -1f;
         }
 
-        static readonly HashSet<string> _interactiveGates = new HashSet<string>();
-
         /// <summary>
         /// Bloqueo del enlace en el borde de la zona a. Atajo: la primera aparición es la verja que se abre
         /// solo desde el lado de a (ShortcutGate, +Z hacia a); el resto, FlagGate. Las nieblas son triggers
@@ -419,15 +417,6 @@ namespace HollowFable.EditorTools
             m.id = k.gate; m.kind = "gate"; m.notes = k.a + "→" + k.b; m.size = new Vector3(k.width, 4f, 0.5f);
 
             float span = k.width + 1.4f; // tapa todo el hueco del muro (ancho + 2 × 0,7 m)
-            if (k.kind == "shortcut" && _interactiveGates.Add(k.gate))
-            {
-                var g = Place(_pGate, marker.transform, Vector3.zero);
-                g.GetComponent<ShortcutGate>().gateId = k.gate;
-                foreach (float side in new[] { -1f, 1f })
-                    Block("Relleno", marker.transform, marker.transform.TransformPoint(new Vector3(side * (span + 5.2f) / 4f, 2f, 0f)),
-                          new Vector3((span - 5.2f) / 2f, 4f, 0.8f), marker.transform.rotation, "StoneDark");
-                return;
-            }
             var bars = Block("Reja", marker.transform, marker.transform.TransformPoint(new Vector3(0, 2f, 0)), new Vector3(span, 4f, 0.4f), marker.transform.rotation, "Iron");
             var fg = marker.AddComponent<FlagGate>();
             fg.gateId = k.gate;
@@ -537,11 +526,12 @@ namespace HollowFable.EditorTools
             }
         }
 
-        static string BuildBlockoutScene(LayoutFile l, string regionId, string sceneName, string defaultSpawn, StringBuilder report)
+        static string BuildBlockoutScene(LayoutFile l, string regionId, string sceneName, string defaultSpawn,
+                                         Func<AtmosphereProfile> profile, Action<Transform> content, StringBuilder report)
         {
             var region = l.regions.First(r => r.id == regionId);
             var scene = NewScene(sceneName, out var world);
-            Atmosphere(Profile("Blockout", p => { p.fogStart = 80f; p.fogEnd = 240f; p.windVolume = 0f; }));
+            Atmosphere(profile());
             var zones = ZonesOf(l, regionId).ToDictionary(z => z.id);
             BuildZones(world, l, region, zones);
             BuildLinks(world, l, region, zones);
@@ -554,13 +544,14 @@ namespace HollowFable.EditorTools
                 if (s.id == defaultSpawn) start = s;
             }
             Spawn(world, HollowFable.World.SpawnPoint.DefaultId, V(start.position), start.yaw);
+            // Un brasero por zona (esquina noreste) para que el blockout se lea de noche.
+            foreach (var z in region.zones)
+                Place(_pBrazier, world, V(z.center) + new Vector3(z.sizeXZ.x / 2f - 1.6f, 0f, z.sizeXZ.y / 2f - 1.6f));
             WalkCheck(l, region, zones, report);
+            content(world);
             Place(_pRemnant, world, Vector3.zero);
             PlayerAndCamera(world, V(start.position), start.yaw);
-            RetroAssetKit.EnsureFolder(BlockoutDir);
-            string path = BlockoutDir + "/" + sceneName + ".unity";
-            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, path);
-            return path;
+            return Save(scene, sceneName);
         }
 
         /// <summary>
@@ -632,7 +623,12 @@ namespace HollowFable.EditorTools
         }
 
         /// <summary>Paso del BuildAll: valida y genera las tres escenas de blockout (fuera de la build).</summary>
-        static void BuildChapterBlockout()
+        static LayoutFile _layout;
+
+        /// <summary>Posición de un ancla del layout por ID.</summary>
+        static Vector3 A(string id) => V(_layout.interactableAnchors.First(a => a.id == id).position);
+
+        static string[] BuildChapterScenes()
         {
             var report = new StringBuilder("Layout " + LayoutPath + "\n");
             var layout = LoadLayout();
@@ -640,16 +636,19 @@ namespace HollowFable.EditorTools
             if (errors.Count > 0)
             {
                 WriteLayoutReport(report);
-                Debug.LogError("[Layout] Contrato con errores; no se genera el blockout:\n" + report);
-                return;
+                throw new Exception("[Layout] Contrato con errores; no se generan las escenas del capítulo:\n" + report);
             }
-            _interactiveGates.Clear();
             _unit = null;
-            BuildBlockoutScene(layout, "P00", "P00_SilentChapel_Blockout", "START_C00", report);
-            BuildBlockoutScene(layout, "ATR", "ATR_Atrium_Blockout", "ARRIVAL_P00", report);
-            BuildBlockoutScene(layout, "P01", "P01_BellValley_Blockout", "START_V00", report);
+            _layout = layout;
+            var paths = new[]
+            {
+                BuildBlockoutScene(layout, "P00", "SilentChapel", "START_C00", ChapelProfile, BuildChapelContent, report),
+                BuildBlockoutScene(layout, "ATR", AtriumScene, "ARRIVAL_P00", AtriumProfile, BuildAtriumContent, report),
+                BuildBlockoutScene(layout, "P01", ValleyScene, "START_V00", ValleyProfile, BuildValleyContent, report),
+            };
             WriteLayoutReport(report);
-            Debug.Log("[Layout] Blockout generado. Informe: Logs/layout_report.txt");
+            Debug.Log("[Layout] Capítulo I generado. Informe: Logs/layout_report.txt");
+            return paths;
         }
     }
 }
