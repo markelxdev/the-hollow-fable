@@ -13,13 +13,18 @@ namespace HollowFable.Core
         static Dictionary<string, string> _en;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => _en = null;
+        static void ResetStatics() { _en = null; Seen = null; }
+
+        /// <summary>QA: si no es null, guarda cada texto español que se muestra (para ver cuáles no tienen inglés).</summary>
+        public static HashSet<string> Seen;
 
         public static bool English => GameSettings.Language == "en";
 
         public static string T(string es)
         {
-            if (string.IsNullOrEmpty(es) || !English) return es;
+            if (string.IsNullOrEmpty(es)) return es;
+            Seen?.Add(es);
+            if (!English) return es;
             Load();
             return _en.TryGetValue(es, out var en) ? en : es;
         }

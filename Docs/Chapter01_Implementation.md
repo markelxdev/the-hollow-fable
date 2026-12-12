@@ -229,6 +229,36 @@ Omitido o simplificado:
 - El vendedor no cambia su línea tras reparar.
 - Ascensor sin botones de llamada por piso.
 
+## Bloque G — narrativa, idioma, cargas y medición
+
+- **Prólogo** (spec §03, unos 26 s), en `TitleScreen`:
+  - campanada a los 0,8 s;
+  - tres láminas **provisionales** dibujadas con rectángulos (procesión, puerta con vela y página en blanco);
+  - las cuatro líneas de la narradora como subtítulos ES/EN.
+  - «Nueva partida» lo reproduce y al terminar o saltarlo crea la partida.
+  - El menú tiene una entrada «Prólogo» para volver a verlo.
+  - Se salta con ✕ o ◯ desde los 0,4 s.
+- **Pantallas de carga por estado** (`SceneTransition.Caption`). Durante el fundido, como mínimo 1,6 s para leerla:
+  - **Capilla del Silencio**: «Allí abajo, una campana espera» o «El agua vuelve a correr».
+  - **Valle de las Campanas**: «La campana aún marca el paso» o «El viento se oye sin campana».
+  - **Atrio**: las velas encendidas en la mesa.
+- **Inglés**: 72 traducciones nuevas (bloques D–G). La línea del pastor se compone con piezas traducidas.
+- **QA**: `Loc.Seen` guarda cada texto que se muestra. Al final del recorrido se comprueba:
+  - que todos los textos mostrados tengan inglés (los compuestos de piezas ya traducidas no cuentan);
+  - que ni esos textos ni `en.txt` contengan nombres que el canon reserva.
+- **Rendimiento**: se miden los FPS 3 s en cada escena y se apunta el hardware en el log.
+  - Hardware: Ryzen 7 5700X, RTX 4060, 1280×720 en ventana, vSync 1 con monitor de más de 60 Hz.
+  - Medido: cripta 110 FPS de media (peor fotograma 28 ms, justo al cargar), Atrio 164, Valle 165.
+
+Pruebas ejecutadas (build de Windows + `-hfCapture`): **0 errores, 148 QA OK**, sin textos sin inglés ni nombres reservados.
+
+Omitido o pendiente:
+- No hay ilustraciones ni voz para el prólogo (láminas provisionales y sin VO).
+- Falta la toma en juego de 26–32 s (mano sobre la piedra).
+- No hay assets finales: el Rey, los peregrinos, Osric y las demás figuras siguen siendo de bloques.
+- Los textos que el recorrido no muestra (otros temas de diálogo, por ejemplo) no se comprueban y pueden faltarles traducciones.
+- La auditoría de spoilers busca solo nombres concretos, no ideas.
+
 ## Plan de los bloques siguientes
 
-- **G / H** — arte, narrativa, QA.
+- **H** — QA y build: pruebas del apartado 13, informe pass/fail/not run, métricas y backlog.
