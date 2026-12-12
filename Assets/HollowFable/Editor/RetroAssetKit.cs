@@ -117,6 +117,34 @@ namespace HollowFable.EditorTools
             GlowMat("GlowSpectral", new Color(0.5f, 0.75f, 1f), 0.9f);
             GlowMat("GlowRift", new Color(0.6f, 0.25f, 1f), 1.2f);
             GlowMat("GlowGreen", new Color(0.45f, 0.95f, 0.35f), 0.8f);
+
+            // Partículas (Pase 3): materiales en Resources/Vfx para que VfxService los cargue en juego.
+            EnsureFolder(Root + "/Resources/Vfx");
+            var star = SaveTexture("T_Star4", 64, Star4, 1, clamp: true);
+            ParticleMat("M_ParticleSoft", glow, 1f);
+            ParticleMat("M_ParticleStar", star, 1.2f);
+        }
+
+        static void ParticleMat(string name, Texture2D tex, float intensity)
+        {
+            var shader = Shader.Find("HollowFable/Particle");
+            var m = LoadOrCreate<Material>(Root + "/Resources/Vfx/" + name + ".mat", () => new Material(shader));
+            m.shader = shader;
+            m.SetTexture("_MainTex", tex);
+            m.SetFloat("_Intensity", intensity);
+            m.renderQueue = 3000;
+            EditorUtility.SetDirty(m);
+        }
+
+        /// <summary>Estrella de cuatro puntas con núcleo suave (destellos de las referencias).</summary>
+        static Color Star4(int x, int y)
+        {
+            float dx = Mathf.Abs((x + 0.5f) / 32f - 1f), dy = Mathf.Abs((y + 0.5f) / 32f - 1f);
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            float core = Mathf.Exp(-r * 9f);
+            float arms = Mathf.Exp(-dx * 26f) * Mathf.Exp(-dy * 3.2f) + Mathf.Exp(-dy * 26f) * Mathf.Exp(-dx * 3.2f);
+            float v = Mathf.Clamp01(core + arms * 0.85f) * Mathf.Clamp01(1f - r);
+            return new Color(v, v, v, 1f);
         }
 
         public Material M(string name) => _materials[name];

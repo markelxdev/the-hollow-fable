@@ -28,6 +28,8 @@ namespace HollowFable.Core
             Root.AddComponent<GameSession>();
             Root.AddComponent<InputDeviceTracker>();
             Root.AddComponent<AudioService>();
+            Root.AddComponent<HitStop>();
+            Root.AddComponent<VfxService>();
             Root.AddComponent<SceneTransition>();
             Root.AddComponent<PlayerHUD>();
             Root.AddComponent<ShrineMenu>();

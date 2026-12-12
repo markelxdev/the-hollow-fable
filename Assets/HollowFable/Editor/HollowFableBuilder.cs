@@ -262,6 +262,14 @@ namespace HollowFable.EditorTools
                 f.amount = flicker;
                 if (warm && glowMat == "GlowFire")
                 {
+                    // Llama animada y brasas (VfxService) sobre la llama de geometría ("Fuego" hermano), o bajo la luz.
+                    var flamePart = parent != null ? parent.Find("Fuego") : null;
+                    var fxNode = flamePart != null
+                        ? Node("FuegoVfx", parent, flamePart.localPosition)
+                        : Node("FuegoVfx", go.transform, new Vector3(0, -0.25f, 0));
+                    var fx = fxNode.AddComponent<AmbientVfx>();
+                    fx.kind = AmbientVfx.Kind.Fire;
+                    fx.amount = Mathf.Clamp(glowSize / 1.6f, 0.5f, 1.4f);
                     go.AddComponent<AudioSource>().playOnAwake = false;
                     var e = go.AddComponent<AmbientEmitter>();
                     e.kind = LoopSfx.Fire;
@@ -819,7 +827,7 @@ namespace HollowFable.EditorTools
             var root = new GameObject("Brasero");
             Solid("Poste", root.transform, K.Prism(6, 0.18f, 0.12f, 1.2f, 1f), "IronDark", Vector3.zero, default, false);
             Part("Cuenco", root.transform, K.Prism(6, 0.22f, 0.38f, 0.25f, 1f), "Iron", new Vector3(0, 1.2f, 0));
-            Part("Fuego", root.transform, K.Prism(4, 0.22f, 0f, 0.55f, 1f), "Flame", new Vector3(0, 1.42f, 0), new Vector3(0, 45, 0));
+            Part("Fuego", root.transform, K.Prism(4, 0.22f, 0f, 0.3f, 1f), "Flame", new Vector3(0, 1.42f, 0), new Vector3(0, 45, 0));
             PointGlow(root.transform, new Vector3(0, 1.7f, 0), new Color(1f, 0.55f, 0.22f), 8f, 2.4f, "GlowFire", 1.6f, 0.2f);
             return root;
         }
@@ -984,6 +992,14 @@ namespace HollowFable.EditorTools
             PointGlow(t, new Vector3(0, 0.5f, 1.1f), new Color(1f, 0.5f, 0.2f), 6f, 0.85f, "GlowFire", 0.9f, 0.2f);
         }
 
+        /// <summary>Polvo de estrellas que flota y titila (VfxService) en una caja.</summary>
+        static void Stardust(Transform parent, Vector3 pos, Vector3 box, float rate, Color a, Color b)
+        {
+            var fx = Node("PolvoEstrellas", parent, pos).AddComponent<AmbientVfx>();
+            fx.kind = AmbientVfx.Kind.Stardust;
+            fx.amount = rate; fx.box = box; fx.colorA = a; fx.colorB = b;
+        }
+
         /// <summary>Mancha de musgo plana sobre el suelo.</summary>
         static void MossPatch(Transform parent, Vector3 pos, Vector2 size, float yaw)
         {
@@ -1047,6 +1063,7 @@ namespace HollowFable.EditorTools
 
             Solid("Suelo", world, K.Box(new Vector3(40, 1, 40), 0.25f), "Floor", new Vector3(0, -0.5f, 0));
             Place(_pShrine, world, Vector3.zero, 200f).GetComponent<Shrine>().shrineId = "title_shrine";
+            Stardust(world, new Vector3(0, 3.5f, 0), new Vector3(26f, 7f, 26f), 12f, H(0xA4AAE8), H(0xB7DDF5));
             for (int i = 0; i < 7; i++)
             {
                 float a = i / 7f * Mathf.PI * 2f;
@@ -1204,6 +1221,7 @@ namespace HollowFable.EditorTools
 
             // Ojos en el cielo que siguen al jugador (ambientación).
             BuildSkyEyes(world);
+            Stardust(world, new Vector3(0, 4f, 4f), new Vector3(50f, 7f, 50f), 14f, H(0xA4AAE8), H(0xB7DDF5));
             world.gameObject.AddComponent<FableSceneGuard>().fableId = "P00";
 
             Place(_pRemnant, world, Vector3.zero);
@@ -1291,6 +1309,7 @@ namespace HollowFable.EditorTools
             var big = Place(_pStatue, world, new Vector3(0, 0, 16.2f), 180f);
             // Rosetón del ábside (images7): vidriera roja y azul que tiñe la nave de violeta.
             RoseWindowAt(world, new Vector3(0, 6.4f, 23.95f), 0f, 4.2f, new Color(0.62f, 0.3f, 0.85f));
+            Stardust(world, new Vector3(0, 4f, 4f), new Vector3(20f, 7f, 40f), 10f, H(0x8C5CE0), H(0xC08CF0));
             foreach (float x in new[] { -9f, 9f }) WallTorch(world, new Vector3(x, 2.8f, 23.95f), 180f);
             var cdeco = Node("Musgo", world, Vector3.zero).transform;
             foreach (var p in new[] { new Vector3(-10.5f, 0, -6), new Vector3(10.6f, 0, 4), new Vector3(-10.4f, 0, 18), new Vector3(3, 0, -21), new Vector3(10.5f, 0, -16) })

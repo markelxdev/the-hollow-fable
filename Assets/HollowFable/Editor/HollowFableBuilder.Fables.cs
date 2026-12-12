@@ -315,6 +315,8 @@ namespace HollowFable.EditorTools
             }));
             world.gameObject.AddComponent<FableSceneGuard>().fableId = "";
             world.gameObject.AddComponent<AtriumIntro>();
+            // Constelaciones de motas (image7, vídeos): el Atrio es el lugar más "estrellado".
+            Stardust(world, new Vector3(0, 3.5f, 0), new Vector3(22f, 6f, 38f), 22f, H(0xA4AAE8), H(0xE1A049));
 
             // Galería: nave de mármol, muros altos y cielo abierto.
             Solid("Suelo", world, K.Box(new Vector3(24, 1, 40), 0.25f), "FloorCobalt", new Vector3(0, -0.5f, 0));

@@ -273,6 +273,7 @@ namespace HollowFable.Core
             yield return Shot("28_voltereta", 0.05f);
 
             yield return ClipSheets(player, rig, cam, dir);
+            yield return VfxStudy(player, rig, Frame);
 
             rig.Pose = RigPose.Locomotion;
             rig.Heavy = false;
@@ -282,6 +283,45 @@ namespace HollowFable.Core
             player.enabled = true;
             pcam.enabled = true;
             pcam.SnapBehindTarget();
+        }
+
+        // ------------------------------------------------------------------ efectos y sensación de golpe (Pase 3)
+
+        IEnumerator VfxStudy(PlayerController player, CharacterRig rig, Action<Vector3, float> frame)
+        {
+            _log.AppendLine("--- QA efectos");
+            rig.Pose = RigPose.Locomotion;
+            _studyVel = Vector3.zero;
+            Vector3 front = player.transform.forward;
+            Vector3 hitPos = player.transform.position + front * 1.1f + Vector3.up * 1.25f;
+            Vector3 cut = Vector3.Cross(Vector3.up, front) * -2.6f - front * 0.6f + Vector3.up * 0.3f;
+
+            int before = VfxService.Emitted;
+            frame(cut, 1.1f);
+            VfxService.Hit(hitPos, front, true);
+            yield return Shot("32_vfx_impacto", 0.04f);
+            Expect(VfxService.Emitted > before, "impacto: chispas, icor y destello emitidos");
+
+            // Hitstop: el tiempo se congela y vuelve solo en tiempo real.
+            HitStop.Freeze(HitStop.Heavy);
+            bool frozen = Time.timeScale < 0.1f;
+            yield return new WaitForSecondsRealtime(0.12f);
+            Expect(frozen && Mathf.Approximately(Time.timeScale, 1f), "hitstop pesado: congela y restaura (" + (HitStop.Heavy * 1000f) + " ms)");
+
+            frame(cut, 1.1f);
+            VfxService.Parry(hitPos);
+            yield return Shot("33_vfx_parry", 0.05f);
+
+            frame(cut + Vector3.up * 0.4f, 1.1f);
+            VfxService.Heal(player.transform.position, 2.12f);
+            yield return Shot("34_vfx_curar", 0.45f);
+
+            bool shake = GameSettings.CameraShake;
+            GameSettings.CameraShake = false;
+            bool off = !GameSettings.CameraShake;
+            GameSettings.CameraShake = shake;
+            Expect(off && GameSettings.CameraShake == shake, "opción de temblor de cámara se guarda y se restaura");
+            yield return new WaitForSecondsRealtime(1f);
         }
 
         // ------------------------------------------------------------------ hojas de estudio de animación

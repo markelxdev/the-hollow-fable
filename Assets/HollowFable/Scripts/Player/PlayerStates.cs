@@ -216,6 +216,7 @@ namespace HollowFable.Player
             _dir.Normalize();
             _duration = _backstep ? BackstepTime : RollTime;
             AudioService.Play(Sfx.Dodge, P.transform.position);
+            VfxService.Dust(P.transform.position);
         }
 
         public override void Tick(float dt)
@@ -287,6 +288,7 @@ namespace HollowFable.Player
                 _applied = true;
                 P.Vitals.Heal(P.Vitals.maxHealth * P.healFraction);
                 AudioService.Play(Sfx.Heal, P.transform.position);
+                VfxService.Heal(P.transform.position, 2.12f);
             }
             if (Time >= Duration) P.Machine.Change(new LocomotionState(P));
         }

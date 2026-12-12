@@ -70,7 +70,18 @@ namespace HollowFable.Combat
                     Direction = to.sqrMagnitude > 0.001f ? to.normalized : transform.forward,
                 };
                 var result = target.ApplyDamage(info);
-                if (result == HitResult.Hit) AudioService.Play(Sfx.Hit, info.HitPoint);
+                if (result == HitResult.Hit)
+                {
+                    AudioService.Play(Sfx.Hit, info.HitPoint);
+                    VfxService.Hit(info.HitPoint, info.Direction, _heavy);
+                    // Hitstop: más largo al golpear con un pesado; corto cuando el golpeado es el jugador.
+                    HitStop.Freeze(target.team == Team.Player ? HitStop.Hurt : _heavy ? HitStop.Heavy : HitStop.Light);
+                }
+                else if (result == HitResult.Parried)
+                {
+                    VfxService.Parry(Vector3.Lerp(info.HitPoint, transform.position + Vector3.up * 1.3f, 0.5f));
+                    HitStop.Freeze(HitStop.Parry);
+                }
                 Connected?.Invoke(target, result);
             }
         }

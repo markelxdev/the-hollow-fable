@@ -25,9 +25,11 @@ namespace HollowFable.UI
             InputRouter.SetGameplayEnabled(false);
         }
 
+        static string ShakeLabel => "Temblor de cámara: " + (GameSettings.CameraShake ? "Sí" : "No");
+
         string[] Options => _hasSave
-            ? new[] { "Continuar", "Nueva partida", "Salir" }
-            : new[] { "Nueva partida", "Salir" };
+            ? new[] { "Continuar", "Nueva partida", ShakeLabel, "Salir" }
+            : new[] { "Nueva partida", ShakeLabel, "Salir" };
 
         void Update()
         {
@@ -39,6 +41,11 @@ namespace HollowFable.UI
             if (!InputRouter.Submit.WasPressedThisFrame()) return;
 
             AudioService.Play(Sfx.UISelect);
+            if (opts[_nav.Index] == ShakeLabel)
+            {
+                GameSettings.CameraShake = !GameSettings.CameraShake;
+                return;
+            }
             switch (opts[_nav.Index])
             {
                 case "Continuar":

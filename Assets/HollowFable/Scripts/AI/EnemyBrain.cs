@@ -299,6 +299,7 @@ namespace HollowFable.AI
             _hitbox.End();
             SetState(State.Dead);
             AudioService.Play(Sfx.EnemyDeath, transform.position);
+            VfxService.EnemyDeath(transform.position);
             if (GameSession.Instance != null) GameSession.Instance.AddEchoes(echoReward);
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
         }

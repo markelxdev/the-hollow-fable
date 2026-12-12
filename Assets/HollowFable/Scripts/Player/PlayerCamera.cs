@@ -63,7 +63,7 @@ namespace HollowFable.Player
             LateUpdate();
         }
 
-        public void Shake(float amount) => _shake = Mathf.Max(_shake, amount);
+        public void Shake(float amount) { if (HollowFable.Core.GameSettings.CameraShake) _shake = Mathf.Max(_shake, amount); }
 
         public void ToggleLock()
         {
