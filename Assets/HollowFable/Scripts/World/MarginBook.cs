@@ -60,6 +60,7 @@ namespace HollowFable.World
                 case 1:
                     foreach (var f in d.flags)
                         if (f.StartsWith(LogPrefix)) sb.Append("· ").AppendLine(Loc.T(f.Substring(LogPrefix.Length)));
+                    if (s.HasFlag("K_OSRIC_ROAD")) sb.Append("· ").AppendLine(Loc.T("Osric: la marca que dejó en la piedra apareció delante de él."));
                     break;
                 case 2:
                     foreach (var def in FableCatalog.Current.fables)
@@ -70,9 +71,15 @@ namespace HollowFable.World
                 case 3:
                     if (s.HasFlag(Maevra.Greeted)) sb.Append("· ").AppendLine(Loc.T("Maevra — espera junto a la mesa."));
                     if (s.HasFlag("NYM_MET")) sb.Append("· ").AppendLine(Loc.T("Nym — no compra nombres."));
+                    if (s.HasFlag("OSRIC_MET")) sb.Append("· ").AppendLine(Loc.T("Osric — sentado junto al mojón del Valle."));
+                    if (s.HasFlag("V_VILLAGER_MET")) sb.Append("· ").AppendLine(Loc.T("Una aldeana — espera a alguien con la marca de su umbral."));
+                    if (s.HasFlag("V_PASTOR_MET")) sb.Append("· ").AppendLine(Loc.T("Pastor de Hueso — cuida de sus ovejas."));
                     break;
                 case 4:
-                    if (FableProgressionService.State("P01").resolutionCommitted) sb.AppendLine(Loc.T("¿Quién dio la orden?"));
+                    var p01 = FableProgressionService.State("P01");
+                    if (p01.resolutionCommitted) sb.AppendLine(Loc.T("¿Quién dio la orden?"));
+                    else if (FableProgressionService.FrameStateOf("P01") == FrameState.InProgress)
+                        sb.AppendLine(Loc.T("La campana que no calla — busca el origen de la procesión."));
                     break;
             }
             return sb.Length > 0 ? sb.ToString().TrimEnd() : Loc.T("Páginas en blanco, todavía.");

@@ -790,6 +790,8 @@ namespace HollowFable.Core
                    && player != null && Vector3.Distance(player.transform.position, new Vector3(50f, 0f, 25f)) < 0.6f,
                    "entrar en P01: Valle en V00 (50, 0, 25), estado EN CURSO");
             yield return Shot("19_valle_llegada", 1.5f);
+            yield return ValleyLow(player, s);
+            player = PlayerController.Instance;
             Expect(!FableProgressionService.CommitResolution("P01") && !FableProgressionService.IsUnlocked("P02"),
                    "P01 sin jefe ni cuerda no se repara; P02 sigue sellado");
 
@@ -922,6 +924,106 @@ namespace HollowFable.Core
                 dmg.ApplyDamage(new Combat.DamageInfo { Amount = 500f, Direction = Vector3.forward, HitPoint = dmg.Center });
                 Expect(!dmg.IsDead && dmg.Health01 >= 0.999f && s.Echoes == e0, "muñeco del patio: aguanta y no da ecos");
             }
+        }
+
+        /// <summary>Bloque E: título, Osric, insignia y aldeana, ciclo de la procesión y campanillas, campos, ovejas y puente.</summary>
+        IEnumerator ValleyLow(PlayerController player, GameSession s)
+        {
+            Expect(s.HasFlag("V_INTRO"), "título «Valle de las Campanas» en la primera llegada");
+
+            var osric = Find<DialogueNPC>(n => n.displayName == "Osric");
+            Expect(osric != null, "Osric junto al mojón (V01)");
+            if (osric != null)
+            {
+                Face(player, osric.transform.position + osric.transform.forward * 2f, osric.transform.position);
+                osric.Interact(player);
+                Expect(ChoiceMenu.IsOpen && ChoiceMenu.Options.Length == 4 && s.HasFlag("OSRIC_MET"), "Osric: O01 y tres preguntas");
+                yield return Shot("19a_osric", 0.6f);
+                ChoiceMenu.Pick(0);
+                Expect(ChoiceMenu.Body != null && ChoiceMenu.Body.Contains("rey prometió") && s.HasFlag("K_OSRIC_ROAD"), "«¿La campana?» → O02 y testimonio K_OSRIC_ROAD");
+                ChoiceMenu.Pick(3);
+                Expect(!ChoiceMenu.IsOpen, "despedirse de Osric");
+            }
+
+            var token = Find<Relic>(r => r.relicId == "V_TOKEN_PICKED");
+            var villager = Find<DialogueNPC>(n => n.displayName == "Aldeana");
+            Expect(token != null && villager != null, "insignia en V03 y aldeana en la plaza");
+            if (token != null && villager != null)
+            {
+                villager.Interact(player);
+                Expect(ChoiceMenu.Options.Length == 3, "sin la insignia no se puede mencionar la marca");
+                ChoiceMenu.Pick(-1);
+                token.Interact(player);
+                int e0 = s.Echoes;
+                villager.Interact(player);
+                Expect(ChoiceMenu.Options.Length == 4, "con la insignia aparece «He visto una marca igual»");
+                ChoiceMenu.Pick(1);
+                Expect(s.HasFlag("V_TOKEN_SHOWN") && s.Echoes == e0 + 60 && ChoiceMenu.Options.Length == 3, "mostrarla: A04, 60 ecos una sola vez");
+                ChoiceMenu.Pick(-1);
+            }
+
+            var proc = FindAnyObjectByType<Procession>();
+            var gateBell = Find<LocalBell>(b => b.flagId == "V_GATE_FIELD");
+            var fieldGate = Find<FlagGate>(g => g.gateId == "V_GATE_FIELD");
+            Expect(proc != null && gateBell != null && fieldGate != null && fieldGate.blocker.activeSelf, "procesión en V03, campanilla y reja de los campos cerrada");
+            if (proc != null && gateBell != null && fieldGate != null)
+            {
+                var hostile = proc.pilgrims[0];
+                Expect(!proc.Active && hostile.Held, "antes de llegar, los peregrinos rezan");
+                Face(player, new Vector3(117, 3, 106), hostile.transform.position); // tramo protegido, ya dentro de V03
+                yield return new WaitForSecondsRealtime(0.4f);
+                Expect(proc.Active && proc.Current == Procession.Phase.Prayer, "al entrar empieza el ciclo en ORACIÓN");
+                yield return Shot("19b_procesion_oracion", 1.3f);
+                Expect(proc.Current == Procession.Phase.Warn, "toque de demostración: AVISO");
+                yield return new WaitForSecondsRealtime(1.4f);
+                Expect(proc.Current == Procession.Phase.March && !hostile.Held, "MARCHA: los hostiles vuelven a cazar");
+                gateBell.Ring();
+                Expect(proc.Current == Procession.Phase.Prayer && hostile.Held && s.HasFlag("V_GATE_FIELD"), "campanilla: fuerza ORACIÓN y abre la reja para siempre");
+                yield return new WaitForSecondsRealtime(0.2f);
+                Expect(!fieldGate.blocker.activeSelf, "reja de los campos abierta");
+                Expect(!gateBell.CanInteract(player), "la campanilla tiene enfriamiento");
+            }
+
+            var fieldBell = Find<LocalBell>(b => b.movers.Length == 2);
+            Expect(fieldBell != null, "campana de campo en V04");
+            if (fieldBell != null)
+            {
+                var serpent = fieldBell.movers[1];
+                float d0 = Vector3.Distance(serpent.transform.position, fieldBell.moveTo[1]);
+                fieldBell.Ring();
+                Expect(fieldBell.movers[0].Held && serpent.Held, "campana de campo: atrae al peregrino y retira a la serpiente");
+                yield return new WaitForSecondsRealtime(1.5f);
+                Expect(Vector3.Distance(serpent.transform.position, fieldBell.moveTo[1]) < d0 - 1f, "la serpiente camina hacia su nido");
+            }
+
+            var pastoral = Find<LocalBell>(b => b.callsSheep);
+            Expect(pastoral != null && Sheep.All.Count == 3, "campana pastoral y tres ovejas");
+            if (pastoral != null)
+            {
+                int e1 = s.Echoes;
+                foreach (var sh in Sheep.All) sh.speed = 30f; // acelera la caminata solo para la prueba
+                Face(player, new Vector3(70, 3, 158), new Vector3(70, 3, 165));
+                pastoral.Ring();
+                yield return Shot("19c_ovejas", 2.5f);
+                Expect(Sheep.All.TrueForAll(sh => sh.Home) && s.HasFlag(Sheep.Reunited) && s.Echoes == e1 + 100, "las tres ovejas en el cercado: 100 ecos y SHEEP_REUNITED");
+                yield return new WaitForSecondsRealtime(3.2f);
+                pastoral.Ring();
+                yield return new WaitForSecondsRealtime(0.3f);
+                Expect(s.Echoes == e1 + 100, "volver a tocar no repite el premio");
+            }
+
+            var bridgeLever = Find<FlagSwitch>(w => w.flagId == "V_BRIDGE_OPEN");
+            var bridge = Find<FlagGate>(g => g.gateId == "V_BRIDGE_OPEN");
+            Expect(bridgeLever != null && bridge != null && bridge.blocker.activeSelf, "puente V06 cerrado con su palanca en el molino");
+            if (bridgeLever != null && bridge != null)
+            {
+                bridgeLever.Interact(player);
+                yield return new WaitForSecondsRealtime(0.2f);
+                Expect(!bridge.blocker.activeSelf, "la palanca baja el puente al refugio");
+            }
+            Expect(PlayerController.Instance != null && !PlayerController.Instance.Vitals.IsDead && !HUDMessages.DeathShown, "el recorrido del Valle no mata al jugador");
+            Expect(MarginBook.Page(3).Contains("Osric") && MarginBook.Page(1).Contains("Osric"), "el libro registra a Osric y su testimonio");
+            AI.EnemyBrain.ResetAll();
         }
 
         IEnumerator Run()

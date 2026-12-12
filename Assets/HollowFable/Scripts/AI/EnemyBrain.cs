@@ -29,6 +29,9 @@ namespace HollowFable.AI
         [Tooltip("Falso para jefes vencidos: no vuelven al descansar.")]
         public bool respawns = true;
 
+        [Tooltip("Orante/neutral: no busca al jugador hasta que le hacen daño.")]
+        public bool passive;
+
         [Header("Comportamiento")]
         public float walkSpeed = 1.4f;
         public float chaseSpeed = 3.3f;
@@ -57,6 +60,8 @@ namespace HollowFable.AI
         Vector3 _wanderTarget;
         float _nextWander;
         bool _aware;
+        float _holdUntil;
+        Vector3? _holdTarget;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -105,6 +110,38 @@ namespace HollowFable.AI
             SetState(State.Idle);
         }
 
+        /// <summary>True mientras una campana lo retiene (oración, retirada, llamada).</summary>
+        public bool Held => Time.time < _holdUntil;
+
+        /// <summary>
+        /// Reacción a una campana local: deja de cazar y, si hay destino, camina hasta él durante <paramref name="seconds"/>.
+        /// Un golpe ya lanzado termina antes de reaccionar. 0 segundos lo libera.
+        /// </summary>
+        public void Hold(float seconds, Vector3? target = null)
+        {
+            _holdUntil = Time.time + seconds;
+            _holdTarget = target;
+            if (seconds > 0f) _aware = false;
+        }
+
+        void TickHold()
+        {
+            if (_state == State.Chase) SetState(State.Idle);
+            Vector3 to = _holdTarget.HasValue ? _holdTarget.Value - transform.position : Vector3.zero;
+            to.y = 0f;
+            if (to.magnitude > 0.5f)
+            {
+                _motor.Move(to.normalized * walkSpeed * 1.6f);
+                _motor.Face(to, 240f);
+                Pose(RigPose.Locomotion, 0f, walkSpeed * 1.6f / chaseSpeed);
+            }
+            else
+            {
+                _motor.Move(Vector3.zero);
+                Pose(RigPose.Locomotion, 0f, 0f);
+            }
+        }
+
         void SetState(State s)
         {
             _state = s;
@@ -121,6 +158,7 @@ namespace HollowFable.AI
 
             var player = PlayerTarget;
             const float speedMult = 1f;
+            if ((passive || Held) && (_state == State.Idle || _state == State.Chase)) { TickHold(); return; }
 
             switch (_state)
             {
@@ -279,6 +317,8 @@ namespace HollowFable.AI
         void OnDamaged(DamageInfo info)
         {
             if (_state == State.Dead) return;
+            passive = false; // amenazado: deja de ser neutral
+            _holdUntil = 0f;
             if (!_aware) { _aware = true; if (_state == State.Idle) SetState(State.Chase); }
 
             // Golpe crítico durante el tambaleo por parry.

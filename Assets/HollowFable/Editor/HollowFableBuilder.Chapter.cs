@@ -283,6 +283,177 @@ namespace HollowFable.EditorTools
             world.gameObject.AddComponent<FableSceneGuard>().fableId = "P01";
             BuildFrame(world, "UmbralRetorno", A("V_RETURN_ENTRY"), 0f, "P01", FramePortal.Kind.ReturnThreshold, "Atrio");
             Spawn(world, "from_atrium", new Vector3(50, 0, 25), 0f);
+            var title = world.gameObject.AddComponent<SceneTitle>();
+            title.flag = "V_INTRO";
+            title.title = "Valle de las Campanas";
+            title.subtitle = "La campana que no calla — Busca el origen de la procesión.";
+
+            // V01: Osric junto al mojón de las tres marcas.
+            var stone = Node("Mojon", world, new Vector3(57, 1, 57)).transform;
+            Solid("Piedra", stone, B(0.7f, 1.6f, 0.5f, 1f), "Stone", new Vector3(0, 0.8f, 0));
+            for (int i = 0; i < 3; i++) Part("Marca", stone, B(0.5f, 0.05f, 0.02f), "Bone", new Vector3(0, 1.0f + i * 0.08f, -0.26f), new Vector3(0, 0, -12 + i * 12));
+            var osric = Figure(world, "Osric", A("OSRIC"), 200f, "IronDark", true);
+            Part("Espada", osric.transform, B(0.06f, 1.1f, 0.12f), "IronDark", new Vector3(0.45f, 0.55f, 0.2f), new Vector3(0, 0, -12));
+            Talker(osric, "Osric", "OSRIC_MET",
+                "«He llegado a esta aldea tantas veces que ya no sé si alguna vez salí de ella».",
+                "«Mira hacia la torre, no hacia sus pies».", null,
+                T("¿La campana?", "«Su rey prometió que nadie volvería a perderse. Ahora caminan incluso quienes llegaron».", sets: "K_OSRIC_ROAD"),
+                T("¿Por qué no te vas?", "«La última vez dejé una marca en esa piedra. La encontré delante de mí».", sets: "K_OSRIC_ROAD"),
+                T("¿Quieres venir conmigo?", "«No todavía. Quiero oír cómo suena el valle cuando calla».", hiddenIf: "V_ROPE_RELEASED"));
+
+            // V02: plaza con pozo octogonal, la aldeana y el vendedor.
+            var well = Node("Pozo", world, new Vector3(80, 2, 86)).transform;
+            Solid("Brocal", well, K.Prism(8, 1.3f, 1.3f, 0.8f, 1f), "Stone", Vector3.zero, default, false);
+            Part("Agua", well, K.Prism(8, 1.05f, 1.05f, 0.02f, 1f), "GlowSpectral", new Vector3(0, 0.5f, 0));
+            var villager = Figure(world, "Aldeana", A("V_VILLAGER"), 30f, "ClothRag", false);
+            Part("Insignia", villager.transform, B(0.14f, 0.18f, 0.03f), "Wood", new Vector3(0, 1.35f, 0.19f));
+            Talker(villager, "Aldeana", "V_VILLAGER_MET",
+                "«¿Has visto a mi marido? Llevaba la marca de nuestro umbral».", null, null,
+                T("No", "«Entonces aún esperaré»."),
+                T("He visto una marca igual", "«Era una marca de muchas casas. Quisiera que fuera la suya».",
+                  requires: "V_TOKEN_PICKED", hiddenIf: "V_TOKEN_SHOWN", sets: "V_TOKEN_SHOWN", echoes: 60),
+                T("¿Qué sucede aquí?", "«Las ventanas están abiertas desde hace años. Nadie sabe cuándo volverán»."));
+            var trader = Place(_pStall, world, A("V_TRADER"), 90f).GetComponentInChildren<Merchant>();
+            trader.displayName = "Vendedor de la plaza";
+            trader.greetings = new[] { "Si la torre suena, cierra la puerta. Si no suena, también." };
+            trader.shopLine = "Si la torre suena, cierra la puerta. Si no suena, también.";
+            trader.farewell = "Cierra la puerta al salir.";
+
+            // V03: procesión de tres peregrinos (dos hostiles según el ciclo, uno orante) y la campanilla del portón.
+            var foes = Node("Enemigos", world, Vector3.zero).transform;
+            var e01 = Foe(foes, _pHollow, "V_E01_Peregrino", new Vector3(124, 3, 114), 200f, 85f, 50);
+            var e02 = Foe(foes, _pHollow, "V_E02_Peregrino", new Vector3(135, 3, 116), 200f, 85f, 50);
+            var n01 = Foe(foes, _pHollow, "V_N01_Orante", new Vector3(142, 3, 120), 230f, 85f, 0);
+            n01.passive = true;
+            var procession = Node("Procesion", world, new Vector3(130, 3, 115)).AddComponent<Procession>();
+            procession.pilgrims = new[] { e01, e02 };
+            var gateBell = Bell(world, "V_FIELD_BELL", "V_GATE_FIELD",
+                "La campanilla abre la reja de los campos. Los peregrinos se arrodillan.");
+            gateBell.procession = procession;
+            procession.bell = gateBell.swing;
+            var token = Node("Insignia", world, A("V_TOKEN") + Vector3.up * 0.5f).AddComponent<Relic>();
+            Part("Tabla", token.transform, B(0.22f, 0.3f, 0.04f), "Wood", Vector3.zero);
+            token.relicId = "V_TOKEN_PICKED";
+            token.displayName = "Insignia de madera";
+            token.lore = "Una marca de umbral tallada en dos líneas, caída junto a unas huellas.";
+            token.echoes = 0;
+
+            // V04: campos de bronce. Campanero, peregrino y serpiente por sectores; la campana de campo solo cambia conducta.
+            Foe(foes, _pBrute, "V_E03_CampaneroSinCuello", new Vector3(162, 4, 143), 180f, 130f, 85);
+            var e04 = Foe(foes, _pHollow, "V_E04_Peregrino", new Vector3(180, 4, 137), 270f, 85f, 50);
+            var serpent = Foe(foes, _pBrute, "V_E05_Serpiente", new Vector3(188, 4, 160), 200f, 170f, 110);
+            serpent.transform.localScale = new Vector3(1.1f, 0.7f, 1.4f);
+            var fieldBell = Bell(world, "V_LOCAL_BELL", null, "Un peregrino acude a la llamada; la serpiente se repliega a su nido.");
+            fieldBell.movers = new[] { e04, serpent };
+            fieldBell.moveTo = new[] { new Vector3(175, 4, 148), new Vector3(196, 4, 168) };
+            var chest = Node("Cofre", world, new Vector3(184, 4, 142)).transform;
+            Solid("Caja", chest, B(1.0f, 0.6f, 0.6f, 1f), "WoodDark", new Vector3(0, 0.3f, 0));
+            var loot = Node("Contenido", chest, new Vector3(0, 0.9f, 0)).AddComponent<Relic>();
+            Part("Brillo", loot.transform, B(0.2f, 0.2f, 0.2f), "Bronze", Vector3.zero);
+            loot.relicId = "V_CHEST_V04";
+            loot.displayName = "Escama sonora";
+            loot.lore = "Vibra un poco cuando suena una campana lejos. Alguien pagaría por ella.";
+            loot.echoes = 120;
+
+            // V-S2: molino quieto y la palanca del puente (V06).
+            var mill = Node("Molino", world, new Vector3(126, 4, 173)).transform;
+            Solid("Torre", mill, K.Prism(8, 2.2f, 1.6f, 7f, 1f), "Stone", Vector3.zero, default, false);
+            for (int i = 0; i < 4; i++) Part("Aspa", mill, B(0.4f, 5f, 0.1f), "WoodDark", new Vector3(0, 6.2f, -1.9f), new Vector3(0, 0, 20 + 90 * i));
+            Lever(world, "V_BRIDGE_LEVER", "V_BRIDGE_OPEN", "El puente del molino baja. Ya se puede volver al refugio por arriba.");
+
+            // V05: Pastor de Hueso, tres ovejas esqueléticas, cercado y campana pastoral.
+            var pastor = Figure(world, "PastorDeHueso", new Vector3(72, 3, 171), 200f, "Bone", false);
+            Part("Cayado", pastor.transform, B(0.06f, 2.2f, 0.06f), "WoodDark", new Vector3(0.45f, 1.1f, 0.1f));
+            Talker(pastor, "Pastor de Hueso", "V_PASTOR_MET",
+                "«No se han perdido. Solo siguen un sonido que no les pertenece».", null,
+                new[] { O("V_ROPE_RELEASED", "«Ahora escuchan mejor»."), O(Sheep.Reunited, "«Ya recuerdan dónde dormir».") },
+                T("¿Cómo las reúno?", "«Toca la campana del prado. Las que la oigan volverán al cercado»."));
+            var pen = new Vector3(70, 3, 165);
+            var fence = Node("Cercado", world, pen).transform;
+            foreach (var (pos, size) in new[] { (new Vector3(0, 0.4f, 3), new Vector3(6, 0.8f, 0.12f)), (new Vector3(-3, 0.4f, 0), new Vector3(0.12f, 0.8f, 6)),
+                                                (new Vector3(3, 0.4f, 0), new Vector3(0.12f, 0.8f, 6)), (new Vector3(-2, 0.4f, -3), new Vector3(2, 0.8f, 0.12f)),
+                                                (new Vector3(2, 0.4f, -3), new Vector3(2, 0.8f, 0.12f)) })
+                Part("Valla", fence, B(size.x, size.y, size.z, 1f), "WoodDark", pos);
+            var penSpots = new[] { new Vector3(-1.4f, 0, 0.8f), new Vector3(1.4f, 0, 0.8f), new Vector3(0, 0, -0.8f) };
+            var sheepAt = new[] { new Vector3(56, 3, 152), new Vector3(80, 3, 151), new Vector3(93, 3, 178) };
+            for (int i = 0; i < 3; i++)
+            {
+                var sh = Node("Oveja_V_N0" + (3 + i), world, sheepAt[i], new Vector3(0, i * 120, 0));
+                Part("Cuerpo", sh.transform, B(0.5f, 0.35f, 0.8f), "Bone", new Vector3(0, 0.55f, 0));
+                Part("Cabeza", sh.transform, B(0.22f, 0.26f, 0.3f), "Bone", new Vector3(0, 0.75f, 0.5f));
+                foreach (var x in new[] { -0.17f, 0.17f })
+                foreach (var z in new[] { -0.28f, 0.28f })
+                    Part("Pata", sh.transform, B(0.06f, 0.4f, 0.06f), "Bone", new Vector3(x, 0.2f, z));
+                var sheep = sh.AddComponent<Sheep>();
+                sheep.sheepId = "V_N0" + (3 + i);
+                sheep.pen = pen + penSpots[i];
+            }
+            var pastoral = Bell(world, "V_PASTOR_BELL", null, null);
+            pastoral.callsSheep = true;
+            pastoral.cooldown = 3f;
+
+            // V13 y V07.
+            Log(world, "P01-L03", "Tablilla de caminante",
+                "«Desde aquí se ven las casas. Mi hermano pasó tres veces por delante de la suya sin detenerse. Cuando le llamé, me pidió que esperara a la campana».");
+            Foe(foes, _pHollow, "V_E06_Viuda", new Vector3(187, 7, 187), 180f, 125f, 90);
+            Foe(foes, _pHollow, "V_E07_Viuda", new Vector3(212, 7, 194), 250f, 125f, 90);
+        }
+
+        // ------------------------------------------------------------- ayudas del Valle
+
+        static EnemyBrain Foe(Transform parent, GameObject prefab, string name, Vector3 pos, float yaw, float hp, int echoes)
+        {
+            var e = Enemy(parent, prefab, name, pos, yaw);
+            e.GetComponent<Damageable>().maxHealth = hp;
+            var brain = e.GetComponent<EnemyBrain>();
+            brain.echoReward = echoes;
+            return brain;
+        }
+
+        /// <summary>Figura de bloque para NPC (sentado o de pie) con su color de ropa.</summary>
+        static GameObject Figure(Transform parent, string name, Vector3 pos, float yaw, string cloth, bool seated)
+        {
+            var go = Node(name, parent, pos, new Vector3(0, yaw, 0));
+            float y = seated ? -0.5f : 0f;
+            if (seated) Solid("Asiento", go.transform, B(0.8f, 0.45f, 0.6f, 1f), "Stone", new Vector3(0, 0.22f, -0.1f));
+            Solid("Cuerpo", go.transform, K.Prism(6, 0.34f, 0.2f, 1.3f, 1f), cloth, new Vector3(0, 0.15f + y + 0.35f, 0), default, false);
+            Part("Cabeza", go.transform, B(0.22f, 0.26f, 0.24f), "Bone", new Vector3(0, 1.95f + y, 0));
+            return go;
+        }
+
+        static DialogueNPC.Topic T(string label, string line, string requires = null, string hiddenIf = null, string sets = null, int echoes = 0) =>
+            new DialogueNPC.Topic { label = label, line = line, requires = requires, hiddenIf = hiddenIf, sets = sets, echoes = echoes };
+
+        static DialogueNPC.Override O(string flag, string line) => new DialogueNPC.Override { flag = flag, line = line };
+
+        static DialogueNPC Talker(GameObject go, string name, string metFlag, string greeting, string repeat,
+                                  DialogueNPC.Override[] overrides, params DialogueNPC.Topic[] topics)
+        {
+            var d = go.AddComponent<DialogueNPC>();
+            d.displayName = name;
+            d.metFlag = metFlag;
+            d.greeting = greeting;
+            d.repeat = repeat ?? "";
+            d.overrides = overrides ?? new DialogueNPC.Override[0];
+            d.topics = topics;
+            d.radius = 2.4f;
+            return d;
+        }
+
+        /// <summary>Campana local repetible en un ancla del layout (poste, travesaño y campana que se balancea).</summary>
+        static LocalBell Bell(Transform parent, string anchor, string flag, string message)
+        {
+            var go = Node("Campana_" + anchor, parent, A(anchor));
+            Solid("Poste", go.transform, K.Prism(6, 0.08f, 0.08f, 2.2f, 2f), "IronDark", Vector3.zero, default, false);
+            Part("Travesano", go.transform, B(0.9f, 0.08f, 0.08f), "IronDark", new Vector3(0, 2.2f, 0));
+            var pivot = Node("Pivote", go.transform, new Vector3(0.3f, 2.15f, 0));
+            Part("Campana", pivot.transform, K.Prism(8, 0.1f, 0.3f, 0.45f, 2f), "Bronze", new Vector3(0, -0.48f, 0));
+            var b = go.AddComponent<LocalBell>();
+            b.flagId = flag;
+            b.message = message;
+            b.swing = pivot.transform;
+            b.radius = 2.2f;
+            return b;
         }
     }
 }

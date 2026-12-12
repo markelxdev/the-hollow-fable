@@ -6,7 +6,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: box_1,2_0,3_0,45_2
+  m_Name: 
   serializedVersion: 12
   m_SubMeshes:
   - serializedVersion: 2

@@ -143,7 +143,47 @@ Omitido a propósito: lanza, catalizador, hechizo de ascua y resina de Nym (el j
 básico de Nym (el escudo de C01 se puede recoger volviendo a P00); materiales de la forja (no hay sistema de
 materiales); Osric y P01-FACT (bloques E/F); voz de Maevra; inglés solo para las líneas nuevas que da la especificación.
 
+## Bloque E — Valle, zonas bajas
+
+- **V00**: título «Valle de las Campanas» con el objetivo «La campana que no calla» (una vez); el libro lo lista en
+  Preguntas mientras P01 está en curso.
+- **NPC con preguntas** (`DialogueNPC`, mismo panel que Maevra; nunca encierran):
+  - Osric (V01) junto al mojón de tres marcas: O01, O02/O03 (registran K_OSRIC_ROAD), O04 antes de reparar y
+    repetición «Mira hacia la torre…». OSRIC_MET.
+  - Aldeana (V02): A01, A02, A03; «He visto una marca igual» solo con la insignia V_TOKEN → A04, V_TOKEN_SHOWN y 60 Ecos
+    una sola vez.
+  - Pastor de Hueso (V05): PAST01; «Ya recuerdan dónde dormir» con las ovejas reunidas; «Ahora escuchan mejor» tras reparar.
+  - Vendedor de la plaza (caseta del mercader) con su línea.
+- **Procesión de V03** (`Procession`): ORACIÓN 12 s → AVISO 1,2 s (la campana se balancea y suena) → MARCHA 10 s.
+  Empieza al entrar en la zona, con un toque de demostración la primera vez; con P01 reparado se queda en oración.
+  Dos peregrinos hostiles en el ciclo y un orante neutral (`EnemyBrain.passive`: no caza hasta que le pegan).
+- **Campanas locales** (`LocalBell`, repetibles con enfriamiento):
+  - V_FIELD_BELL fuerza 6 s de oración y abre la reja de los campos para siempre (V_GATE_FIELD).
+  - V_LOCAL_BELL (V04) atrae al peregrino a (175,4,148) y retira la serpiente a su nido 8 s.
+  - La campana pastoral llama a las ovejas.
+  La reacción va en `EnemyBrain.Hold(segundos, destino)`: el golpe en curso termina antes de obedecer.
+- **Ovejas** (`Sheep`): caminan al cercado al oír la campana; cada llegada guarda su ID (no cuenta dos veces); con
+  las tres, 100 Ecos y SHEEP_REUNITED una sola vez.
+- **V04**: Campanero sin Cuello (130/85), peregrino (85/50) y serpiente (170/110) por sectores; cofre con «escama
+  sonora» (120 Ecos, persistente).
+- **V-S2**: molino de aspas quietas y la palanca que baja el puente V06 (V_BRIDGE_OPEN).
+- **V13**: tablilla P01-L03. **V07**: las dos viudas (125/90).
+- Insignia de madera V_TOKEN en (137,3,108).
+
+Pruebas ejecutadas (build de Windows + `-hfCapture`): **0 errores, 119 QA OK**, incluidos Osric, la insignia y la
+aldeana, el ciclo de la procesión con la campanilla, la campana de campo, las ovejas (premio único), el puente y que
+el recorrido no mata al jugador. WalkCheck 41/41.
+
+Omitido o simplificado:
+- Enemigos con modelos provisionales (Hueco, Hueco desfigurado); la serpiente es un Hueco desfigurado aplanado y las
+  viudas no vuelan.
+- Sin arrodillarse visible: en oración se quedan quietos.
+- Sin coordinador de atacantes, cono de visión ni investigación.
+- Pastor sin defensa si se le ataca. Sin mula VAL05, casas accesibles, cintas ni lana.
+- Stock del vendedor = pociones existentes. Escama y material como Ecos.
+- Las ovejas atraviesan la cerca (sin colisión) y caminan en línea recta.
+
 ## Plan de los bloques siguientes
 
-- **E / F — Valle**: zonas bajas, luego torre y Rey; la cuerda llama a `CommitResolution("P01")`, que ya deja P02 elegible.
+- **F — Valle alto**: torre (T0–T3, ascensor, P01-L01/L02), pasarela, Rey de los Peregrinos y la cuerda, que llama a `CommitResolution("P01")` y deja P02 elegible.
 - **G / H** — arte, narrativa, QA.
