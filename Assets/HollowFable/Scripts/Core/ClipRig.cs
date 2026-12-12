@@ -421,7 +421,8 @@ namespace HollowFable.Core
             if (weight < 0.01f) return;
 
             // Andar y correr comparten fase (los apoyos caen en 0 y 0,5 de ambos ciclos); la cadencia sigue a la velocidad.
-            float run = Mathf.InverseLerp(references[0], references[1], speed);
+            // Umbral de las propias tomas: la de andar (0,82 m/s) resbalaría a la velocidad de andar del juego (3,4 m/s).
+            float run = Mathf.InverseLerp(walkReference, runReference, speed);
             float walkRate = Mathf.Clamp(speed / walkReference, 0.5f, maxCadence);
             float runRate = Mathf.Clamp(speed / runReference, 0.5f, maxCadence);
             _hPhase = Mathf.Repeat(_hPhase + dt * Mathf.Lerp(walkRate / _hWalk.length, runRate / _hRun.length, run), 1f);
