@@ -132,7 +132,11 @@ Por cada personaje deja `<nombre>_rig.blend`, la fuente editable con malla, Arma
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python ArtSource\rig_characters.py -- todos
 ```
 
-**Animaciones de captura (jugador)**: el caballero se mueve con clips de Mixamo del pack de espada grande, copiados de `Downloads/SOULS` a `Art/Animations/Mixamo/` con nombres en castellano: `Reposo`, `Andar`, `Correr`, `AndarAtras`, `CorrerAtras`, `LateralIzq`, `LateralDer` (y su versión corriendo), `Tajo1`, `Tajo3`, `TajoPesado`, `Parry`, `Curar`, `Impacto`, `Voltereta`, `PasoAtras` y `Muerte`. `Editor/HumanoidClips.cs` los importa como Humanoid. La orientación y la altura van horneadas en la pose, para que el cuerpo baje al rodar o caer. El avance no se hornea: se descarta, así cada clip va en el sitio y el desplazamiento lo pone el controlador. También crea `Caballero_Avatar.asset`, un avatar Humanoid para el esqueleto de Blender cuya pose T sale de girar brazos y piernas hasta su eje ideal.
+**Animaciones de captura (jugador)**: el caballero se mueve con clips de Mixamo copiados a `Art/Animations/Mixamo/` con nombres en castellano:
+- Del *Sword And Shield Pack* (`Downloads/Sword and Shield Pack.zip`), estilo espada de una mano: `Reposo`, `Andar`, `Correr`, `AndarAtras`, `CorrerAtras`, `LateralIzq`, `LateralDer` (y su versión corriendo), `Tajo1` (slash), `Tajo2` (attack 4), `TajoPesado` (slash 4, de arriba abajo), `Parry` (block), `Curar` (casting 2), `Impacto` y `Muerte`.
+- De `Downloads/SOULS`: `Voltereta` y `PasoAtras`.
+
+`Editor/HumanoidClips.cs` los importa como Humanoid. La orientación y la altura van horneadas en la pose, para que el cuerpo baje al rodar o caer. El avance no se hornea: se descarta, así cada clip va en el sitio y el desplazamiento lo pone el controlador. También crea `Caballero_Avatar.asset`, un avatar Humanoid para el esqueleto de Blender cuya pose T sale de girar brazos y piernas hasta su eje ideal.
 
 En juego, `ClipRig` reproduce los clips con un PlayableGraph y lee el mismo contrato que `CharacterRig` (Pose, PoseT, Heavy, Mirror), así que los estados del jugador no cambian:
 - **Locomoción**: mezcla reposo, andar y correr en ocho direcciones según la velocidad local real del personaje, con fase común y velocidad de reproducción ajustada para que los pies no patinen.

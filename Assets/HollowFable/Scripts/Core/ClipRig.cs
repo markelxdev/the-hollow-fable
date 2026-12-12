@@ -5,7 +5,7 @@ using UnityEngine.Playables;
 namespace HollowFable.Core
 {
     /// <summary>
-    /// Anima un personaje Humanoid con clips de captura de movimiento (Mixamo, pack de espada grande) mediante
+    /// Anima un personaje Humanoid con clips de captura de movimiento (Mixamo, pack de espada y escudo) mediante
     /// un <see cref="PlayableGraph"/> sin AnimatorController. Lee el mismo contrato que <see cref="CharacterRig"/>
     /// (Pose, PoseT, Heavy, Mirror) para que los estados del jugador no cambien, y desactiva la animación
     /// procedural de ese componente.
@@ -27,7 +27,7 @@ namespace HollowFable.Core
         public AnimationClip idle;
         public AnimationClip walk, run, walkBack, runBack, leftWalk, leftRun, rightWalk, rightRun;
         [Tooltip("Velocidad (m/s) a la que se grabaron: andar, correr, atrás andar/correr, izq andar/correr, der andar/correr.")]
-        public float[] references = { 1.1f, 4.37f, 1.02f, 2.64f, 1.17f, 2.39f, 1.27f, 3.16f };
+        public float[] references = { 1.5f, 4.14f, 1.13f, 4.4f, 1.08f, 3.46f, 1.23f, 3.4f };
 
         [Header("Acciones")]
         public AnimationClip slashA, slashB, heavy, parry, heal, stagger, roll, backstep, death;
@@ -56,9 +56,9 @@ namespace HollowFable.Core
         /// <summary>Tramos (0..1) de cada tajo: fin de la carga, fin del golpe y fin de la recuperación.</summary>
         static readonly Vector3[] SlashWindows =
         {
-            new Vector3(0.38f, 0.60f, 0.95f), // tajo diagonal
-            new Vector3(0.38f, 0.60f, 0.92f), // tajo horizontal
-            new Vector3(0.30f, 0.45f, 0.95f), // golpe pesado
+            new Vector3(0.32f, 0.48f, 0.85f), // tajo (slash)
+            new Vector3(0.37f, 0.53f, 0.85f), // segundo tajo del combo (attack 4)
+            new Vector3(0.52f, 0.65f, 0.92f), // golpe pesado de arriba abajo (slash 4)
         };
 
         void OnEnable()
@@ -234,7 +234,7 @@ namespace HollowFable.Core
                     return 1f - Smooth(0.6f, 1f, t);
                 case RigPose.Heal:
                     clip = Heal;
-                    time = Mathf.Lerp(0f, 0.3f, t);
+                    time = Mathf.Lerp(0f, 0.97f, t);
                     return 1f - Smooth(0.8f, 1f, t);
                 case RigPose.Stagger:
                     clip = Stagger; snap = true;

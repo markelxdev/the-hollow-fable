@@ -14,7 +14,7 @@ namespace HollowFable.EditorTools
     public static class HumanoidClips
     {
         const string Dir = "Assets/HollowFable/Art/Animations/Mixamo";
-        const string Marker = "hf-clip-v2";
+        const string Marker = "hf-clip-v3";
 
         static readonly string[] Loops =
             { "Reposo", "Andar", "Correr", "AndarAtras", "CorrerAtras", "LateralIzq", "LateralIzqCorrer", "LateralDer", "LateralDerCorrer" };
@@ -169,7 +169,7 @@ namespace HollowFable.EditorTools
             c.rightWalk = Clip("LateralDer");
             c.rightRun = Clip("LateralDerCorrer");
             c.slashA = Clip("Tajo1");
-            c.slashB = Clip("Tajo3");
+            c.slashB = Clip("Tajo2");
             c.heavy = Clip("TajoPesado");
             c.parry = Clip("Parry");
             c.heal = Clip("Curar");

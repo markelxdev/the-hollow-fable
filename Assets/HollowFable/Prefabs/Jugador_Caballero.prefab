@@ -520,16 +520,16 @@ MonoBehaviour:
   rightWalk: {fileID: -203655887218126122, guid: dad74c802640c7042a15262a28f22ac1, type: 3}
   rightRun: {fileID: -203655887218126122, guid: f22f09c8d35949241824f071796bb560, type: 3}
   references:
-  - 1.1
-  - 4.37
-  - 1.02
-  - 2.64
-  - 1.17
-  - 2.39
-  - 1.27
-  - 3.16
+  - 1.5
+  - 4.14
+  - 1.13
+  - 4.4
+  - 1.08
+  - 3.46
+  - 1.23
+  - 3.4
   slashA: {fileID: -203655887218126122, guid: 56ba4ac786006df4abc763c878c5f8d9, type: 3}
-  slashB: {fileID: -203655887218126122, guid: 244ad364565cb5c46990e00bbcab4a53, type: 3}
+  slashB: {fileID: -203655887218126122, guid: 33ccc957be34cf14a8b08dbf56cb2ec7, type: 3}
   heavy: {fileID: -203655887218126122, guid: 343af5e737468b04bbcd3630da801831, type: 3}
   parry: {fileID: -203655887218126122, guid: a4692a5befb302d43a3e94bf984dde82, type: 3}
   heal: {fileID: -203655887218126122, guid: 4bbd799e665f22c4889df399b65a0e13, type: 3}
