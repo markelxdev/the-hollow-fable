@@ -43,7 +43,9 @@ namespace HollowFable.UI
             new Row("Ataque ligero", () => InputRouter.LightAttack),
             new Row("Ataque pesado", () => InputRouter.HeavyAttack),
             new Row("Parry", () => InputRouter.Parry),
+            new Row("Hechizo · arte", () => InputRouter.Special),
             new Row("Curarse (frasco)", () => InputRouter.Heal),
+            new Row("Equipo: armas y agarre", () => InputRouter.CycleRight),
             new Row("Interactuar", () => InputRouter.Interact),
             new Row("Fijar objetivo", () => InputRouter.LockOn),
         };

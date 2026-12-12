@@ -22,6 +22,7 @@ namespace HollowFable.Input
 
         static InputActionMap _player, _ui;
         static InputAction _move, _look, _dodge, _lightAttack, _heavyAttack, _parry, _heal, _interact, _lockOn, _toggleControls;
+        static InputAction _jump, _special, _cycleRight, _cycleLeft, _toggleGrip, _cycleConsumable, _guard;
         static InputAction _navigate, _submit, _cancel, _pause;
 
         public static InputActionMap PlayerMap { get { EnsureCreated(); return _player; } }
@@ -57,6 +58,15 @@ namespace HollowFable.Input
         /// <summary>Pausa: OPTIONS en el mando, Esc en teclado.</summary>
         public static InputAction Pause { get { EnsureCreated(); return _pause; } }
 
+        // V3.3 §02: salto, L2 contextual y cruceta de equipo. Guard existe sin binding definitivo (remapeable).
+        public static InputAction Jump { get { EnsureCreated(); return _jump; } }
+        public static InputAction Special { get { EnsureCreated(); return _special; } }
+        public static InputAction CycleRight { get { EnsureCreated(); return _cycleRight; } }
+        public static InputAction CycleLeft { get { EnsureCreated(); return _cycleLeft; } }
+        public static InputAction ToggleGrip { get { EnsureCreated(); return _toggleGrip; } }
+        public static InputAction CycleConsumable { get { EnsureCreated(); return _cycleConsumable; } }
+        public static InputAction Guard { get { EnsureCreated(); return _guard; } }
+
         public static bool GameplayEnabled => PlayerMap.enabled;
 
         /// <summary>Activa o bloquea las acciones de juego (menús, transiciones, muerte).</summary>
@@ -77,6 +87,7 @@ namespace HollowFable.Input
             _ui?.Dispose();
             _player = _ui = null;
             _move = _look = _dodge = _lightAttack = _heavyAttack = _parry = _heal = _interact = _lockOn = _toggleControls = null;
+            _jump = _special = _cycleRight = _cycleLeft = _toggleGrip = _cycleConsumable = _guard = null;
             _navigate = _submit = _cancel = _pause = null;
         }
 
@@ -102,11 +113,19 @@ namespace HollowFable.Input
             _look.AddBinding("<Mouse>/delta", groups: kbm);
             _look.AddBinding("<Gamepad>/rightStick", groups: pad);
 
-            _dodge = Button(_player, "Dodge", "<Keyboard>/space", "<Gamepad>/buttonSouth");            // ✕
+            // Mapa V3.3 §02. En PS4: ◯ esquiva/sprint, ✕ salto, L1 parry, L2 especial, □ consumible.
+            _dodge = Button(_player, "DodgeSprint", "<Keyboard>/leftShift", "<Gamepad>/buttonEast");    // Círculo
+            _jump = Button(_player, "Jump", "<Keyboard>/space", "<Gamepad>/buttonSouth");               // ✕
             _lightAttack = Button(_player, "LightAttack", "<Mouse>/leftButton", "<Gamepad>/rightShoulder"); // R1
             _heavyAttack = Button(_player, "HeavyAttack", "<Mouse>/rightButton", "<Gamepad>/rightTrigger"); // R2
-            _parry = Button(_player, "Parry", "<Keyboard>/q", "<Gamepad>/leftTrigger");                // L2
-            _heal = Button(_player, "Heal", "<Keyboard>/r", "<Gamepad>/buttonWest");                   // Cuadrado
+            _parry = Button(_player, "Parry", "<Keyboard>/q", "<Gamepad>/leftShoulder");               // L1
+            _special = Button(_player, "ContextSpecial", "<Keyboard>/f", "<Gamepad>/leftTrigger");     // L2
+            _heal = Button(_player, "UseConsumable", "<Keyboard>/r", "<Gamepad>/buttonWest");          // Cuadrado
+            _cycleRight = Button(_player, "CycleRight", "<Keyboard>/rightArrow", "<Gamepad>/dpad/right");
+            _cycleLeft = Button(_player, "CycleLeft", "<Keyboard>/leftArrow", "<Gamepad>/dpad/left");
+            _toggleGrip = Button(_player, "ToggleTwoHand", "<Keyboard>/upArrow", "<Gamepad>/dpad/up");
+            _cycleConsumable = Button(_player, "CycleConsumable", "<Keyboard>/downArrow", "<Gamepad>/dpad/down");
+            _guard = _player.AddAction("Guard", InputActionType.Button);                                // sin binding
             _interact = Button(_player, "Interact", "<Keyboard>/e", "<Gamepad>/buttonNorth");          // Triángulo
             _lockOn = Button(_player, "LockOn", "<Mouse>/middleButton", "<Gamepad>/rightStickPress");  // R3
 

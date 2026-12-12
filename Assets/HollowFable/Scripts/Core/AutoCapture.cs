@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using HollowFable.Combat;
 using HollowFable.Fables;
 using HollowFable.Gear;
 using HollowFable.Input;
@@ -356,6 +357,34 @@ namespace HollowFable.Core
             Expect(GearService.AssignSlot(k, 1, true, 1, kc) && k.right[1] == kc, "asignar un arma bloqueada a una ranura inactiva se permite");
             Expect(!GearService.AssignSlot(k, 1, true, 0, kc) && k.right[0] == ks && k.weapons.Count == 2, "activar un arma bloqueada no: nada cambia y no se pierde nada");
             Expect(GearSave.NewGame().right[0] != GearSave.NewGame().right[0], "cada arma nueva tiene su propio GUID");
+
+            // Fase C: pulsar / mantener ◯ con el umbral de 0,18 s, sin depender de los fotogramas.
+            var th = new TapHold();
+            th.Step(true, false, true, 10f);
+            bool tap = th.Step(false, true, false, 10.17f);
+            th.Step(true, false, true, 20f);
+            th.Step(false, false, true, 20.18f);
+            bool held = th.Holding, tapAfterHold = th.Step(false, true, false, 20.5f);
+            Expect(tap && held && !tapAfterHold && !th.Holding, "◯: soltar antes de 0,18 s esquiva; mantener corre y al soltar no rueda");
+
+            // Fase C: qué hace L2 con cada configuración (sin acción de respaldo).
+            var q = new GearSave();
+            string qs = q.AddWeapon(GearCatalog.StarterSword), qd = q.AddWeapon("DAGA_CEREMONIAL"), qe = q.AddWeapon("ESPADON_VIGILIA");
+            q.AddItem(GearCatalog.Shield); q.AddItem(GearCatalog.MinorFlame);
+            SpecialAction L2(string r, string l, bool two, int f = 99) { q.right[0] = r; q.left[0] = l; q.twoHand = two; q.rightIndex = q.leftIndex = 0; return SpecialResolver.Resolve(q, f); }
+            var spell = L2(qs, GearCatalog.MinorFlame, false);
+            Expect(spell.kind == SpecialKind.Spell && spell.manaCost == 12, "L2: espada + Llama Menor lanza el hechizo (12 de maná)");
+            Expect(L2(GearSave.Empty, GearCatalog.MinorFlame, false).kind == SpecialKind.None, "L2: hechizo sin arma derecha no hace nada");
+            Expect(L2(qs, GearCatalog.Shield, false).kind == SpecialKind.None && L2(qs, GearSave.Empty, false).kind == SpecialKind.None,
+                   "L2: con escudo o mano vacía no hay acción de respaldo");
+            var syn = L2(qs, qd, false);
+            Expect(syn.kind == SpecialKind.Synergy && syn.id == SpecialResolver.CrossCut, "L2: espada corta + daga da el Corte Cruzado");
+            var art = L2(qd, GearSave.Empty, true);
+            Expect(art.kind == SpecialKind.Art && art.id == "PASO_HENDIDO", "L2: daga a dos manos usa su arte");
+            Expect(L2(qe, GearSave.Empty, true).kind == SpecialKind.None, "L2: arma sin arte a dos manos no hace nada");
+            string qc = q.AddWeapon("MANDOBLE_RUDIMENTARIO");
+            Expect(L2(qc, GearCatalog.MinorFlame, false, 1).kind == SpecialKind.None && L2(qc, GearCatalog.MinorFlame, false).kind == SpecialKind.Spell,
+                   "L2: con equipo inválido no hay acción; con válido sí");
         }
 
         /// <summary>Texto armado con piezas que ya pasaron por Loc (otra cadena vista dentro, o un formato «{0}» rellenado).</summary>
@@ -810,6 +839,28 @@ namespace HollowFable.Core
                 var gear = s.Data.gear;
                 Expect(gear.items.Contains(GearCatalog.Shield) && gear.left.Contains(GearCatalog.Shield)
                        && GearService.Evaluate(gear, GearService.Strength).IsValid, "el escudo pasa al inventario y a una ranura izquierda");
+
+                // Fase C en juego: L2 con Llama Menor cobra el maná una sola vez, al comprometer, y lanza el proyectil.
+                int li = gear.leftIndex;
+                string prevLeft = gear.left[li];
+                gear.AddItem(GearCatalog.MinorFlame);
+                gear.left[li] = GearCatalog.MinorFlame;
+                player.Mana.Set(5f);
+                player.RequestSpecial();
+                yield return new WaitForSeconds(0.2f);
+                Expect(player.Machine.Current is LocomotionState && Mathf.Approximately(player.Mana.Value, 5f), "L2 sin maná suficiente: no lanza y no gasta");
+                player.Mana.Refill();
+                float m0 = player.Mana.Value;
+                int fired = SpellBolt.Fired;
+                player.RequestSpecial();
+                yield return new WaitForSeconds(0.2f);
+                Expect(player.Machine.Current is SpellState && Mathf.Approximately(player.Mana.Value, m0), "L2 empieza el hechizo sin cobrar todavía");
+                yield return new WaitForSeconds(1f);
+                Expect(Mathf.Approximately(player.Mana.Value, m0 - 12f) && SpellBolt.Fired == fired + 1 && player.Machine.Current is LocomotionState,
+                       "Llama Menor: un proyectil y 12 de maná, una sola vez");
+                player.Mana.Refill();
+                gear.left[li] = prevLeft;
+                gear.items.Remove(GearCatalog.MinorFlame);
             }
 
             // Campana menor (C03) → reja hacia el corredor violeta.

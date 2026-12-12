@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HollowFable.Core;
 
 namespace HollowFable.Gear
 {
@@ -47,15 +48,15 @@ namespace HollowFable.Gear
         {
             var ev = new GearEvaluation { Capacity2 = 60 + 3 * (strength - 1) };
             var msgs = new List<string>();
-            if (busy) Fail(ev, msgs, GearReason.Busy, "Ahora no se puede cambiar de equipo.");
+            if (busy) Fail(ev, msgs, GearReason.Busy, Loc.T("Ahora no se puede cambiar de equipo."));
 
             var r = Resolve(p.right, inv, ev, msgs);
             var l = p.twoHand ? default((GearDefinition def, string guid)) : Resolve(p.left, inv, ev, msgs);
             var right = r.def;
             var left = l.def;
 
-            if (right != null && right.kind != GearKind.Weapon) Fail(ev, msgs, GearReason.InvalidHand, right.name + " solo va en la mano izquierda.");
-            if (r.guid != null && r.guid == l.guid) Fail(ev, msgs, GearReason.DuplicateInstance, "La misma arma no puede ocupar las dos manos.");
+            if (right != null && right.kind != GearKind.Weapon) Fail(ev, msgs, GearReason.InvalidHand, Loc.F("{0} solo va en la mano izquierda.", Loc.T(right.name)));
+            if (r.guid != null && r.guid == l.guid) Fail(ev, msgs, GearReason.DuplicateInstance, Loc.T("La misma arma no puede ocupar las dos manos."));
 
             int weight = armorWeight;
             bool rightWeapon = right != null && right.kind == GearKind.Weapon;
@@ -63,8 +64,8 @@ namespace HollowFable.Gear
             {
                 if (rightWeapon)
                 {
-                    if (!GearCatalog.Family(right.familyId).twoHand) Fail(ev, msgs, GearReason.UnsupportedGrip, right.name + " no admite dos manos.");
-                    Need(ev, msgs, strength, GearCatalog.F2(right), GearReason.StrengthTwoHand, right.name + " a dos manos");
+                    if (!GearCatalog.Family(right.familyId).twoHand) Fail(ev, msgs, GearReason.UnsupportedGrip, Loc.F("{0} no admite dos manos.", Loc.T(right.name)));
+                    Need(ev, msgs, strength, GearCatalog.F2(right), GearReason.StrengthTwoHand, Loc.F("{0} a dos manos", Loc.T(right.name)));
                     weight += right.weight;
                 }
             }
@@ -73,8 +74,8 @@ namespace HollowFable.Gear
                 bool leftWeapon = left != null && left.kind == GearKind.Weapon;
                 if (rightWeapon)
                 {
-                    if (!GearCatalog.Family(right.familyId).oneHand) Fail(ev, msgs, GearReason.UnsupportedGrip, right.name + " no admite una mano.");
-                    Need(ev, msgs, strength, GearCatalog.F1(right), GearReason.StrengthOneHand, right.name + " a una mano");
+                    if (!GearCatalog.Family(right.familyId).oneHand) Fail(ev, msgs, GearReason.UnsupportedGrip, Loc.F("{0} no admite una mano.", Loc.T(right.name)));
+                    Need(ev, msgs, strength, GearCatalog.F1(right), GearReason.StrengthOneHand, Loc.F("{0} a una mano", Loc.T(right.name)));
                     weight += right.weight;
                 }
                 if (left != null)
@@ -82,21 +83,21 @@ namespace HollowFable.Gear
                     weight += left.weight;
                     if (leftWeapon)
                     {
-                        if (!GearCatalog.Family(left.familyId).oneHand) Fail(ev, msgs, GearReason.UnsupportedGrip, left.name + " no admite una mano.");
-                        Need(ev, msgs, strength, GearCatalog.F1(left), GearReason.StrengthOneHand, left.name + " a una mano");
+                        if (!GearCatalog.Family(left.familyId).oneHand) Fail(ev, msgs, GearReason.UnsupportedGrip, Loc.F("{0} no admite una mano.", Loc.T(left.name)));
+                        Need(ev, msgs, strength, GearCatalog.F1(left), GearReason.StrengthOneHand, Loc.F("{0} a una mano", Loc.T(left.name)));
                     }
-                    else if (left.kind == GearKind.Shield) Need(ev, msgs, strength, left.requirement, GearReason.StrengthOneHand, left.name);
+                    else if (left.kind == GearKind.Shield) Need(ev, msgs, strength, left.requirement, GearReason.StrengthOneHand, Loc.T(left.name));
                 }
                 if (rightWeapon && leftWeapon)
                 {
                     if (!GearCatalog.Family(right.familyId).dual || !GearCatalog.Family(left.familyId).dual)
-                        Fail(ev, msgs, GearReason.UnsupportedGrip, "Esta pareja no admite doble empuñadura.");
-                    Need(ev, msgs, strength, DualRequirement(GearCatalog.F1(right), GearCatalog.F1(left)), GearReason.StrengthDual, "Dos armas");
+                        Fail(ev, msgs, GearReason.UnsupportedGrip, Loc.T("Esta pareja no admite doble empuñadura."));
+                    Need(ev, msgs, strength, DualRequirement(GearCatalog.F1(right), GearCatalog.F1(left)), GearReason.StrengthDual, Loc.T("Dos armas"));
                 }
             }
 
             ev.Weight = weight;
-            if (2 * weight > ev.Capacity2) Fail(ev, msgs, GearReason.OverCapacity, "Carga " + weight + " / " + ev.Capacity.ToString("0.#") + ": demasiado peso.");
+            if (2 * weight > ev.Capacity2) Fail(ev, msgs, GearReason.OverCapacity, Loc.F("Carga {0} / {1}: demasiado peso.", weight, ev.Capacity.ToString("0.#")));
             ev.Tier = 4 * weight <= ev.Capacity2 ? MobilityTier.Light : 8 * weight <= 3 * ev.Capacity2 ? MobilityTier.Medium : MobilityTier.Heavy;
             ev.Message = string.Join(" ", msgs);
             return ev;
@@ -119,14 +120,14 @@ namespace HollowFable.Gear
                 if (d != null) return (d, w.guid);
             }
             else if (inv.items.Contains(entry) && GearCatalog.Def(entry) != null) return (GearCatalog.Def(entry), null);
-            Fail(ev, msgs, GearReason.MissingItem, "Ese objeto ya no está en el inventario.");
+            Fail(ev, msgs, GearReason.MissingItem, Loc.T("Ese objeto ya no está en el inventario."));
             return (null, null);
         }
 
         static void Need(GearEvaluation ev, List<string> msgs, int strength, int required, GearReason reason, string what)
         {
             if (required > ev.RequiredStrength) ev.RequiredStrength = required;
-            if (strength < required) Fail(ev, msgs, reason, what + ": requiere Fuerza " + required + " (tienes " + strength + ").");
+            if (strength < required) Fail(ev, msgs, reason, Loc.F("{0}: requiere Fuerza {1} (tienes {2}).", what, required, strength));
         }
 
         static void Fail(GearEvaluation ev, List<string> msgs, GearReason reason, string msg)

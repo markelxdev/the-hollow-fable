@@ -358,3 +358,33 @@ Vibra un poco cuando suena una campana lejos. Alguien pagaría por ella. || It h
 ¿Cómo las reúno? || How do I gather them?
 ¿Qué sucede aquí? || What is happening here?
 ¿Vienes al Atrio? || Will you come to the Atrium?
+{0} a dos manos || {0}, two-handed
+{0} a una mano || {0}, one-handed
+{0} solo va en la mano izquierda. || {0} only goes in the left hand.
+{0} no admite dos manos. || {0} cannot be held in two hands.
+{0} no admite una mano. || {0} cannot be held in one hand.
+{0}: requiere Fuerza {1} (tienes {2}). || {0}: requires Strength {1} (you have {2}).
+Ahora no se puede cambiar de equipo. || You cannot change equipment right now.
+Carga {0} / {1}: demasiado peso. || Load {0} / {1}: too heavy.
+Dos armas || Two weapons
+Esta pareja no admite doble empuñadura. || This pair cannot be dual-wielded.
+Ese objeto ya no está en el inventario. || That item is no longer in your inventory.
+La misma arma no puede ocupar las dos manos. || The same weapon cannot fill both hands.
+No tienes maná suficiente. || Not enough mana.
+Equipo: armas y agarre || Gear: weapons and grip
+Hechizo · arte || Spell · art
+dos manos || two hands
+vacía || empty
+Espada corta inicial || Starting short sword
+Daga ceremonial || Ceremonial dagger
+Estoque gastado || Worn rapier
+Estoque dorado ritual || Gilded ritual rapier
+Estoque real ornamentado || Ornate royal rapier
+Espada larga del peregrino || Pilgrim's longsword
+Lanza de procesión || Procession spear
+Maza del campanero || Bell-ringer's mace
+Espadón de vigilia || Vigil greatsword
+Mandoble gigante rudimentario || Crude giant greatsword
+Mandoble de la campana || Bell greatsword
+Escudo de la cripta || Crypt shield
+Llama Menor || Lesser Flame

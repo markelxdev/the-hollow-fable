@@ -1,5 +1,6 @@
 using HollowFable.Combat;
 using HollowFable.Core;
+using HollowFable.Gear;
 using HollowFable.UI;
 using UnityEngine;
 
@@ -66,6 +67,9 @@ namespace HollowFable.Player
                     P.ClearBuffer();
                     P.Machine.Change(new ParryState(P));
                     return true;
+                case BufferedAction.Special:
+                    P.ClearBuffer();
+                    return TryStartSpecial();
                 case BufferedAction.Heal:
                     if (!allowHeal) return false;
                     P.ClearBuffer();
@@ -78,6 +82,43 @@ namespace HollowFable.Player
                     return false;
             }
             return false;
+        }
+
+        /// <summary>
+        /// L2 (V3.3 §06): se valida al empezar y el maná se cobra una sola vez al comprometer. Si falta maná o no hay
+        /// acción, no se hace nada: no hay acción de respaldo.
+        /// </summary>
+        bool TryStartSpecial()
+        {
+            var g = GearService.Current;
+            var sp = SpecialResolver.Resolve(g, GearService.Strength);
+            if (sp.kind == SpecialKind.None) return false;
+            if (P.Mana.Value < sp.manaCost)
+            {
+                HUDMessages.Show("No tienes maná suficiente.");
+                return false;
+            }
+            if (sp.kind == SpecialKind.Spell)
+            {
+                P.Machine.Change(new SpellState(P, sp.manaCost));
+                return true;
+            }
+            if (!P.Stamina.CanAct) return false;
+            P.Machine.Change(new AttackState(P, ArtAttack(P.weapon, sp.id), sp.id == "TAJO_DEL_UMBRAL", sp.manaCost));
+            return true;
+        }
+
+        /// <summary>Artes y sinergias sobre el moveset actual (placeholder: sin clips propios todavía).</summary>
+        static AttackData ArtAttack(WeaponData w, string id)
+        {
+            var b = w != null ? (id == "TAJO_DEL_UMBRAL" ? w.heavy : w.light) : new AttackData();
+            float dmg = id == "TAJO_DEL_UMBRAL" ? 1.5f : id == SpecialResolver.CrossCut ? 1.8f : 1.3f;
+            return new AttackData
+            {
+                damage = b.damage * dmg, poiseDamage = b.poiseDamage * 1.5f, staminaCost = b.staminaCost,
+                windup = b.windup * 1.15f, active = b.active * 1.2f, recovery = b.recovery, cancelAt = b.cancelAt,
+                reach = b.reach * 1.2f, radius = b.radius * 1.15f, lunge = id == "PASO_HENDIDO" ? b.lunge * 2.5f : b.lunge,
+            };
         }
     }
 
@@ -111,6 +152,7 @@ namespace HollowFable.Player
         readonly bool _heavy;
         readonly int _combo;
         readonly AttackData _a;
+        readonly float _manaCost;
         bool _struck;
 
         public AttackState(PlayerController p, bool heavy, int combo) : base(p)
@@ -120,6 +162,14 @@ namespace HollowFable.Player
             _a = p.weapon != null ? (heavy ? p.weapon.heavy : p.weapon.light) : new AttackData();
             // El tercer golpe seguido es el remate: más carga, más zancada y más daño.
             if (!heavy && combo % 3 == 2) _a = Finisher(_a);
+        }
+
+        /// <summary>Arte o sinergia: el maná se cobra al empezar la ventana activa (compromiso), no antes.</summary>
+        public AttackState(PlayerController p, AttackData a, bool heavy, float manaCost) : base(p)
+        {
+            _heavy = heavy;
+            _a = a;
+            _manaCost = manaCost;
         }
 
         static AttackData Finisher(AttackData a) => new AttackData
@@ -165,6 +215,11 @@ namespace HollowFable.Player
                 if (!_struck)
                 {
                     _struck = true;
+                    if (_manaCost > 0f && !P.Mana.TrySpend(_manaCost))
+                    {
+                        P.Machine.Change(new LocomotionState(P)); // sin maná al comprometer: ni golpe ni gasto
+                        return;
+                    }
                     P.Hitbox.Begin(_a, _heavy);
                     AudioService.Play(_heavy ? Sfx.HeavySwing : Sfx.Swing, P.transform.position);
                 }
@@ -247,9 +302,10 @@ namespace HollowFable.Player
 
     public sealed class ParryState : PlayerState
     {
-        const float Duration = 0.55f;
-        const float WindowStart = 0.04f;
-        const float WindowEnd = 0.24f;
+        // V3.3 §02: 0,12 s de anticipación, 0,16 s activa y 0,45 s de recuperación.
+        const float WindowStart = 0.12f;
+        const float WindowEnd = WindowStart + 0.16f;
+        const float Duration = WindowEnd + 0.45f;
 
         public ParryState(PlayerController p) : base(p) { }
 
@@ -267,6 +323,42 @@ namespace HollowFable.Player
             base.Tick(dt);
             P.Motor.Move(Vector3.zero);
             SetPose(RigPose.Parry, Time / Duration);
+            if (Time >= Duration) P.Machine.Change(new LocomotionState(P));
+        }
+    }
+
+    /// <summary>
+    /// Lanzar el hechizo de la mano izquierda (Llama Menor). Antes de <see cref="CommitAt"/> se puede interrumpir sin
+    /// gasto; al comprometer se cobra el maná una vez y sale el proyectil. Pose provisional (sin clip de lanzamiento).
+    /// </summary>
+    public sealed class SpellState : PlayerState
+    {
+        public const float CommitAt = 0.45f;
+        const float Duration = 0.95f;
+        readonly float _cost;
+        bool _cast;
+
+        public SpellState(PlayerController p, float cost) : base(p) { _cost = cost; }
+
+        public override void Enter()
+        {
+            if (P.LockTarget != null) P.Motor.FaceInstant(P.DirectionToLockTarget());
+        }
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            P.Motor.Move(Vector3.zero);
+            SetPose(RigPose.Parry, Time / Duration);
+            if (!_cast && Time >= CommitAt)
+            {
+                _cast = true;
+                if (!P.Mana.TrySpend(_cost)) { P.Machine.Change(new LocomotionState(P)); return; }
+                var prog = Progression.PlayerProgressionService.Current;
+                float power = prog != null ? Progression.PlayerProgressionService.SpellPower(prog) : 1f;
+                Vector3 dir = P.LockTarget != null ? P.DirectionToLockTarget() : P.transform.forward;
+                SpellBolt.Fire(P.Vitals, P.transform.position + Vector3.up * 1.4f + P.transform.forward * 0.8f, dir, 30f * power);
+            }
             if (Time >= Duration) P.Machine.Change(new LocomotionState(P));
         }
     }
