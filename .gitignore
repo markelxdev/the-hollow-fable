@@ -18,3 +18,4 @@
 .idea/
 *.tmp
 crashlytics-buildid.txt
+__pycache__/
