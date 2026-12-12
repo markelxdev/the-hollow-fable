@@ -465,9 +465,11 @@ namespace HollowFable.EditorTools
         /// <summary>Seis ojos enormes en el cielo del Patio, lejos de la luna, que siguen al jugador.</summary>
         static void BuildSkyEyes(Transform world)
         {
-            var violet = K.SkyEye("Violeta", new Color(0.85f, 0.4f, 1f), new Color(0.25f, 0.05f, 0.4f), new Color(0.5f, 0.25f, 1f));
-            var amber = K.SkyEye("Ambar", new Color(1f, 0.7f, 0.2f), new Color(0.4f, 0.12f, 0.02f), new Color(1f, 0.5f, 0.2f));
-            var cyan = K.SkyEye("Cian", new Color(0.4f, 0.95f, 1f), new Color(0.03f, 0.2f, 0.35f), new Color(0.3f, 0.6f, 1f));
+            // Ojo pintado por el usuario (cuenca + iris aparte); si faltan las texturas, el ojo procedural.
+            var art = K.SkyEyeArt();
+            var violet = art != null ? art : K.SkyEye("Violeta", new Color(0.85f, 0.4f, 1f), new Color(0.25f, 0.05f, 0.4f), new Color(0.5f, 0.25f, 1f));
+            var amber = art != null ? art : K.SkyEye("Ambar", new Color(1f, 0.7f, 0.2f), new Color(0.4f, 0.12f, 0.02f), new Color(1f, 0.5f, 0.2f));
+            var cyan = art != null ? art : K.SkyEye("Cian", new Color(0.4f, 0.95f, 1f), new Color(0.03f, 0.2f, 0.35f), new Color(0.3f, 0.6f, 1f));
             var root = Node("OjosDelCielo", world, Vector3.zero);
             var eyes = root.AddComponent<SkyEyes>();
             //            azimut, elevación, tamaño, material
@@ -485,7 +487,9 @@ namespace HollowFable.EditorTools
                 float az = spec[i].az * Mathf.Deg2Rad, el = spec[i].el * Mathf.Deg2Rad;
                 var pos = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
                 var eye = Node("Ojo" + i, root.transform, pos);
-                eye.transform.localScale = new Vector3(spec[i].size, spec[i].size * 0.62f, 1f);
+                // El ojo pintado es un cuadrado con la almendra dentro; el procedural, una almendra 1 : 0,62.
+                eye.transform.localScale = art != null ? new Vector3(spec[i].size * 1.15f, spec[i].size * 1.15f, 1f)
+                                                       : new Vector3(spec[i].size, spec[i].size * 0.62f, 1f);
                 eye.AddComponent<MeshFilter>().sharedMesh = K.GlowQuad();
                 var mr = eye.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = spec[i].mat;

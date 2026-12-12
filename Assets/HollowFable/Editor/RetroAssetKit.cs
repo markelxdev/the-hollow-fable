@@ -206,6 +206,45 @@ namespace HollowFable.EditorTools
             return m;
         }
 
+        /// <summary>
+        /// Ojo del cielo pintado (HollowFable/SkyEyeArt): cuenca e iris de Art/Textures/SkyEyes, con filtrado
+        /// trilineal y sin compresión. Null si faltan las texturas.
+        /// </summary>
+        public Material SkyEyeArt()
+        {
+            var socket = ImportEyeTexture(Root + "/Art/Textures/SkyEyes/T_SkyEyeSocket.png");
+            var iris = ImportEyeTexture(Root + "/Art/Textures/SkyEyes/T_SkyEyeIris.png");
+            if (socket == null || iris == null) return null;
+            var shader = Shader.Find("HollowFable/SkyEyeArt");
+            var m = LoadOrCreate<Material>(MatDir + "/M_OjoCielo_Pintado.mat", () => new Material(shader));
+            m.shader = shader;
+            m.SetTexture("_MainTex", socket);
+            m.SetTexture("_IrisTex", iris);
+            m.renderQueue = 3000;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Texture2D ImportEyeTexture(string path)
+        {
+            if (!File.Exists(path)) return null;
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (imp != null)
+            {
+                imp.textureType = TextureImporterType.Default;
+                imp.alphaSource = TextureImporterAlphaSource.FromInput;
+                imp.alphaIsTransparency = true;
+                imp.mipmapEnabled = true;
+                imp.filterMode = FilterMode.Trilinear;
+                imp.wrapMode = TextureWrapMode.Clamp;
+                imp.textureCompression = TextureImporterCompression.Uncompressed;
+                imp.maxTextureSize = 512;
+                imp.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
         /// <summary>Material de ojo del cielo (HollowFable/SkyEye).</summary>
         public Material SkyEye(string name, Color iris, Color irisDark, Color glow)
         {

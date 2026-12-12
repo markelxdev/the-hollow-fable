@@ -16,6 +16,14 @@ namespace HollowFable.World
         [Tooltip("Cuánto se desplaza la pupila por el retraso de la mirada.")]
         public float lookGain = 9f;
 
+        [Header("Ojo pintado (cuenca + iris)")]
+        [Tooltip("Cuánto se desplaza el iris por el retraso de la mirada (UV de la cuenca).")]
+        public float irisGain = 0.5f;
+        [Tooltip("Desplazamiento máximo del iris: horizontal y vertical (UV de la cuenca).")]
+        public Vector2 irisRange = new Vector2(0.07f, 0.022f);
+        [Tooltip("Amplitud de los pequeños movimientos sacádicos del iris.")]
+        public float saccade = 0.018f;
+
         static readonly int LookId = Shader.PropertyToID("_Look");
         static readonly int BlinkId = Shader.PropertyToID("_Blink");
         static readonly int PupilId = Shader.PropertyToID("_Pupil");
@@ -24,6 +32,9 @@ namespace HollowFable.World
         float[] _nextBlink, _blinkStart;
         Vector3[] _basePos;
         MaterialPropertyBlock _mpb;
+        bool[] _painted;
+        Vector2[] _sacTarget, _sacNow;
+        float[] _nextSac;
 
         void Start()
         {
@@ -33,8 +44,14 @@ namespace HollowFable.World
             _blinkStart = new float[n];
             _basePos = new Vector3[n];
             _mpb = new MaterialPropertyBlock();
+            _painted = new bool[n];
+            _sacTarget = new Vector2[n];
+            _sacNow = new Vector2[n];
+            _nextSac = new float[n];
             for (int i = 0; i < n; i++)
             {
+                _painted[i] = eyes[i] != null && eyes[i].sharedMaterial != null && eyes[i].sharedMaterial.shader.name == "HollowFable/SkyEyeArt";
+                _nextSac[i] = Time.time + Random.Range(0.5f, 3f);
                 _basePos[i] = eyes[i].transform.position;
                 _gaze[i] = Target() - _basePos[i];
                 _nextBlink[i] = Time.time + Random.Range(1f, 6f);
@@ -78,6 +95,23 @@ namespace HollowFable.World
                 }
                 float k = (t - _blinkStart[i]) / 0.25f;
                 float blink = k < 0f || k > 1f ? 0f : Mathf.Sin(k * Mathf.PI);
+
+                if (_painted[i])
+                {
+                    // El iris mira con retraso hacia el jugador y da pequeños saltos rápidos a otro punto.
+                    Vector3 g = Quaternion.Inverse(tr.rotation) * _gaze[i].normalized;
+                    if (t >= _nextSac[i])
+                    {
+                        _sacTarget[i] = Random.insideUnitCircle * saccade;
+                        _nextSac[i] = t + Random.Range(1.2f, 4f);
+                    }
+                    _sacNow[i] = Vector2.Lerp(_sacNow[i], _sacTarget[i], 1f - Mathf.Exp(-14f * Time.deltaTime));
+                    Vector2 uv = new Vector2(g.x, g.y) * irisGain + new Vector2(_sacNow[i].x, _sacNow[i].y * 0.5f);
+                    // Elipse de recorrido: se mueve sobre todo en horizontal, muy poco en vertical.
+                    Vector2 e = new Vector2(uv.x / irisRange.x, uv.y / irisRange.y);
+                    if (e.sqrMagnitude > 1f) uv = Vector2.Scale(e.normalized, irisRange);
+                    look = uv;
+                }
 
                 r.GetPropertyBlock(_mpb);
                 _mpb.SetVector(LookId, look);

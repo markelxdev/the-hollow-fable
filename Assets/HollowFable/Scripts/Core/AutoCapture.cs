@@ -776,6 +776,13 @@ namespace HollowFable.Core
                     eyesCam.transform.position = player.transform.position + new Vector3(0f, 1.2f, -5f);
                     eyesCam.transform.rotation = Quaternion.LookRotation(eye - eyesCam.transform.position);
                     yield return Shot("08b_ojos_cielo", 1.5f);
+                    var eyeMat = eyesRoot.eyes[0].sharedMaterial;
+                    Expect(eyeMat != null && eyeMat.shader.name == "HollowFable/SkyEyeArt" && eyeMat.GetTexture("_IrisTex") != null,
+                           "ojos del cielo con la cuenca y el iris pintados");
+                    // Primer plano de un ojo para ver el iris dentro de la cuenca.
+                    eyesCam.transform.position = eye + (player.transform.position - eye).normalized * 70f;
+                    eyesCam.transform.rotation = Quaternion.LookRotation(eye - eyesCam.transform.position);
+                    yield return Shot("08d_ojo_cerca", 0.6f);
                     // Con la cámara de juego normal: los ojos asoman sobre los muros.
                     eyesCam.enabled = true;
                     player.Motor.Teleport(new Vector3(-4f, 0f, -20f), Quaternion.LookRotation(new Vector3(0.2f, 0f, 1f)));
