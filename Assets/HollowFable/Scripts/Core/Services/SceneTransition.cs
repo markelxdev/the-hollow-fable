@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using HollowFable.Fables;
 using HollowFable.Input;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -22,6 +23,30 @@ namespace HollowFable.Core
         public static bool IsBusy { get; private set; }
 
         float _alpha;
+        string _place, _line;
+
+        /// <summary>Texto de la pantalla de carga (lugar y una línea según el estado), o null si no lleva.</summary>
+        public static (string place, string line) Caption(string sceneName)
+        {
+            switch (sceneName)
+            {
+                case "SilentChapel":
+                    return ("Capilla del Silencio", Repaired("P00") ? "El agua vuelve a correr." : "Allí abajo, una campana espera.");
+                case "ValleDeLasCampanas":
+                    return ("Valle de las Campanas", Repaired("P01") ? "El viento se oye sin campana." : "La campana aún marca el paso.");
+                case FableCatalog.AtriumScene:
+                    int lit = 0;
+                    var cat = FableCatalog.Current;
+                    if (cat != null) foreach (var f in cat.fables) if (f != null && Repaired(f.id)) lit++;
+                    return ("Atrio de las Fábulas", lit == 0 ? "Las velas aguardan." : lit == 1 ? "Una vela arde en la mesa." : "Arden {0} velas en la mesa.");
+                default: return (null, null);
+            }
+        }
+
+        static bool Repaired(string id) { var st = FableProgressionService.State(id); return st != null && st.resolutionCommitted; }
+
+        /// <summary>QA: texto que muestra ahora la pantalla de carga.</summary>
+        public static string ShownCaption => _instance != null && _instance._place != null ? _instance._place + " · " + _instance._line : null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -62,12 +87,16 @@ namespace HollowFable.Core
             yield return Fade(0f, 1f);
 
             PendingSpawnId = spawnId;
+            (_place, _line) = Caption(sceneName);
+            float shownAt = Time.unscaledTime;
             var op = SceneManager.LoadSceneAsync(sceneName);
             while (op != null && !op.isDone) yield return null;
             yield return null; // dejar que los Start() coloquen al jugador
+            if (_place != null) while (Time.unscaledTime - shownAt < 1.6f) yield return null; // que se pueda leer
 
             InputRouter.SetGameplayEnabled(true);
             yield return Fade(1f, 0f);
+            _place = _line = null;
             IsBusy = false;
         }
 
@@ -102,6 +131,15 @@ namespace HollowFable.Core
             GUI.color = new Color(1f, 1f, 1f, Mathf.Round(_alpha * 8f) / 8f);
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _black);
             GUI.color = c;
+            if (_place == null || _alpha < 0.5f) return;
+            float a = Mathf.Clamp01((_alpha - 0.5f) * 2f);
+            float vw = UI.RetroGUI.VW, vh = UI.RetroGUI.VH;
+            var gold = UI.UITheme.GoldLight; gold.a = a;
+            UI.RetroGUI.SerifText(new Rect(0, Mathf.Round(vh * 0.44f), vw, 24), Loc.T(_place), 16, gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            int lit = 0;
+            if (_line.Contains("{0}")) { var cat = FableCatalog.Current; if (cat != null) foreach (var f in cat.fables) if (f != null && Repaired(f.id)) lit++; }
+            var bone = new Color(0.86f, 0.82f, 0.72f, a * 0.9f);
+            UI.RetroGUI.SerifText(new Rect(0, Mathf.Round(vh * 0.44f) + 26, vw, 16), Loc.F(_line, lit), 9, bone, TextAnchor.MiddleCenter, FontStyle.Italic);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using HollowFable.Fables;
@@ -174,6 +175,12 @@ namespace HollowFable.Core
             menu.ShowPanel(1);
             yield return Shot("01d_menu_opciones", 0.5f);
             menu.ShowPanel(0);
+            menu.PlayIntro(false);
+            yield return Shot("01g_prologo_procesion", 5f);
+            Expect(TitleScreen.IntroPlaying, "el prólogo se reproduce desde el menú");
+            menu.EndIntro();
+            yield return null;
+            Expect(!TitleScreen.IntroPlaying && Active == "MainMenu", "saltar el prólogo desde el menú vuelve al menú");
             string lang = GameSettings.Language;
             GameSettings.Language = "en";
             yield return Shot("01e_menu_en", 0.5f);
@@ -258,8 +265,43 @@ namespace HollowFable.Core
 
         IEnumerator Travel(Action go, float seconds = 4.5f)
         {
+            float t0 = Time.unscaledTime;
             go();
-            yield return new WaitForSecondsRealtime(seconds);
+            yield return new WaitForSecondsRealtime(0.2f);
+            while (SceneTransition.IsBusy) yield return null; // la pantalla de carga dura lo que haga falta para leerla
+            float left = seconds - (Time.unscaledTime - t0);
+            if (left > 0f) yield return new WaitForSecondsRealtime(left);
+        }
+
+        /// <summary>Texto armado con piezas que ya pasaron por Loc (otra cadena vista dentro, o un formato «{0}» rellenado).</summary>
+        static bool Composed(string s)
+        {
+            foreach (var piece in Loc.Seen)
+            {
+                if (piece == s || piece.Length < 4) continue;
+                if (piece.Contains("{0}"))
+                {
+                    string rx = "^" + System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Escape(piece), @"\\\{\d\}", ".+?") + "$";
+                    if (System.Text.RegularExpressions.Regex.IsMatch(s, rx)) return true;
+                }
+                else if (s.Contains(piece)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Bloque G: FPS medidos durante 3 s quietos (media y peor fotograma), sin aprobar ni suspender.</summary>
+        IEnumerator Fps(string where)
+        {
+            int frames = 0;
+            float worst = 0f, t0 = Time.unscaledTime;
+            while (Time.unscaledTime - t0 < 3f)
+            {
+                yield return null;
+                frames++;
+                worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+            }
+            _log.AppendLine("FPS " + where + ": media " + (frames / (Time.unscaledTime - t0)).ToString("0.0")
+                            + ", peor fotograma " + (worst * 1000f).ToString("0") + " ms");
         }
 
         static void Face(PlayerController p, Vector3 pos, Vector3 lookAt)
@@ -769,7 +811,7 @@ namespace HollowFable.Core
             player = PlayerController.Instance;
             Expect(player != null && Vector3.Distance(player.transform.position, new Vector3(22f, 0f, 35f)) < 0.6f,
                    "llegada al Atrio en ARRIVAL_P00 (22, 0, 35)");
-            yield return Shot("17_atrio_llegada", 6f);
+            yield return Shot("17_atrio_llegada", 6f); yield return Fps("atrio");
             yield return AtriumServices(player, s);
 
             var p02 = Find<FramePortal>(f => f.kind == FramePortal.Kind.AtriumFrame && f.fableId == "P02");
@@ -789,7 +831,7 @@ namespace HollowFable.Core
             Expect(Active == "ValleDeLasCampanas" && FableProgressionService.FrameStateOf("P01") == FrameState.InProgress
                    && player != null && Vector3.Distance(player.transform.position, new Vector3(50f, 0f, 25f)) < 0.6f,
                    "entrar en P01: Valle en V00 (50, 0, 25), estado EN CURSO");
-            yield return Shot("19_valle_llegada", 1.5f);
+            yield return Shot("19_valle_llegada", 1.5f); yield return Fps("valle");
             yield return ValleyLow(player, s);
             player = PlayerController.Instance;
             Expect(!FableProgressionService.CommitResolution("P01") && !FableProgressionService.IsUnlocked("P02"),
@@ -1130,12 +1172,23 @@ namespace HollowFable.Core
         {
             yield return new WaitForSecondsRealtime(1f);
             DumpDevices("título");
+            Loc.Seen = new HashSet<string>();
+            _log.AppendLine("hardware: " + SystemInfo.processorType + " | " + SystemInfo.graphicsDeviceName + " | "
+                            + SystemInfo.systemMemorySize + " MB | " + Screen.width + "×" + Screen.height + " | vSync " + QualitySettings.vSyncCount);
             yield return Shot("01_titulo", 1.5f);
             yield return MenuStudy();
 
-            GameSession.Instance.NewGame();
-            SceneTransition.Load("SilentChapel", "default");
+            // Nueva partida real: el prólogo empieza y, al saltarlo, la partida arranca en la cripta.
+            var title = FindAnyObjectByType<TitleScreen>();
+            title.PlayIntro(true);
+            yield return new WaitForSecondsRealtime(4f);
+            title.EndIntro();
+            yield return new WaitForSecondsRealtime(0.9f);
+            Expect(SceneTransition.ShownCaption == "Capilla del Silencio · Allí abajo, una campana espera.", "pantalla de carga con lugar y estado");
+            yield return Shot("01h_carga_capilla", 0f);
             yield return Shot("02_cripta_despertar", 4f);
+            Expect(Active == "SilentChapel", "saltar el prólogo de una partida nueva lleva a la cripta");
+            yield return Fps("cripta");
             DumpDevices("cripta");
             InputDeviceTracker.DebugForce(ControlScheme.Gamepad);
             yield return Shot("03_cripta_mando_ps4", 0.8f);
@@ -1199,6 +1252,24 @@ namespace HollowFable.Core
             GameSession.Instance.NewGame();
             yield return Travel(() => SceneTransition.Load("SilentChapel", "default"), 4.5f);
             yield return FableTour();
+
+            // Bloque G: textos mostrados sin inglés y palabras que el canon reserva.
+            var missing = new List<string>();
+            foreach (var es in Loc.Seen)
+                if (!Loc.Has(es) && System.Text.RegularExpressions.Regex.IsMatch(es, "[a-záéíóúñ]{3}") && !Composed(es)) missing.Add(es);
+            missing.Sort();
+            foreach (var m in missing) _log.AppendLine("  sin inglés: " + m);
+            Expect(missing.Count == 0, "todos los textos mostrados en el recorrido tienen inglés (" + Loc.Seen.Count + " vistos)");
+            string[] reserved = { "Aurelian", "Mórrava", "Morrava", "Cofradía", "Brotherhood" };
+            var enText = Resources.Load<TextAsset>("Localization/en").text;
+            var leaks = new List<string>();
+            foreach (var w in reserved)
+            {
+                if (enText.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0) leaks.Add("en.txt: " + w);
+                foreach (var es in Loc.Seen) if (es.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0) leaks.Add(w + " en «" + es + "»");
+            }
+            foreach (var l in leaks) _log.AppendLine("  spoiler: " + l);
+            Expect(leaks.Count == 0, "sin nombres reservados por el canon en textos mostrados ni en en.txt");
 
             _log.Insert(0, "errores: " + _errors + "\n");
             File.WriteAllText(Path.Combine(Directory, "log.txt"), _log.ToString());

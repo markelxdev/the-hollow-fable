@@ -67,7 +67,7 @@ namespace HollowFable.World
             {
                 s.SetFlag(Reunited);
                 s.AddEchoes(100);
-                HUDMessages.ShowItem("Pastor de Hueso", "«Ya recuerdan dónde dormir». · 100 ecos");
+                HUDMessages.ShowItem("Pastor de Hueso", Loc.T("«Ya recuerdan dónde dormir».") + " · " + Loc.F("{0} ecos", 100));
             }
             s.Save();
         }

@@ -252,3 +252,76 @@ Preguntas || Questions
 Páginas en blanco, todavía. || Blank pages, for now.
 Forja menor || Lesser forge
 Forjar +1 || Forge +1
+# Bloque G
+S1 • Claustro || S1 • Cloister
+S1 • Refugio || S1 • Refuge
+S2 • Antesala || S2 • Antechamber
+S2 • Molino || S2 • Mill
+S3 • Campanario || S3 • Bell Tower
+S3 • Sacristía final || S3 • Final Sacristy
+S4 • Santuario || S4 • Sanctuary
+Prólogo || Prologue
+Saltar || Skip
+Hubo un tiempo en que los caminos llegaban a algún lugar. || Once, roads led somewhere.
+Las campanas despedían a los muertos. || Bells bade the dead farewell.
+Y hasta los cuentos más tristes tenían un final. || And even the saddest tales had an ending.
+Ahora, escucha. || Now, listen.
+Atrio de las Fábulas || Atrium of Fables
+Allí abajo, una campana espera. || Down there, a bell is waiting.
+El agua vuelve a correr. || The water flows again.
+La campana aún marca el paso. || The bell still sets the pace.
+El viento se oye sin campana. || The wind is heard without a bell.
+Las velas aguardan. || The candles are waiting.
+Una vela arde en la mesa. || One candle burns on the table.
+Arden {0} velas en la mesa. || {0} candles burn on the table.
+¿La campana? || The bell?
+¿Por qué no te vas? || Why don't you leave?
+¿Quieres venir conmigo? || Do you want to come with me?
+«He llegado a esta aldea tantas veces que ya no sé si alguna vez salí de ella». || “I have arrived at this village so many times that I no longer know if I ever left it.”
+«La corona exige que ninguna procesión se disuelva antes del toque real». || “The crown demands that no procession disband before the royal toll.”
+«Ya recuerdan dónde dormir». || “They remember where to sleep now.”
+«Ahora escuchan mejor». || “They listen better now.”
+abierta || open
+abierta, sin camino aún || open, no path yet
+en curso || in progress
+en paz || at peace
+reparada || repaired
+sellados || sealed
+sellado || sealed
+la tela ha caído || the cloth has fallen
+Afilar el arma: +1 (daño ×{0}). Cuesta {1} ecos; tienes {2}. || Sharpen the weapon: +1 (damage ×{0}). Costs {1} echoes; you have {2}.
+Al fondo del osario, una reja se levanta con un chirrido. || At the back of the ossuary, a grate rises with a screech.
+El camino aún no se ha abierto. Bajo la tela se adivinan troncos con algo parecido a párpados. || The way has not opened yet. Beneath the cloth you can make out trunks with something like eyelids.
+El puente del molino baja. Ya se puede volver al refugio por arriba. || The mill bridge lowers. You can now return to the refuge along the upper path.
+Escudo de la cripta || Crypt Shield
+Firmas que no se parecen entre sí y una sola frase repetida con letras distintas: «Volví». || Signatures that look nothing alike, and a single phrase repeated in different hands: “I came back.”
+Hecho: la campana real dirigía la marcha incluso después de que ya no hubiera destino. || Fact: the royal bell led the march even after there was no destination left.
+Hecho: la corona exige que ninguna procesión se disuelva antes del toque real. || Fact: the crown demands that no procession disband before the royal toll.
+Hecho: los cuadros llevan a lugares que existen. || Fact: the paintings lead to places that exist.
+Insignia de madera || Wooden Badge
+La campana que no calla — Busca el origen de la procesión. || The Bell That Won't Fall Silent — Find where the procession began.
+La campanilla abre la reja de los campos. Los peregrinos se arrodillan. || The handbell opens the field gate. The pilgrims kneel.
+La corona tintinea: el Rey llama a la procesión. || The crown jingles: the King calls the procession.
+La cuerda está tensa. Algo en el patio aún la sostiene. || The rope is taut. Something in the courtyard still holds it.
+La pasarela se ha abierto. || The walkway has opened.
+La reja de la escalera baja hacia el Claustro. Atajo abierto. || The stair grate lowers toward the Cloister. Shortcut open.
+Liberar la cuerda || Release the rope
+Libro de testimonios || Book of Testimonies
+Madera negra con un aro de hierro. Pulsa el botón de parry justo antes del golpe para desviarlo. || Black wood with an iron rim. Press parry just before a blow lands to deflect it.
+Maevra || Maevra
+Osric || Osric
+Maevra — espera junto a la mesa. || Maevra — waits by the table.
+Nadie abandonará el camino antes de llegar. || No one will leave the road before arriving.
+El camino... no ha terminado. || The road... has not ended.
+Orden de la corona || Order of the Crown
+Osric — sentado junto al mojón del Valle. || Osric — sitting by the Valley waymarker.
+Osric — junto al fuego del patio del Atrio. || Osric — by the fire in the Atrium courtyard.
+Osric: la marca que dejó en la piedra apareció delante de él. || Osric: the mark he left on the stone appeared ahead of him.
+Pastor de Hueso || Bone Shepherd
+Sello de Caminos || Seal of Roads
+La campana real se aquieta. || The royal bell falls still.
+«La campana real dirigía la marcha incluso después de que ya no hubiera destino». || “The royal bell led the march even after there was no destination left.”
+Sepulcro de párpados — vencido || Sepulchre of Eyelids — defeated
+Un peregrino acude a la llamada; la serpiente se repliega a su nido. || A pilgrim answers the call; the serpent withdraws to its nest.
+Una aldeana — espera a alguien con la marca de su umbral. || A villager — waiting for someone bearing her threshold's mark.
+Una marca de umbral tallada en dos líneas, caída junto a unas huellas. || A threshold mark carved in two lines, dropped beside some footprints.

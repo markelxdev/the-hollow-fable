@@ -22,8 +22,18 @@ namespace HollowFable.UI
         public float orbitDegreesPerSecond = 0f;
 
         enum Panel { Main, Options, Load, Credits }
-        const int ItemNew = 0, ItemContinue = 1, ItemLoad = 2, ItemOptions = 3, ItemCredits = 4, ItemQuit = 5;
-        static readonly string[] Items = { "Nueva partida", "Continuar", "Cargar partida", "Opciones", "Créditos", "Salir" };
+        const int ItemNew = 0, ItemContinue = 1, ItemLoad = 2, ItemOptions = 3, ItemIntro = 4, ItemCredits = 5;
+        static readonly string[] Items = { "Nueva partida", "Continuar", "Cargar partida", "Opciones", "Prólogo", "Créditos", "Salir" };
+
+        // Prólogo (spec §03): 0–3 s negro y campana; tres láminas; 22–26 s negro y última línea. Saltable desde el inicio.
+        const float IntroLength = 26f;
+        static readonly (float from, float to, string line)[] IntroLines =
+        {
+            (3f, 10f, "Hubo un tiempo en que los caminos llegaban a algún lugar."),
+            (10f, 16f, "Las campanas despedían a los muertos."),
+            (16f, 22f, "Y hasta los cuentos más tristes tenían un final."),
+            (22f, 26f, "Ahora, escucha."),
+        };
         static readonly string[] Credits =
         {
             "Un prototipo de fábula oscura en tiempo real",
@@ -44,7 +54,8 @@ namespace HollowFable.UI
         readonly OptionsPanel _options = new OptionsPanel();
         Panel _panel = Panel.Main;
         bool _hasSave, _starting;
-        float _startedAt, _leavingAt = -1f, _drift;
+        float _startedAt, _leavingAt = -1f, _drift, _introAt = -1f;
+        bool _introThenStart, _introBell;
         Vector3 _basePos;
         Quaternion _baseRot;
         AudioSource _music;
@@ -88,6 +99,26 @@ namespace HollowFable.UI
         public void ShowOptions(bool show) => ShowPanel(show ? 1 : 0);
 
         public static bool ContinueEnabled => _active != null && _active._hasSave;
+        public static bool IntroPlaying => _active != null && _active._introAt >= 0f;
+
+        /// <summary>Reproduce el prólogo; con thenStart, al terminar o saltarlo empieza la partida nueva.</summary>
+        public void PlayIntro(bool thenStart)
+        {
+            _introAt = Time.unscaledTime;
+            _introThenStart = thenStart;
+            _introBell = false;
+        }
+
+        /// <summary>Saltar o terminar el prólogo (también lo usa la prueba automática).</summary>
+        public void EndIntro()
+        {
+            if (_introAt < 0f) return;
+            _introAt = -1f;
+            if (!_introThenStart) return;
+            Leave();
+            GameSession.Instance.NewGame();
+            SceneTransition.Load(firstScene, "default");
+        }
 
         void Update()
         {
@@ -95,6 +126,14 @@ namespace HollowFable.UI
             UpdateMusic();
             if (_starting || SceneTransition.IsBusy) return;
             if (Time.unscaledTime - _startedAt < 0.6f) return; // no aceptar pulsaciones durante el fundido de entrada
+            if (_introAt >= 0f)
+            {
+                float t = Time.unscaledTime - _introAt;
+                if (!_introBell && t > 0.8f) { _introBell = true; AudioService.Play(Sfx.Bell); }
+                bool skip = t > 0.4f && (InputRouter.Submit.WasPressedThisFrame() || InputRouter.Cancel.WasPressedThisFrame());
+                if (skip || t >= IntroLength) EndIntro();
+                return;
+            }
 
             switch (_panel)
             {
@@ -129,11 +168,8 @@ namespace HollowFable.UI
             AudioService.Play(Sfx.UISelect);
             switch (_nav.Index)
             {
-                case ItemNew:
-                    Leave();
-                    GameSession.Instance.NewGame();
-                    SceneTransition.Load(firstScene, "default");
-                    break;
+                case ItemNew: PlayIntro(true); break;
+                case ItemIntro: PlayIntro(false); break;
                 case ItemContinue: Continue(); break;
                 case ItemLoad: ShowPanel(2); break;
                 case ItemOptions: ShowPanel(1); break;
@@ -181,7 +217,7 @@ namespace HollowFable.UI
         {
             if (_music == null) return;
             float target = 0.75f * GameSettings.Volume01("Music");
-            if (_leavingAt >= 0f) target = 0f;
+            if (_leavingAt >= 0f || _introAt >= 0f) target = 0f;
             float speed = _leavingAt >= 0f ? 1.2f : 0.25f; // entra en ~3 s y se apaga en ~0,8 s
             _music.volume = Mathf.MoveTowards(_music.volume, target, Time.unscaledDeltaTime * speed);
         }
@@ -194,6 +230,7 @@ namespace HollowFable.UI
             float vw = RetroGUI.VW, vh = RetroGUI.VH;
             EnsureGlyphStyles();
             float since = Time.unscaledTime - _startedAt;
+            if (_introAt >= 0f) { DrawIntro(vw, vh, Time.unscaledTime - _introAt); return; }
 
             // Título monumental: aparece con el fundido; dorado con un pulso muy leve.
             float ta = Mathf.Clamp01((since - 0.5f) / 1.6f);
@@ -229,6 +266,50 @@ namespace HollowFable.UI
             {
                 var c = UITheme.Backdrop; c.a = fade;
                 RetroGUI.Fill(new Rect(0, 0, vw, vh), c);
+            }
+        }
+
+        /// <summary>Láminas provisionales dibujadas con rectángulos (sin ilustraciones finales) y subtítulos.</summary>
+        void DrawIntro(float vw, float vh, float t)
+        {
+            RetroGUI.Fill(new Rect(0, 0, vw, vh), Color.black);
+            float cx = Mathf.Round(vw * 0.5f), cy = Mathf.Round(vh * 0.42f);
+            var bone = ControlGlyphs.Bone;
+            for (int i = 0; i < IntroLines.Length; i++)
+            {
+                var (from, to, line) = IntroLines[i];
+                if (t < from || t >= to) continue;
+                float a = Mathf.Clamp01((t - from) / 0.8f) * Mathf.Clamp01((to - t) / 0.8f);
+                var ink = new Color(0.32f, 0.3f, 0.42f, a);
+                switch (i)
+                {
+                    case 0: // procesión de figuras de hábito
+                        for (int k = 0; k < 7; k++)
+                        {
+                            float x = cx - 120 + k * 36 + (t - from) * 4f;
+                            RetroGUI.Fill(new Rect(Mathf.Round(x), cy - 18, 12, 34), ink);
+                            RetroGUI.Fill(new Rect(Mathf.Round(x) + 2, cy - 26, 8, 9), ink);
+                        }
+                        RetroGUI.Fill(new Rect(cx - 150, cy + 16, 300, 1), ink * 0.7f);
+                        break;
+                    case 1: // puerta cerrada y una vela
+                        RetroGUI.Fill(new Rect(cx - 28, cy - 46, 56, 70), ink);
+                        RetroGUI.Fill(new Rect(cx - 1, cy - 46, 2, 70), new Color(0f, 0f, 0f, a));
+                        RetroGUI.Fill(new Rect(cx + 46, cy + 6, 5, 18), new Color(0.85f, 0.8f, 0.7f, a));
+                        float f = 0.8f + 0.2f * Mathf.Sin(t * 9f);
+                        RetroGUI.Fill(new Rect(cx + 47, cy - 1, 3, 6), new Color(1f, 0.7f, 0.3f, a * f));
+                        break;
+                    case 2: // página en blanco
+                        RetroGUI.Fill(new Rect(cx - 44, cy - 54, 88, 112), new Color(0.86f, 0.82f, 0.72f, a * 0.85f));
+                        break;
+                }
+                var c = bone; c.a = a;
+                RetroGUI.SerifText(new Rect(0, Mathf.Round(vh * 0.74f), vw, 20), Loc.T(line), 11, c, TextAnchor.MiddleCenter, FontStyle.Italic);
+            }
+            if (t > 0.4f)
+            {
+                var r = new Rect(vw - 120f, vh - 30f, 100f, 1f);
+                Footer(r, null, Loc.T("Saltar"));
             }
         }
 
