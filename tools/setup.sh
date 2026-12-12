@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prepara este clon para trabajar (una vez por ordenador). Uso: ./tools/setup.sh ana
+# Prepara este clon para trabajar (una vez por ordenador). Uso: sh tools/setup.sh ana (Git Bash en Windows)
 set -e
 cd "$(dirname "$0")/.."
 name="$1"

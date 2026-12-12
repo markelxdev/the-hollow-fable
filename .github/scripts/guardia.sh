@@ -4,7 +4,7 @@ set -uo pipefail
 fail=0
 err() { echo "::error::$1"; fail=1; }
 
-GENERATED='^(Assets/HollowFable/(Scenes|Prefabs|ScriptableObjects|Settings|Art/Materials|Art/Textures|Art/Meshes)/|Assets/HollowFable/Resources/(FableCatalog\.asset|ProgressionBalance\.asset|Vfx/)|ProjectSettings/EditorBuildSettings\.asset)'
+GENERATED='^(Assets/HollowFable/(Scenes|Prefabs|ScriptableObjects|Settings|Art/Materials|Art/Textures|Art/Meshes)/|Assets/HollowFable/Resources/(FableCatalog\.asset|ProgressionBalance\.asset|Vfx/|Audio/HF_Mixer\.mixer)|ProjectSettings/EditorBuildSettings\.asset)'
 FORBIDDEN='^(Library|Temp|Obj|Logs|Builds|UserSettings)/|(^|/)\.env$|settings\.local\.json$|^ArtSource/build_knight\.py$|^Docs/ArtReferences/.*\.glb$'
 OWNER_ONLY='^(AGENTS\.md|CLAUDE\.md|GEMINI\.md|\.github/|\.githooks/|tools/|Packages/|ProjectSettings/)'
 
@@ -28,9 +28,8 @@ if [ "$AUTHOR" != "$OWNER" ]; then
 fi
 
 gen=$(echo "$files" | grep -E "$GENERATED" || true)
-src=$(echo "$files" | grep -E '^Assets/HollowFable/(Editor|Scripts)/' || true)
-if [ -n "$gen" ] && [ -z "$src" ]; then
-  err "Cambia archivos generados sin tocar el constructor ni los scripts. Los generados no se editan a mano: cambia Editor/HollowFableBuilder*.cs y ejecuta tools/regenerar (AGENTS.md §3)."
+if [ -n "$gen" ] && [ "$AUTHOR" != "$OWNER" ]; then
+  err "Trae archivos generados (escenas, prefabs, materiales…). Solo el dueño los sube: ejecuta sh tools/descartar-generados.sh, haz commit y push otra vez (AGENTS.md §3)."
 fi
 
 # Solapes: el mismo archivo (no generado) en otro PR abierto = dos personas pisándose.

@@ -2,7 +2,7 @@
 # Bloqueo local (ver AGENTS.md §1-2): solo se empuja a ramas que empiezan por tu nombre.
 name=$(git config hf.nombre)
 if [ -z "$name" ]; then
-  echo "BLOQUEADO: falta tu nombre. Ejecuta tools/setup.ps1 -Nombre <nombre> (o tools/setup.sh <nombre>)." >&2
+  echo "BLOQUEADO: falta tu nombre. Ejecuta: sh tools/setup.sh <nombre>" >&2
   exit 1
 fi
 zero=0000000000000000000000000000000000000000
