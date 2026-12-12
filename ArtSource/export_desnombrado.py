@@ -12,7 +12,7 @@ Exporta el Desnombrado ya riggeado (ArtSource/desnombrado_rig.blend, hecho a man
 """
 import bpy, bmesh, json, os
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEXDIR = os.path.join(HERE, "..", "Assets", "HollowFable", "Art", "Textures")
@@ -155,3 +155,59 @@ em[..., :3] *= mask[..., None]
 em[..., 3] = 1
 save(atlas, 1024, 1024, "T_Caballero_Emision.png", em)
 print("  píxeles emisivos:", int((mask > 0.5).sum()))
+
+
+# --- tomas hechas a mano (Idle, Walk, Run, Air, Land), horneadas a 30 fps en el espacio de Unity
+# Rotación local de cada hueso (el reposo es identidad en Unity) y posición de Hips. JumpStart se omite: el
+# juego no tiene salto.
+CLIPS = [("Idle", True), ("Walk", True), ("Run", True), ("Air", True), ("Land", False)]
+CLIP_OUT = os.path.join(HERE, "..", "Assets", "HollowFable", "Art", "Animations", "Desnombrado_Clips.json")
+P = Matrix(((-1, 0, 0), (0, 0, 1), (0, -1, 0)))          # Blender → Unity (x = -x, y = z, z = -y)
+anim_bones = [b for b in arm.data.bones if b.name not in DROP]
+parent_of = {b.name: (b.parent.name if b.parent and b.parent.name not in DROP else None) for b in anim_bones}
+rest_head = {b.name: Vector(U(W @ b.head_local)) for b in anim_bones}
+arm.data.pose_position = 'POSE'
+if arm.animation_data is None:
+    arm.animation_data_create()
+sc = bpy.context.scene
+clips_out = []
+for cname, loop in CLIPS:
+    act = bpy.data.actions[cname]
+    arm.animation_data.action = act
+    if getattr(act, "slots", None):
+        arm.animation_data.action_slot = act.slots[0]
+    f0, f1 = int(act.frame_range[0]), int(act.frame_range[1])
+    frames = range(f0, f1) if loop else range(f0, f1 + 1)
+    rot, hips, err, foot = [], [], 0.0, []
+    for fr in frames:
+        sc.frame_set(fr)
+        world = {}
+        for b in anim_bones:
+            pb = arm.pose.bones[b.name]
+            R = (W.to_3x3() @ pb.matrix.to_3x3()) @ (W.to_3x3() @ b.matrix_local.to_3x3()).inverted()
+            world[b.name] = (P @ R @ P.transposed()).normalized()
+        heads = {}
+        for b in anim_bones:
+            par = parent_of[b.name]
+            local = world[b.name] if par is None else world[par].transposed() @ world[b.name]
+            q = local.to_quaternion()
+            rot += [round(q.x, 5), round(q.y, 5), round(q.z, 5), round(q.w, 5)]
+            # Autocomprobación: cinemática directa en Unity contra la cabeza del hueso en Blender.
+            real = Vector(U(W @ arm.pose.bones[b.name].head))
+            heads[b.name] = real if par is None else heads[par] + world[par] @ (rest_head[b.name] - rest_head[par])
+            err = max(err, (heads[b.name] - real).length)
+        hips += [round(v, 5) for v in heads["Hips"]]
+        # Pie apoyado (el más bajo): en un clip in situ resbala hacia atrás a la velocidad de la marcha.
+        feet = sorted((Vector(U(W @ arm.pose.bones[n].tail)) for n in ("Foot.L", "Foot.R")), key=lambda v: v.y)
+        foot.append(feet[0])
+    assert err < 2e-3, "%s: la cinemática directa no cuadra (%.4f m)" % (cname, err)
+    steps = [(Vector((a.x, 0, a.z)) - Vector((b.x, 0, b.z))).length * 30 for a, b in zip(foot[1:], foot[:-1])]
+    ref = round(sorted(steps)[len(steps) // 2], 3) if cname in ("Walk", "Run") else 0.0
+    n = len(frames)
+    clips_out.append({"name": cname, "loop": loop, "frames": n, "length": round((f1 - f0) / 30, 4),
+                      "reference": ref, "rot": rot, "hips": hips})
+    print("  toma %-5s %3d fotogramas  %.3f s  error FK %.5f m  ref %.2f m/s" % (cname, n, (f1 - f0) / 30, err, ref))
+arm.data.pose_position = 'REST'
+with open(CLIP_OUT, "w") as fh:
+    json.dump({"fps": 30, "bones": [gname(b.name) for b in anim_bones], "clips": clips_out}, fh, separators=(",", ":"))
+print("  escrito", CLIP_OUT)

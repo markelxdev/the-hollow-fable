@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -35,6 +37,14 @@ namespace HollowFable.Core
         [Tooltip("Combo ligero: primer, segundo y tercer golpe (remate).")]
         public AnimationClip slashA, slashB, slashC;
         public AnimationClip heavy, parry, heal, stagger, roll, backstep, death;
+
+        [Header("Tomas hechas a mano (Desnombrado)")]
+        [Tooltip("Desnombrado_Clips.json (export_desnombrado.py): reposo, andar y correr hacia delante, aire y aterrizaje, con el manto animado. Sustituyen a Mixamo fuera de las acciones; atrás y laterales siguen con Mixamo.")]
+        public TextAsset handClips;
+        [Tooltip("Velocidad (m/s) a la que no resbalan los pies al andar / correr con las tomas a mano; 0 = la medida en Blender.")]
+        public float walkReference, runReference;
+        [Tooltip("Cadencia máxima de las tomas a mano respecto a su velocidad original.")]
+        public float maxCadence = 2f;
 
         [Header("Mezclas")]
         public float actionFadeIn = 16f;
@@ -82,6 +92,7 @@ namespace HollowFable.Core
             if (animator == null || animator.avatar == null || !animator.avatar.isHuman) return;
             if (rig != null) rig.enabled = false;
             Build();
+            LoadHand();
             _lastPos = transform.position;
             _ready = true;
         }
@@ -164,6 +175,7 @@ namespace HollowFable.Core
             _root.SetInputWeight(1, _actionWeight);
 
             _graph.Evaluate(0f);
+            ApplyHand(dt);
             StraightenHead(dt);
         }
 
@@ -305,6 +317,126 @@ namespace HollowFable.Core
                     return 1f;
             }
             return 0f;
+        }
+
+        // ------------------------------------------------------------------ tomas hechas a mano
+
+        [Serializable] sealed class HandFile { public int fps; public string[] bones; public HandClip[] clips; }
+        [Serializable] sealed class HandClip { public string name; public bool loop; public int frames; public float length; public float reference; public float[] rot; public float[] hips; }
+
+        HandClip _hIdle, _hWalk, _hRun, _hAir, _hLand;
+        Transform[] _hBones;
+        Quaternion[] _hPose, _hTmp;
+        Transform _hHips;
+        int _hHipsIndex;
+        int _hFps;
+        CharacterMotor _motor;
+        SpringChains _springs;
+        float _hPhase, _airTime, _airW, _landTime = -1f;
+        bool _wasAir;
+
+        void LoadHand()
+        {
+            _hBones = null;
+            if (handClips == null) return;
+            var file = JsonUtility.FromJson<HandFile>(handClips.text);
+            HandClip Get(string n) => Array.Find(file.clips, c => c.name == n);
+            _hIdle = Get("Idle"); _hWalk = Get("Walk"); _hRun = Get("Run"); _hAir = Get("Air"); _hLand = Get("Land");
+            if (_hIdle == null || _hWalk == null || _hRun == null) return;
+            var byName = new Dictionary<string, Transform>();
+            foreach (var t in animator.GetComponentsInChildren<Transform>(true))
+                if (!byName.ContainsKey(t.name)) byName[t.name] = t;
+            _hBones = new Transform[file.bones.Length];
+            for (int i = 0; i < _hBones.Length; i++)
+            {
+                byName.TryGetValue(file.bones[i], out _hBones[i]);
+                if (file.bones[i] == "Hips") { _hHips = _hBones[i]; _hHipsIndex = i; }
+            }
+            _hFps = file.fps;
+            _hPose = new Quaternion[_hBones.Length];
+            _hTmp = new Quaternion[_hBones.Length];
+            if (walkReference <= 0f) walkReference = _hWalk.reference;
+            if (runReference <= 0f) runReference = _hRun.reference;
+            _motor = GetComponent<CharacterMotor>();
+            _springs = GetComponent<SpringChains>();
+        }
+
+        // Pose de una toma en el tiempo t (s); devuelve la altura de Hips aparte.
+        Vector3 Sample(HandClip c, float t, Quaternion[] into)
+        {
+            float f = c.loop ? Mathf.Repeat(t * _hFps, c.frames) : Mathf.Clamp(t * _hFps, 0f, c.frames - 1);
+            int i0 = Mathf.FloorToInt(f), i1 = c.loop ? (i0 + 1) % c.frames : Mathf.Min(i0 + 1, c.frames - 1);
+            float k = f - i0;
+            int n = _hBones.Length;
+            for (int b = 0; b < n; b++)
+            {
+                int a = (i0 * n + b) * 4, z = (i1 * n + b) * 4;
+                into[b] = Quaternion.Slerp(new Quaternion(c.rot[a], c.rot[a + 1], c.rot[a + 2], c.rot[a + 3]),
+                                           new Quaternion(c.rot[z], c.rot[z + 1], c.rot[z + 2], c.rot[z + 3]), k);
+            }
+            return Vector3.Lerp(new Vector3(c.hips[i0 * 3], c.hips[i0 * 3 + 1], c.hips[i0 * 3 + 2]),
+                                new Vector3(c.hips[i1 * 3], c.hips[i1 * 3 + 1], c.hips[i1 * 3 + 2]), k);
+        }
+
+        Vector3 Mix(Quaternion[] a, Vector3 ha, Quaternion[] b, Vector3 hb, float w)
+        {
+            for (int i = 0; i < a.Length; i++) a[i] = Quaternion.Slerp(a[i], b[i], w);
+            return Vector3.Lerp(ha, hb, w);
+        }
+
+        /// <summary>
+        /// Las tomas hechas a mano mandan en reposo, al ir hacia delante, en el aire y al aterrizar; las acciones y
+        /// la marcha atrás o lateral siguen con Mixamo. Mientras pesan, la física del manto se apaga: sus huesos
+        /// ya van animados y dos sistemas no deben escribirlos a la vez.
+        /// </summary>
+        void ApplyHand(float dt)
+        {
+            if (_hBones == null) return;
+            bool grounded = _motor == null || _motor.Grounded;
+            _airTime = grounded ? 0f : _airTime + dt;
+            bool air = _hAir != null && _airTime > 0.15f;   // el CharacterController parpadea en escalones
+            if (_wasAir && !air && _hLand != null) _landTime = 0f;
+            _wasAir = air;
+            _airW = Mathf.MoveTowards(_airW, air ? 1f : 0f, 8f * dt);
+            float landW = 0f;
+            if (_landTime >= 0f)
+            {
+                _landTime += dt;
+                landW = 1f - Smooth(0.6f, 1f, _landTime / _hLand.length);
+                if (_landTime >= _hLand.length) _landTime = -1f;
+            }
+
+            // Reparto: solo la parte de la marcha que va hacia delante (el paquete no trae atrás ni laterales).
+            float speed = _local.magnitude;
+            float moving = Mathf.Clamp01(speed / 0.6f);
+            float fwdShare = 1f;
+            if (speed > 0.01f)
+            {
+                Vector2 d = _local / speed;
+                fwdShare = Mathf.Max(0f, d.y) / Mathf.Max(0.0001f, Mathf.Max(0f, d.y) + Mathf.Max(0f, -d.y) + Mathf.Abs(d.x));
+            }
+            float share = Mathf.Lerp(1f, fwdShare, moving);
+            float weight = (1f - _actionWeight) * Mathf.Max(share, Mathf.Max(_airW, landW));
+            if (_springs != null) _springs.enabled = weight < 0.01f;
+            if (weight < 0.01f) return;
+
+            // Andar y correr comparten fase (los apoyos caen en 0 y 0,5 de ambos ciclos); la cadencia sigue a la velocidad.
+            float run = Mathf.InverseLerp(references[0], references[1], speed);
+            float walkRate = Mathf.Clamp(speed / walkReference, 0.5f, maxCadence);
+            float runRate = Mathf.Clamp(speed / runReference, 0.5f, maxCadence);
+            _hPhase = Mathf.Repeat(_hPhase + dt * Mathf.Lerp(walkRate / _hWalk.length, runRate / _hRun.length, run), 1f);
+
+            Vector3 hips = Sample(_hWalk, _hPhase * _hWalk.length, _hPose);
+            hips = Mix(_hPose, hips, _hTmp, Sample(_hRun, _hPhase * _hRun.length, _hTmp), run);
+            Vector3 idleHips = Sample(_hIdle, _idleTime, _hTmp);
+            hips = Mix(_hTmp, idleHips, _hPose, hips, moving);
+            Array.Copy(_hTmp, _hPose, _hPose.Length);
+            if (_airW > 0f) hips = Mix(_hPose, hips, _hTmp, Sample(_hAir, _airTime, _hTmp), _airW);
+            if (landW > 0f) hips = Mix(_hPose, hips, _hTmp, Sample(_hLand, _landTime, _hTmp), landW);
+
+            for (int i = 0; i < _hBones.Length; i++)
+                if (_hBones[i] != null) _hBones[i].localRotation = Quaternion.Slerp(_hBones[i].localRotation, _hPose[i], weight);
+            if (_hHips != null) _hHips.localPosition = Vector3.Lerp(_hHips.localPosition, hips, weight);
         }
 
         static float Smooth(float a, float b, float x)

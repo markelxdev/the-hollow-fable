@@ -131,7 +131,7 @@ Para añadir una acción: créala en `InputRouter.cs` con un binding por grupo y
 
 ## Modelos importados (`ArtSource/`)
 
-**El Desnombrado (protagonista)** viene ya riggeado a mano: `ArtSource/desnombrado_rig.blend` (copia de `Downloads/Desnombrado_Rig.blend`), 2,12 m con cuernos, cuerpo de piezas rígidas con atlas de obsidiana y manto de terciopelo de una cara con tres cadenas de cinco huesos. `export_desnombrado.py` lo pasa al juego:
+**El Desnombrado (protagonista)** viene ya riggeado y animado a mano: `ArtSource/desnombrado_rig.blend` (copia de `Downloads/Desnombrado_Game.blend`), 2,12 m con cuernos, cuerpo de piezas rígidas con atlas de obsidiana y manto de terciopelo de una cara con tres cadenas de cinco huesos. `export_desnombrado.py` lo pasa al juego:
 
 ```powershell
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b ArtSource\desnombrado_rig.blend --python ArtSource\export_desnombrado.py
@@ -139,6 +139,7 @@ Para añadir una acción: créala en `InputRouter.cs` con un binding por grupo y
 
 - Renombra los huesos a la convención del juego (`LowerArm` → `Forearm`, `UpperLeg`/`LowerLeg` → `Thigh`/`Shin`, `CapeNN.R/C/L` → `Cape0..2_N`), quita `Root` y añade puntas de pie (`Toe.L/R`, sin peso) para que el avatar sepa hacia dónde mira el pie. `UpperChest`, los hombros y las puntas se mapean en el avatar Humanoid.
 - Dos mallas: `Cuerpo` (con las hombreras) y `Capa` (el terciopelo, pintado por las dos caras).
+- Tomas hechas a mano: hornea `Idle`, `Walk`, `Run`, `Air` y `Land` (30 fps, in situ, con el manto animado) en `Art/Animations/Desnombrado_Clips.json`, con una autocomprobación de cinemática directa contra Blender (error < 2 mm o falla). `ClipRig` las pone encima de Mixamo en reposo, al ir hacia delante, al caer (más de 0,15 s sin suelo) y al aterrizar (no bloquea el control). Ataques, esquiva, parry, curación, impacto, muerte y la marcha atrás o lateral siguen con Mixamo. Mientras pesan las tomas, la física del manto (`SpringChains`) se apaga. La cadencia sigue a la velocidad; `walkReference` y `runReference` en `ClipRig` (0 = lo medido en Blender: 0,82 y 2,38 m/s) calibran el resbale de los pies, con tope `maxCadence`. `JumpStart` no se usa: el juego no tiene salto.
 - Texturas: `T_Caballero.png` (atlas a 1024), `T_CaballeroCapa.png` y `T_Caballero_Emision.png`, una máscara con solo la rendija en V del yelmo, que brilla por emisión (ya no hay visor procedural).
 
 `caballero.glb` (el protagonista anterior) y `duende.glb` (el boticario) vienen de `Desktop/juego rpg`. En `ArtSource/` hay una copia de cada uno, y `rig_characters.py` (Blender 5.3) los prepara para el juego (hoy solo se usa el duende):

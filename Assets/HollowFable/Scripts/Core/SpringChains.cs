@@ -59,17 +59,21 @@ namespace HollowFable.Core
         void Init()
         {
             int n = chains.Length;
+            // La pose de reposo se toma una vez: al reactivarse (ClipRig la apaga mientras anima el manto) la tela no está en reposo.
+            bool keepRest = _rest != null && _rest.Length == n;
             _pos = new Vector3[n][]; _prev = new Vector3[n][]; _anim = new Vector3[n][];
-            _len = new float[n][]; _rest = new Quaternion[n][];
+            _len = new float[n][];
+            if (!keepRest) _rest = new Quaternion[n][];
             for (int c = 0; c < n; c++)
             {
                 var nodes = chains[c].nodes;
                 int m = nodes.Length;
                 _pos[c] = new Vector3[m]; _prev[c] = new Vector3[m]; _anim[c] = new Vector3[m];
-                _len[c] = new float[m]; _rest[c] = new Quaternion[m];
+                _len[c] = new float[m];
+                if (!keepRest) _rest[c] = new Quaternion[m];
                 for (int i = 0; i < m; i++)
                 {
-                    _rest[c][i] = nodes[i].localRotation;
+                    if (!keepRest) _rest[c][i] = nodes[i].localRotation;
                     _pos[c][i] = _prev[c][i] = nodes[i].position;
                     _len[c][i] = i == 0 ? 0f : Vector3.Distance(nodes[i].position, nodes[i - 1].position);
                 }

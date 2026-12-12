@@ -213,6 +213,7 @@ namespace HollowFable.EditorTools
             c.roll = Clip("Voltereta");
             c.backstep = Clip("PasoAtras");
             c.death = Clip("Muerte");
+            c.handClips = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/HollowFable/Art/Animations/Desnombrado_Clips.json");
             int missing = new[] { c.idle, c.walk, c.run, c.slashA, c.roll, c.death }.Count(x => x == null);
             if (missing > 0) Debug.LogWarning("[HollowFable] Faltan " + missing + " clips de Mixamo.");
             return c;
