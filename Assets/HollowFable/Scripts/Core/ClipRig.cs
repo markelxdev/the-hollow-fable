@@ -85,9 +85,11 @@ namespace HollowFable.Core
         static readonly Vector3[] JumpWindows =
         {
             new Vector3(0.28f, 0.58f, 0.88f), // parado (Jumping): agachada, vuelo y agachada de recepción
-            new Vector3(0.14f, 0.62f, 1f),    // andando (Jump)
+            new Vector3(0.38f, 0.86f, 1f),    // andando (Jump, en reverso: el original va hacia atrás)
             new Vector3(0.03f, 0.67f, 1f),    // corriendo (Jump (1)): despega en el primer paso
         };
+        /// <summary>Saltos que se reproducen del final al principio (tramos de arriba ya en ese sentido).</summary>
+        static readonly bool[] JumpReversed = { false, true, false };
         int _jump = -1;   // salto en curso o recibiéndose (0 parado, 1 andando, 2 corriendo)
         /// <summary>Clip de salto en curso o recibiéndose: 0 parado, 1 andando, 2 corriendo, -1 ninguno (QA).</summary>
         public int JumpClip => _jump;
@@ -301,6 +303,7 @@ namespace HollowFable.Core
                 _landT = -1f;
                 clip = JumpStand + _jump; snap = true;
                 time = Mathf.Lerp(JumpWindows[_jump].x, JumpWindows[_jump].y, t);
+                if (JumpReversed[_jump]) time = 1f - time;
                 return 1f;
             }
             if (_jump >= 0)
@@ -313,7 +316,7 @@ namespace HollowFable.Core
                 if (rig.Pose == RigPose.Locomotion && u < w.z)
                 {
                     clip = JumpStand + _jump;
-                    time = u;
+                    time = JumpReversed[_jump] ? 1f - u : u;
                     return 1f - Smooth(w.y, w.z, u);
                 }
                 _jump = -1; _landT = -1f;
