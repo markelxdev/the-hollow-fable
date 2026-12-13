@@ -87,6 +87,8 @@ namespace HollowFable.World
                 _brain.heavyChance = Mathf.Max(_brain.heavyChance, 0.6f);
             }
             AudioService.Play(Sfx.Bell, transform.position);
+            var clips = GetComponent<BossClips>();
+            if (clips != null) clips.EnterPhaseTwo(); // máscara agrietada (B01)
             if (!string.IsNullOrEmpty(phaseTwoLine)) HUDMessages.Show(Loc.T(displayName) + ": «" + Loc.T(phaseTwoLine) + "»", 4f);
         }
 
