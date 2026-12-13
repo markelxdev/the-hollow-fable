@@ -135,12 +135,16 @@ namespace HollowFable.EditorTools
                 Vector3 sz = V(obj.size); // [ancho X, alto Y, profundidad Z]
                 Quaternion rot = Quaternion.Euler(0f, obj.yaw, 0f);
 
-                // Colisionador bloqueante simple en 05_Colliders si la tabla A22–A24 marca blocking = true
-                // (excepto FRAME_MESH y LEVER_PLINTH/LECTERN/TABLETS cuyos componentes interactivos gestionamos sin obstruir alcance)
-                if (obj.blocking)
+                // Colisionador bloqueante simple en 05_Colliders si la tabla A22–A24 marca blocking = true.
+                // SARC_C00 es una cavidad realmente hueca (§02.1): lleva 4 paredes + solera interior compuestas en vez de caja maciza.
+                if (obj.blocking && obj.id != "SARC_C00")
                 {
                     AddStaticBoxCollider(colParent, "Col_Obj_" + obj.id,
                         basePos + Vector3.up * (sz.y * 0.5f), sz, rot);
+                }
+                else if (obj.id == "SARC_C00")
+                {
+                    BuildHollowSarcophagusColliders(colParent, basePos, sz, rot);
                 }
 
                 var go = Node(obj.id, parent, basePos, new Vector3(0f, obj.yaw, 0f));
@@ -154,13 +158,9 @@ namespace HollowFable.EditorTools
             {
                 case "sarcophagus":
                 {
-                    // SARC_C00 (1,65 × 1,15 × 3,10 m): zócalo escalonado, arca de piedra húmeda con paneles y tapa prismática desplazada
-                    Part("Zocalo", t, B(sz.x * 1.06f, 0.22f, sz.z * 1.04f, 0.5f), "P00_StoneTrim", new Vector3(0f, 0.11f, 0f));
-                    Part("Arca", t, B(sz.x * 0.92f, sz.y * 0.64f, sz.z * 0.94f, 0.5f), "P00_StoneWet", new Vector3(0f, 0.22f + sz.y * 0.32f, 0f));
-                    Part("Cornisa", t, B(sz.x * 0.98f, 0.10f, sz.z * 0.98f, 0.5f), "P00_StoneTrim", new Vector3(0f, 0.22f + sz.y * 0.64f, 0f));
-                    // Tapa biselada ligeramente entreabierta (como C00-C01_Cripta_y_Umbral.jpg)
-                    Part("TapaBase", t, B(sz.x * 0.95f, 0.12f, sz.z * 0.96f, 0.5f), "P00_StoneWet", new Vector3(0.05f, sz.y - 0.17f, 0.02f), new Vector3(0f, 2.5f, 0f));
-                    Part("TapaCresta", t, B(sz.x * 0.62f, 0.14f, sz.z * 0.84f, 0.5f), "P00_StoneTrim", new Vector3(0.05f, sz.y - 0.06f, 0.02f), new Vector3(0f, 2.5f, 0f));
+                    // SARC_C00 (1,65 × 1,15 × 3,10 m, §02.1): arca de piedra REALMENTE HUECA (cavidad 1,35 × 0,64 × 2,80 m,
+                    // solera interior en Y = -3,70, borde superior en Y = -3,06) + losa separada SARC_C00_LID con colisionador propio.
+                    BuildHollowSarcophagusAndLid(t, sz);
                     break;
                 }
 
@@ -1037,34 +1037,9 @@ namespace HollowFable.EditorTools
                     }
 
                     case "C_SHIELD":
-                    {
-                        var shieldGo = Place(_pRelic, go.transform, new Vector3(0f, 0.32f, 0f));
-                        RestyleChapelRelic(shieldGo, "shield");
-                        var shield = shieldGo.GetComponent<Relic>();
-                        shield.relicId = "C_SHIELD";
-                        shield.displayName = "Escudo de la cripta";
-                        shield.lore = "Madera negra con un aro de hierro. Pulsa el botón de parry justo antes del golpe para desviarlo.";
-                        shield.echoes = 0;
-                        break;
-                    }
-
-                    case "P00-L01":
-                    {
-                        AddAnchorInscription(go, "Hoja suelta del claustro",
-                            "«Las velas siguen encendidas bajo el agua. El hermano portero dice que es una señal; yo creo que nadie les ha dicho que paren».",
-                            "Leer", record: true);
-                        break;
-                    }
-
                     case "C02_CONSUMABLE":
                     {
-                        var itemGo = Place(_pRelic, go.transform, new Vector3(0f, 0.22f, 0f));
-                        RestyleChapelRelic(itemGo, "wax");
-                        var item = itemGo.GetComponent<Relic>();
-                        item.relicId = "C02_CONSUMABLE";
-                        item.displayName = "Residuo de cera fría";
-                        item.lore = "Un fragmento de cera endurecida junto a la galería occidental.";
-                        item.echoes = 50;
+                        // El ancla LevelMarker se conserva intacta; su pickup unificado se construye en Loot_P00 (HollowFableBuilder.ChapelLoot.cs).
                         break;
                     }
 
@@ -1132,6 +1107,7 @@ namespace HollowFable.EditorTools
                         var finalBellMesh = roots.Props.GetComponentsInChildren<Transform>().FirstOrDefault(tr => tr.name == "FINAL_BELL_MESH");
                         var fb = go.AddComponent<FableBell>();
                         fb.fableId = "P00";
+                        fb.verb = "Dar la última campanada";
                         fb.bell = finalBellMesh;
                         fb.radius = 2.6f;
                         if (c09ExitFrame != null) fb.revealed = new[] { c09ExitFrame };
@@ -1140,27 +1116,17 @@ namespace HollowFable.EditorTools
                 }
             }
 
-            // V3.3 fase F: hallazgos de equipo de P00 junto a SANT_C_01, P00-L01, P00-L02 y SANT_C_02
-            BuildFindsP00(anchorsParent, id => V(data.anchors.First(x => x.id == id).position));
-            foreach (var findRelic in anchorsParent.GetComponentsInChildren<Relic>())
+            // Reponer inscripción P00-L01 (separada de C_SHIELD / C02_CONSUMABLE)
+            var l01Go = anchorsParent.Find("Ancla_P00-L01");
+            if (l01Go != null && l01Go.GetComponent<Inscription>() == null)
             {
-                if (!findRelic.relicId.StartsWith("F_P00_")) continue;
-                findRelic.transform.localPosition = new Vector3(findRelic.transform.localPosition.x, 0.16f, findRelic.transform.localPosition.z);
-                string findStyle = findRelic.relicId == "F_P00_RAPIER" ? "rapier"
-                                 : findRelic.relicId == "F_P00_DAGGER" ? "dagger"
-                                 : findRelic.relicId == "F_P00_FLAME" ? "ember" : "iron";
-                RestyleChapelRelic(findRelic.gameObject, findStyle);
+                AddAnchorInscription(l01Go.gameObject, "Hoja suelta del claustro",
+                    "«Las velas siguen encendidas bajo el agua. El hermano portero dice que es una señal; yo creo que nadie les ha dicho que paren».",
+                    "Leer", record: true);
             }
 
-            // Recompensa opcional del Nicho C05 (OPTIONAL_REWARD en 101, 0, 95): fragmento calcificado diegético
-            var optRewardGo = Node("Reliquia_NichoC05", anchorsParent, new Vector3(101f, 0.24f, 95f));
-            var optRelicGo = Place(_pRelic, optRewardGo.transform, Vector3.zero);
-            RestyleChapelRelic(optRelicGo, "stone");
-            var optRelic = optRelicGo.GetComponent<Relic>();
-            optRelic.relicId = "C_CALCIFIED_FRAGMENT";
-            optRelic.displayName = "Fragmento calcificado";
-            optRelic.lore = "Piedra de un sepulcro que respiraba.";
-            optRelic.echoes = 120;
+            // Anexo P00 Despertar, Loot, Armamento e Inventario: overlay Loot_P00 + cinemática de despertar + cadáver C00 (cero magia en P00)
+            BuildChapelLootAndAwakening(data, roots);
         }
 
         static void PoseKneelingOrant(GameObject pil)

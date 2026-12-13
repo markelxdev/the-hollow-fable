@@ -32,7 +32,13 @@ namespace HollowFable.Gear
     /// </summary>
     public static class GearCatalog
     {
-        public const string StarterSword = "ESPADA_CORTA_INICIAL", Shield = "ESCUDO_INICIAL", MinorFlame = "LLAMA_MENOR";
+        public const string StarterSword = "WPN_P00_SHORT_SWORD";
+        public const string VigilDagger = "WPN_P00_VIGIL_DAGGER";
+        public const string VigilRapier = "WPN_P00_VIGIL_RAPIER";
+        public const string Shield = "SHD_P00_WOOD";
+        public const string MinorFlame = "LLAMA_MENOR";
+        public const string LegacyStarterSword = "ESPADA_CORTA_INICIAL";
+        public const string LegacyShield = "ESCUDO_INICIAL";
         /// <summary>Armadura canónica del Desnombrado (peso fijo en el prototipo).</summary>
         public const int ArmorWeight = 10;
 
@@ -50,7 +56,14 @@ namespace HollowFable.Gear
             F("ESPADON", "Espadón", 18, 28, 14, 20);
             F("COLOSAL", "Arma colosal", 30, 40, 32, 42);
 
-            W(StarterSword, "Espada corta inicial", "CORTA", 5, 30);
+            // Catálogo canónico de P00 (Anexo Despertar, Loot y Equipamiento v1.0)
+            W(StarterSword, "Espada corta gastada", "CORTA", 5, 30, art: "TAJO_DESPEDIDA");
+            W(VigilDagger, "Daga de vigilia", "DAGA", 2, 18, art: "PASO_HENDIDO");
+            W(VigilRapier, "Estoque de vigilia", "FINA", 6, 36);
+            Defs[Shield] = new GearDefinition { id = Shield, name = "Escudo de madera gastado", kind = GearKind.Shield, weight = 6, requirement = 1 };
+
+            // Entradas de P01+ y compatibilidad con partidas migradas / pruebas de catálogo V3.3
+            W(LegacyStarterSword, "Espada corta gastada", "CORTA", 5, 30, art: "TAJO_DESPEDIDA");
             W("DAGA_CEREMONIAL", "Daga ceremonial", "DAGA", 2, 18, art: "PASO_HENDIDO");
             W("ESTOQUE_GASTADO", "Estoque gastado", "FINA", 6, 34);
             W("ESTOQUE_DORADO", "Estoque dorado ritual", "FINA", 6, 36, rarity: "rara");
@@ -61,7 +74,7 @@ namespace HollowFable.Gear
             W("ESPADON_VIGILIA", "Espadón de vigilia", "ESPADON", 17, 62);
             W("MANDOBLE_RUDIMENTARIO", "Mandoble gigante rudimentario", "COLOSAL", 38, 90, art: "TAJO_DEL_UMBRAL");
             W("MANDOBLE_CAMPANA", "Mandoble de la campana", "COLOSAL", 40, 96, art: "TAJO_DEL_UMBRAL");
-            Defs[Shield] = new GearDefinition { id = Shield, name = "Escudo de la cripta", kind = GearKind.Shield, weight = 6, requirement = 1 };
+            Defs[LegacyShield] = new GearDefinition { id = LegacyShield, name = "Escudo de madera gastado", kind = GearKind.Shield, weight = 6, requirement = 1 };
             Defs[MinorFlame] = new GearDefinition { id = MinorFlame, name = "Llama Menor", kind = GearKind.Spell, weight = 0, manaCost = 12 };
         }
 

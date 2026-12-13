@@ -418,12 +418,12 @@ namespace HollowFable.EditorTools
         }
 
         /// <summary>Aspecto completo del Desnombrado (modelo, esqueleto, clips, capa, visor y contorno), sin control de juego.</summary>
-        static CharacterRig KnightVisual(GameObject root)
+        static CharacterRig KnightVisual(GameObject root, bool dynamicEquipment = true)
         {
             GameObject body, torso, head, armL, armR, legL, legR;
             _knightInst = null;
             if (_knightModel != null && _mKnight != null)
-                KnightFromModel(root.transform, out body, out torso, out head, out armL, out armR, out legL, out legR);
+                KnightFromModel(root.transform, dynamicEquipment, out body, out torso, out head, out armL, out armR, out legL, out legR);
             else
             {
                 body = Node("Body", root.transform, new Vector3(0, 0.95f, 0));
@@ -449,11 +449,18 @@ namespace HollowFable.EditorTools
                 armR = Node("ArmR", torso.transform, new Vector3(0.4f, 0.5f, 0));
                 Part("Brazo", armR.transform, B(0.17f, 0.56f, 0.18f), "Iron", new Vector3(0, -0.26f, 0));
                 Part("Guantelete", armR.transform, B(0.2f, 0.16f, 0.2f), "IronDark", new Vector3(0, -0.56f, 0));
-                var sword = Node("Espada", armR.transform, new Vector3(0, -0.58f, 0.02f));
-                Part("Empuñadura", sword.transform, B(0.05f, 0.05f, 0.22f), "Wood", Vector3.zero);
-                Part("Guarda", sword.transform, B(0.3f, 0.05f, 0.06f), "Gold", new Vector3(0, 0, 0.12f));
-                Part("Hoja", sword.transform, B(0.07f, 0.03f, 1.0f), "Iron", new Vector3(0, 0, 0.64f));
-                Part("Punta", sword.transform, K.Prism(4, 0.05f, 0f, 0.14f, 2f), "Iron", new Vector3(0, 0, 1.14f), new Vector3(90, 0, 0));
+                if (!dynamicEquipment)
+                {
+                    var sword = Node("Espada", armR.transform, new Vector3(0, -0.58f, 0.02f));
+                    Part("Empuñadura", sword.transform, B(0.05f, 0.05f, 0.22f), "Wood", Vector3.zero);
+                    Part("Guarda", sword.transform, B(0.3f, 0.05f, 0.06f), "Gold", new Vector3(0, 0, 0.12f));
+                    Part("Hoja", sword.transform, B(0.07f, 0.03f, 1.0f), "Iron", new Vector3(0, 0, 0.64f));
+                    Part("Punta", sword.transform, K.Prism(4, 0.05f, 0f, 0.14f, 2f), "Iron", new Vector3(0, 0, 1.14f), new Vector3(90, 0, 0));
+                }
+                else
+                {
+                    AttachKnightEquipmentVisuals(root, armR.transform, armL.transform, armL.transform, null, 1f, new Vector3(0f, -0.58f, 0.02f));
+                }
 
                 legL = Node("LegL", body.transform, new Vector3(-0.15f, -0.05f, 0));
                 Part("Muslo", legL.transform, B(0.21f, 0.5f, 0.23f), "IronDark", new Vector3(0, -0.25f, 0));
@@ -479,16 +486,16 @@ namespace HollowFable.EditorTools
         static GameObject ShowcaseKnight(Transform parent, Vector3 pos, float yaw)
         {
             var root = Node("Desnombrado", parent, pos, new Vector3(0, yaw, 0));
-            KnightVisual(root);
+            KnightVisual(root, dynamicEquipment: false);
             root.AddComponent<BlobShadow>().material = K.BlobShadow;
             return root;
         }
 
         /// <summary>Caballero a partir de caballero.glb, con esqueleto y la capa separada (rig_characters.py).</summary>
-        static void KnightFromModel(Transform root, out GameObject body, out GameObject torso, out GameObject head,
+        static void KnightFromModel(Transform root, bool dynamicEquipment, out GameObject body, out GameObject torso, out GameObject head,
                                     out GameObject armL, out GameObject armR, out GameObject legL, out GameObject legR)
         {
-            // Canon V3: el Desnombrado mide 2,12 m (cuernos incluidos). La escala va en un nodo intermedio
+            // El Desnombrado mide 1,70 m (cuernos incluidos). La escala va en un nodo intermedio
             // para que el avatar humanoide se construya sobre el esqueleto sin escalar.
             var scale = Node("Escala", root, Vector3.zero).transform;
             scale.localScale = Vector3.one * (KnightHeight / _knightModel.Height);
@@ -503,8 +510,22 @@ namespace HollowFable.EditorTools
             armR = inst["UpperArm.R"].gameObject;
             legL = inst["Thigh.L"].gameObject;
             legR = inst["Thigh.R"].gameObject;
-            // El modelo no trae arma: espada procedural en el puño derecho (el guantelete acaba 0,13 m bajo la muñeca).
-            Sword(inst["Hand.R"], new Vector3(0f, -0.07f, 0.01f) * KnightProportion, KnightProportion);
+
+            if (!dynamicEquipment)
+            {
+                Sword(inst["Hand.R"], new Vector3(0f, -0.07f, 0.01f) * KnightProportion, KnightProportion);
+            }
+            else
+            {
+                Renderer bodySkin = null;
+                foreach (var kv in inst.Renderers)
+                    if (kv.Key != "Capa") { bodySkin = kv.Value; break; }
+                Transform handR = inst["Hand.R"];
+                Transform handL = inst["Hand.L"] != null ? inst["Hand.L"] : inst["Forearm.L"];
+                Transform foreL = inst["Forearm.L"] != null ? inst["Forearm.L"] : handL;
+                AttachKnightEquipmentVisuals(root.gameObject, handR, handL, foreL, bodySkin,
+                    KnightProportion, new Vector3(0f, -0.07f, 0.01f) * KnightProportion);
+            }
         }
 
         /// <summary>

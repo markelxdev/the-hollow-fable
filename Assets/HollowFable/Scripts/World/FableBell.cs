@@ -73,6 +73,11 @@ namespace HollowFable.World
                 return;
             }
             FableProgressionService.ActConclusion(fableId);
+            if (fableId == "P00" && GameSession.Instance != null)
+            {
+                GameSession.Instance.SetFlag("K_P00_END_INTERRUPTED");
+                GameSession.Instance.Save();
+            }
             if (commitNow) FableProgressionService.CommitResolution(fableId);
             Apply(true);
             HUDMessages.Flash(0.25f);

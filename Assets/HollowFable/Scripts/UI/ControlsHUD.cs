@@ -1,5 +1,6 @@
 using HollowFable.Core;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using HollowFable.Input;
@@ -32,9 +33,16 @@ namespace HollowFable.UI
         {
             public string Label;
             public Func<InputAction> Action;
-            public Row(string label, Func<InputAction> action) { Label = label; Action = action; }
+            public Func<SaveData, bool> VisibleWhen;
+            public Row(string label, Func<InputAction> action, Func<SaveData, bool> visibleWhen = null)
+            {
+                Label = label;
+                Action = action;
+                VisibleWhen = visibleWhen;
+            }
         }
 
+        // Gating por adquisición real (§06.5): no mostrar parry, consumible ni arte/equipo antes de poseer el objeto correspondiente.
         static readonly Row[] Rows =
         {
             new Row("Mover", () => InputRouter.Move),
@@ -42,13 +50,26 @@ namespace HollowFable.UI
             new Row("Esquivar · mantener: correr", () => InputRouter.Dodge),
             new Row("Ataque ligero", () => InputRouter.LightAttack),
             new Row("Ataque pesado", () => InputRouter.HeavyAttack),
-            new Row("Parry", () => InputRouter.Parry),
-            new Row("Hechizo · arte", () => InputRouter.Special),
-            new Row("Curarse (frasco)", () => InputRouter.Heal),
-            new Row("Equipo: armas y agarre", () => InputRouter.CycleRight),
+            new Row("Parry", () => InputRouter.Parry, d => d != null && d.gear != null && d.gear.OwnsAnyShield),
+            new Row("Arte · habilidad", () => InputRouter.Special, d => HasSpecialCapability(d)),
+            new Row("Usar consumible", () => InputRouter.Heal, d => d != null && !string.IsNullOrEmpty(d.ActiveConsumableId)),
+            new Row("Equipo: armas y agarre", () => InputRouter.CycleRight, d => d != null && d.gear != null && (d.gear.weapons.Count > 0 || d.gear.items.Count > 0)),
             new Row("Interactuar", () => InputRouter.Interact),
             new Row("Fijar objetivo", () => InputRouter.LockOn),
         };
+
+        static bool HasSpecialCapability(SaveData d)
+        {
+            if (d == null || d.gear == null) return false;
+            if (d.gear.items.Exists(it => { var gd = Gear.GearCatalog.Def(it); return gd != null && gd.kind == Gear.GearKind.Spell; }))
+                return true;
+            if (d.gear.weapons.Count >= 2) return true;
+            return d.gear.weapons.Exists(w =>
+            {
+                var gd = Gear.GearCatalog.Def(w.defId);
+                return gd != null && !string.IsNullOrEmpty(gd.artId);
+            });
+        }
 
         [Tooltip("Mostrar el panel al arrancar.")]
         public bool visibleOnStart = true;
@@ -93,10 +114,12 @@ namespace HollowFable.UI
             }
         }
 
+        readonly List<int> _activeRows = new List<int>(Rows.Length);
+
         void OnGUI()
         {
-            // En el menú principal la composición manda: el panel solo aparece en partida.
-            if (!_visible || TitleScreen.Active) return;
+            // En el menú principal y durante la cinemática de despertar el panel permanece oculto.
+            if (!_visible || TitleScreen.Active || HollowFable.World.CryptAwakening.IsPlaying) return;
 
             // Escalado entero para que cada "píxel" virtual sea un bloque nítido.
             float s = Mathf.Max(1f, Mathf.Floor(Screen.height / VirtualHeight));
@@ -108,10 +131,13 @@ namespace HollowFable.UI
             string header = Loc.T(pad ? "CONTROLES · MANDO" : "CONTROLES · TECLADO Y RATÓN");
             string hint = ControlGlyphs.NameFor(InputRouter.ToggleControls, scheme) + ": " + Loc.T("ocultar");
 
-            // --- Medidas (unidades virtuales).
+            var saveData = GameSession.Instance != null ? GameSession.Instance.Data : null;
+            _activeRows.Clear();
             float glyphCol = 0f, labelCol = 0f;
             for (int i = 0; i < Rows.Length; i++)
             {
+                if (Rows[i].VisibleWhen != null && !Rows[i].VisibleWhen(saveData)) continue;
+                _activeRows.Add(i);
                 _glyphs[i] = ControlGlyphs.ForAction(Rows[i].Action(), scheme);
                 glyphCol = Mathf.Max(glyphCol, ControlGlyphs.MeasureWidth(_glyphs[i], _glyphLight, s));
                 labelCol = Mathf.Max(labelCol, TextWidth(Loc.T(Rows[i].Label), _label, s));
@@ -120,7 +146,7 @@ namespace HollowFable.UI
             float contentW = Mathf.Max(glyphCol + GlyphGap + labelCol,
                              Mathf.Max(TextWidth(header, _header, s), TextWidth(hint, _hint, s)));
             int panelW = Mathf.CeilToInt(Padding * 2 + contentW);
-            int panelH = Mathf.CeilToInt(Padding * 2 + HeaderHeight + Rows.Length * RowHeight + FooterHeight);
+            int panelH = Mathf.CeilToInt(Padding * 2 + HeaderHeight + _activeRows.Count * RowHeight + FooterHeight);
 
             float virtualH = Screen.height / s;
             float px = Margin;
@@ -136,9 +162,10 @@ namespace HollowFable.UI
 
             // --- Filas: glifo + acción.
             float rowY = py + Padding + HeaderHeight;
-            for (int i = 0; i < Rows.Length; i++)
+            for (int rIdx = 0; rIdx < _activeRows.Count; rIdx++)
             {
-                float y = rowY + i * RowHeight;
+                int i = _activeRows[rIdx];
+                float y = rowY + rIdx * RowHeight;
                 float gx = px + Padding;
                 int gw = ControlGlyphs.MeasureWidth(_glyphs[i], _glyphLight, s);
                 // Glifos centrados en su columna.
@@ -148,7 +175,7 @@ namespace HollowFable.UI
             }
 
             // --- Pie.
-            ShadowLabel(VRect(px + Padding, rowY + Rows.Length * RowHeight, contentW, FooterHeight, s), hint, _hint, s);
+            ShadowLabel(VRect(px + Padding, rowY + _activeRows.Count * RowHeight, contentW, FooterHeight, s), hint, _hint, s);
         }
 
         // ------------------------------------------------------------ helpers

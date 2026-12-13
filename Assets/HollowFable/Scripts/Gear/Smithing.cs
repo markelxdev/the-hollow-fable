@@ -9,11 +9,20 @@ namespace HollowFable.Gear
     /// </summary>
     public static class Smithing
     {
-        public const string Iron = "HIERRO_FUNERARIO", Stone = "PIEDRA_RESONANTE", Core = "NUCLEO_CAMPANA";
+        public const string Iron = "MAT_FUNERARY_IRON", LegacyIron = "HIERRO_FUNERARIO", Stone = "PIEDRA_RESONANTE", Core = "NUCLEO_CAMPANA";
         public const int MaxUpgrade = 3;
 
-        public static string MaterialName(string id) =>
-            id == Iron ? "Hierro funerario" : id == Stone ? "Piedra resonante" : id == Core ? "Núcleo de campana" : id;
+        public static string NormalizeId(string id) => id == LegacyIron ? Iron : id;
+
+        public static string MaterialName(string id)
+        {
+            id = NormalizeId(id);
+            if (id == Iron) return "Fragmento de hierro funerario";
+            if (id == Stone) return "Piedra resonante";
+            if (id == Core) return "Núcleo de campana";
+            var def = ItemCatalog.Def(id);
+            return def != null ? def.name : id;
+        }
 
         /// <summary>Materiales y Ecos para pasar de <paramref name="from"/> a from+1.</summary>
         public static (string id, int count)[] Materials(int from)
@@ -31,9 +40,24 @@ namespace HollowFable.Gear
 
         public static int Count(SaveData d, string id)
         {
+            if (d == null || d.materials == null) return 0;
+            string target = NormalizeId(id);
             int n = 0;
-            foreach (var m in d.materials) if (m == id) n++;
+            foreach (var m in d.materials) if (NormalizeId(m) == target) n++;
             return n;
+        }
+
+        public static bool RemoveOne(SaveData d, string id)
+        {
+            if (d == null || d.materials == null) return false;
+            string target = NormalizeId(id);
+            for (int i = 0; i < d.materials.Count; i++)
+            {
+                if (NormalizeId(d.materials[i]) != target) continue;
+                d.materials.RemoveAt(i);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>Motivo de bloqueo o null si la receta se puede pagar.</summary>
@@ -52,7 +76,7 @@ namespace HollowFable.Gear
         {
             if (Blocker(d, w) != null) return false;
             foreach (var (id, count) in Materials(w.upgrade))
-                for (int i = 0; i < count; i++) d.materials.Remove(id);
+                for (int i = 0; i < count; i++) RemoveOne(d, id);
             d.progression.echoes -= Echoes(w.upgrade);
             w.upgrade++;
             return true;
@@ -63,7 +87,8 @@ namespace HollowFable.Gear
         {
             if (d == null || d.rewards.Contains(rewardId)) return false;
             d.rewards.Add(rewardId);
-            for (int i = 0; i < count; i++) d.materials.Add(id);
+            string norm = NormalizeId(id);
+            for (int i = 0; i < count; i++) d.materials.Add(norm);
             return true;
         }
 

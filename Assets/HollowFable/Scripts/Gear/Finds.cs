@@ -19,15 +19,12 @@ namespace HollowFable.Gear
             public int shards;
         }
 
-        // FF del capítulo: hallazgo P00 (élite de C05) +1, hallazgo P01 (cofre de V04) +1, desafío opcional (nido de
-        // la serpiente) +1; Sacristán +1 y Rey +2 los da BossEncounter. Total 6.
+        // FF del capítulo: élite de C05 (SEP_01) +1 (y habilita LOOT_C05_FRAGMENT en mundo), cofre de V04 +1,
+        // nido de la serpiente en P01 +1; Sacristán +1 y Rey +2 los da BossEncounter. Total 6.
+        // En P00 todo el loot físico va por WorldPickup / HF_P00_Loot_Despertar_v1.json (cero magia en P00).
         public static readonly Find[] All =
         {
-            new Find { flag = "C_ELITE_DEFEATED", shards = 1, materials = new[] { (Smithing.Iron, 2) } },
-            new Find { flag = "F_P00_IRON", materials = new[] { (Smithing.Iron, 3) } },
-            new Find { flag = "F_P00_FLAME", items = new[] { GearCatalog.MinorFlame } },
-            new Find { flag = "F_P00_RAPIER", weapons = new[] { "ESTOQUE_GASTADO" } },
-            new Find { flag = "F_P00_DAGGER", weapons = new[] { "DAGA_CEREMONIAL" } },
+            new Find { flag = "C_ELITE_DEFEATED", shards = 1 },
             new Find { flag = "V_CHEST_V04", shards = 1, materials = new[] { (Smithing.Stone, 1) } },
             new Find { flag = "F_P01_COLOSSAL", weapons = new[] { "MANDOBLE_RUDIMENTARIO" }, materials = new[] { (Smithing.Stone, 2) } },
             new Find { flag = "F_P01_CORE", materials = new[] { (Smithing.Core, 1) } },
@@ -89,6 +86,7 @@ namespace HollowFable.Gear
         {
             foreach (var f in All)
                 if (d.flags.Contains(f.flag)) Grant(d, f.flag);
+            if (d.flags.Contains("C_ELITE_DEFEATED")) Smithing.GrantMaterials(d, "LEGACY_ELITE_IRON", Smithing.Iron, 2);
             if (d.bosses.Contains("boss_sacristan")) Progression.SkillTree.GrantShards(d, "FF_boss_sacristan", 1);
             if (d.bosses.Contains("boss_pilgrim_king")) Progression.SkillTree.GrantShards(d, "FF_boss_pilgrim_king", 2);
         }

@@ -17,6 +17,8 @@ namespace HollowFable.Core
         Backstep,
         /// <summary>Salto: PoseT 0..1 del vuelo; Speed01 la velocidad al despegar (parado, andando o corriendo).</summary>
         Jump,
+        /// <summary>Recogida en suelo/cadáver (0,75 s, compromiso a ~0,45 s): agacharse y extender la mano.</summary>
+        Pickup,
     }
 
     /// <summary>
@@ -273,6 +275,22 @@ namespace HollowFable.Core
                     shinLr = new Vector3(20f * k, 0, 0);
                     shinRr = new Vector3(30f * k, 0, 0);
                     drop = 0.06f * k;
+                    break;
+                }
+                case RigPose.Pickup:
+                {
+                    float k = Mathf.Sin(t * Mathf.PI);
+                    torsoR += new Vector3(28f * k, 8f * k, 0f);
+                    chestR += new Vector3(14f * k, 6f * k, 0f);
+                    headR += new Vector3(18f * k, 0f, 0f);
+                    armRr = Vector3.Lerp(armRr, new Vector3(-58f, -10f, -8f), k);
+                    foreRr = Vector3.Lerp(foreRr, new Vector3(-26f, 0f, 0f), k);
+                    armLr = Vector3.Lerp(armLr, new Vector3(16f, 0f, 14f), k);
+                    legLr = Vector3.Lerp(legLr, new Vector3(-48f, 0f, 0f), k);
+                    legRr = Vector3.Lerp(legRr, new Vector3(-34f, 0f, 0f), k);
+                    shinLr = Vector3.Lerp(shinLr, new Vector3(68f, 0f, 0f), k);
+                    shinRr = Vector3.Lerp(shinRr, new Vector3(52f, 0f, 0f), k);
+                    drop = 0.24f * k;
                     break;
                 }
                 case RigPose.Dead:
