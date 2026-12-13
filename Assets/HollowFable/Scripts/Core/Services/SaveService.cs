@@ -24,7 +24,7 @@ namespace HollowFable.Core
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 9;
 
         public int version = CurrentVersion;
 
@@ -123,6 +123,8 @@ namespace HollowFable.Core
             }
             if (data.progression == null) data.progression = new PlayerProgression();
             if (data.version < SaveData.CurrentVersion) Migrate(data, json, source);
+            // Derivados (carga, requisitos) se recalculan siempre desde los datos; un equipo ilegal se corrige con aviso.
+            if (Gear.GearService.Repair(data.gear, 1 + data.progression.strengthRank)) Debug.Log("[SaveService] " + Gear.GearService.Notice);
             return true;
         }
 
@@ -186,6 +188,8 @@ namespace HollowFable.Core
                 }
             }
             if (data.version < 6 && data.flags.Contains("C_SHIELD")) Gear.GearService.GrantShield(data.gear);
+            // v8 → v9: hallazgos de P00/P01 y FF de jefes ya conseguidos antes de existir (recompensas únicas por ID).
+            if (data.version < 9) Gear.Finds.GrantExisting(data);
             // v7 → v8: poción de maná inicial (1 carga). FF, recompensas y materiales empiezan vacíos.
             if (data.version < 8 && data.maxManaFlasks <= 0) { data.maxManaFlasks = 1; data.manaFlasks = 1; }
             // v6 → v7: la forja menor pasa de bandera a mejora +1 de la espada inicial.

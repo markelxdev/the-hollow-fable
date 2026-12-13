@@ -133,6 +133,32 @@ namespace HollowFable.Gear
             if (id == "C_SHIELD" && Current != null) GrantShield(Current);
         }
 
+        /// <summary>
+        /// Al cargar (V3.3 §E): si el equipo guardado no es válido con la Fuerza actual, busca la configuración legal más
+        /// cercana sin tocar inventario ni ranuras: primero el mismo arma a dos manos, luego otras combinaciones de
+        /// ranuras y agarre. Si nada vale, deja las manos activas vacías (las armas siguen en el inventario). Avisa.
+        /// </summary>
+        public static bool Repair(GearSave g, int strength)
+        {
+            if (g == null || Evaluate(g, strength).IsValid) return false;
+            int r0 = g.rightIndex, l0 = g.leftIndex;
+            bool t0 = g.twoHand;
+            g.twoHand = true;
+            if (Evaluate(g, strength).IsValid) { Notice = "El equipo guardado pasa a dos manos: no cumple el requisito a una."; return true; }
+            for (int r = 0; r < 3; r++)
+                for (int l = 0; l < 3; l++)
+                    foreach (bool two in new[] { false, true })
+                    {
+                        g.rightIndex = (r0 + r) % 3; g.leftIndex = (l0 + l) % 3; g.twoHand = two;
+                        if (Evaluate(g, strength).IsValid) { Notice = "El equipo guardado no era válido: se ha equipado otra configuración."; return true; }
+                    }
+            g.rightIndex = r0; g.leftIndex = l0; g.twoHand = false;
+            g.right[r0] = GearSave.Empty;
+            g.left[l0] = GearSave.Empty;
+            Notice = "El equipo guardado no era válido: las armas siguen en el inventario.";
+            return true;
+        }
+
         /// <summary>Avisa de un cambio hecho fuera de las operaciones de cruceta (p. ej. una mejora en la herrería).</summary>
         public static void NotifyChanged() => Changed?.Invoke();
 

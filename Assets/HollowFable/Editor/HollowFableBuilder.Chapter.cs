@@ -123,6 +123,7 @@ namespace HollowFable.EditorTools
             shield.displayName = "Escudo de la cripta";
             shield.lore = "Madera negra con un aro de hierro. Pulsa el botón de parry justo antes del golpe para desviarlo.";
             shield.echoes = 0;
+            BuildFindsP00(world);
 
             Log(world, "P00-L01", "Hoja suelta del claustro", "«Las velas siguen encendidas bajo el agua. El hermano portero dice que es una señal; yo creo que nadie les ha dicho que paren».");
             Log(world, "P00-L02", "Códice de funerales", "«La última campanada se reserva a quien ya no puede responder. Hasta entonces, el oficio no termina».");
@@ -351,6 +352,7 @@ namespace HollowFable.EditorTools
             token.displayName = "Insignia de madera";
             token.lore = "Una marca de umbral tallada en dos líneas, caída junto a unas huellas.";
             token.echoes = 0;
+            BuildFindsP01(world);
 
             // V04: campos de bronce. Campanero, peregrino y serpiente por sectores; la campana de campo solo cambia conducta.
             Foe(foes, _pBrute, "V_E03_CampaneroSinCuello", new Vector3(162, 4, 143), 180f, 130f, 85);
