@@ -33,7 +33,7 @@ El juego detecta el dispositivo automáticamente:
 | Mover                      | WASD                | Stick izquierdo  |
 | Cámara                     | Ratón               | Stick derecho    |
 | Esquivar (tocar) / Correr (mantener) | Shift     | Círculo          |
-| Saltar (fase D)            | Espacio             | ✕                |
+| Saltar                     | Espacio             | ✕                |
 | Ataque ligero              | Clic izquierdo      | R1               |
 | Ataque pesado              | Clic derecho        | R2               |
 | Parry (con escudo)         | Q                   | L1               |

@@ -136,24 +136,24 @@ namespace HollowFable.Core
             Expect(PlayerProgressionService.NextCost(p) == 100, "coste del primer punto = 100");
             Expect(PlayerProgressionService.TryUpgrade(PlayerAttribute.Life) && s.Echoes == 900 && p.lifeRank == 1
                    && Mathf.Approximately(player.Vitals.maxHealth, 110f), "Vida: −100 ecos, HP 100 → 110");
-            Expect(PlayerProgressionService.NextCost(p) == 150 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Strength)
-                   && s.Echoes == 750 && Mathf.Approximately(player.Hitbox.damageMultiplier, 1.03f), "Fuerza: −150 ecos, daño ×1,03");
-            Expect(PlayerProgressionService.NextCost(p) == 200 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Endurance)
-                   && s.Echoes == 550 && Mathf.Approximately(player.Stamina.max, 105f), "Resistencia: −200 ecos, estamina 100 → 105");
-            Expect(PlayerProgressionService.NextCost(p) == 250 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Magic)
-                   && s.Echoes == 300 && Mathf.Approximately(player.Mana.max, 65f)
-                   && Mathf.Approximately(PlayerProgressionService.SpellPower(p), 1.03f), "Magia: −250 ecos, maná 60 → 65, potencia ×1,03");
+            Expect(PlayerProgressionService.NextCost(p) == 160 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Strength)
+                   && s.Echoes == 740 && Mathf.Approximately(player.Hitbox.damageMultiplier, 1.005f), "Fuerza: −160 ecos, daño ×1,005");
+            Expect(PlayerProgressionService.NextCost(p) == 240 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Endurance)
+                   && s.Echoes == 500 && Mathf.Approximately(player.Stamina.max, 105f), "Resistencia: −240 ecos, estamina 100 → 105");
+            Expect(PlayerProgressionService.NextCost(p) == 340 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Magic)
+                   && s.Echoes == 160 && Mathf.Approximately(player.Mana.max, 65f)
+                   && Mathf.Approximately(PlayerProgressionService.SpellPower(p), 1.03f), "Magia: −340 ecos, maná 60 → 65, potencia ×1,03");
             Expect(p.level == 5, "nivel total = 1 + 4 puntos");
 
-            s.AddEchoes(-s.Echoes + 299);
-            Expect(!PlayerProgressionService.TryUpgrade(PlayerAttribute.Life) && s.Echoes == 299 && p.lifeRank == 1 && p.level == 5,
-                   "compra fallida (299 < 300) no gasta ni sube");
+            s.AddEchoes(-s.Echoes + 459);
+            Expect(!PlayerProgressionService.TryUpgrade(PlayerAttribute.Life) && s.Echoes == 459 && p.lifeRank == 1 && p.level == 5,
+                   "compra fallida (459 < 460) no gasta ni sube");
 
             s.Save();
             bool loaded = SaveService.TryLoad(out var d);
             Expect(loaded && d.version == SaveData.CurrentVersion && d.progression.lifeRank == 1 && d.progression.strengthRank == 1
                    && d.progression.enduranceRank == 1 && d.progression.magicRank == 1 && d.progression.level == 5
-                   && d.progression.echoes == 299, "guardar y cargar conserva rangos, nivel y ecos");
+                   && d.progression.echoes == 459, "guardar y cargar conserva rangos, nivel y ecos");
         }
 
         /// <summary>Pase 5: menú principal (escaparate), paneles, idioma inglés y deriva de cámara.</summary>
@@ -357,6 +357,26 @@ namespace HollowFable.Core
             Expect(GearService.AssignSlot(k, 1, true, 1, kc) && k.right[1] == kc, "asignar un arma bloqueada a una ranura inactiva se permite");
             Expect(!GearService.AssignSlot(k, 1, true, 0, kc) && k.right[0] == ks && k.weapons.Count == 2, "activar un arma bloqueada no: nada cambia y no se pierde nada");
             Expect(GearSave.NewGame().right[0] != GearSave.NewGame().right[0], "cada arma nueva tiene su propio GUID");
+
+            // Fase D: curva de nivel, daño y perfiles de carga.
+            Expect(PlayerProgressionService.Cost(0) == 100 && PlayerProgressionService.Cost(4) == 460 && PlayerProgressionService.Cost(9) == 1360
+                   && PlayerProgressionService.Cost(19) == 4660 && PlayerProgressionService.Cost(29) == 9960 && PlayerProgressionService.Cost(100000) == int.MaxValue,
+                   "coste E(n) = 100 + 50n + 10n²: 100 / 460 / 1.360 / 4.660 / 9.960, sin desbordar");
+            var dmg = new GearSave();
+            string d0 = dmg.AddWeapon(GearCatalog.StarterSword), d3 = dmg.AddWeapon(GearCatalog.StarterSword, 3);
+            float Phys(int f, string w)
+            {
+                dmg.right[0] = w; dmg.rightIndex = 0;
+                return 100f * GearService.WeaponFactor(dmg) * PlayerProgressionService.PhysicalMultiplier(new PlayerProgression { strengthRank = f - 1 });
+            }
+            Expect(Mathf.Approximately(Phys(1, d0), 100f) && Mathf.Approximately(Phys(21, d0), 110f) && Mathf.Approximately(Phys(1, d3), 145f)
+                   && Mathf.Approximately(Phys(21, d3), 159.5f) && Mathf.Approximately(Phys(99, d0), 115f), "daño base 100: F1 100, F21 110, +3 145, F21 +3 159,5; Fuerza topa en +15 %");
+            dmg.right[0] = GearSave.Empty;
+            Expect(Mathf.Approximately(GearService.WeaponFactor(dmg), GearService.Unarmed), "sin arma derecha: ataque desarmado");
+            Expect(MovementProfile.For(MobilityTier.Light).jumpHeight > MovementProfile.For(MobilityTier.Medium).jumpHeight
+                   && MovementProfile.For(MobilityTier.Medium).walk > MovementProfile.For(MobilityTier.Heavy).walk
+                   && MovementProfile.Heavy.dodgeCost == 25f && Mathf.Approximately(MovementProfile.Light.DoubleJumpHeight, 1.1625f),
+                   "perfiles ligero / medio / pesado ordenados; doble salto al 75 %");
 
             // Fase C: pulsar / mantener ◯ con el umbral de 0,18 s, sin depender de los fotogramas.
             var th = new TapHold();
@@ -861,6 +881,25 @@ namespace HollowFable.Core
                 player.Mana.Refill();
                 gear.left[li] = prevLeft;
                 gear.items.Remove(GearCatalog.MinorFlame);
+
+                // Fase D en juego: salto con el perfil ligero, sin doble salto hasta tener el nodo.
+                Expect(player.Profile.tier == MobilityTier.Light && Mathf.Approximately(player.Profile.walk, 4.8f), "espada inicial y escudo: perfil ligero (4,8 m/s)");
+                float y0 = player.transform.position.y;
+                player.RequestJump();
+                yield return new WaitForSeconds(0.3f);
+                var air = player.Machine.Current as JumpState;
+                float rise = player.transform.position.y - y0;
+                Expect(air != null && rise > 1.1f && rise < 1.6f && !air.TryDoubleJump(), "✕ salta (~1,55 m) y sin el nodo no hay doble salto");
+                yield return new WaitForSeconds(1f);
+                Expect(player.Machine.Current is LocomotionState && player.Motor.Grounded, "aterriza y vuelve a moverse");
+                s.SetFlag("SK_" + JumpState.DoubleJumpSkill);
+                player.RequestJump();
+                yield return new WaitForSeconds(0.3f);
+                air = player.Machine.Current as JumpState;
+                Expect(air != null && air.TryDoubleJump() && !air.TryDoubleJump(), "con Doble Salto: un impulso aéreo y solo uno");
+                yield return new WaitForSeconds(1.4f);
+                Expect(player.Machine.Current is LocomotionState, "tras el doble salto aterriza");
+                s.Data.flags.Remove("SK_" + JumpState.DoubleJumpSkill);
             }
 
             // Campana menor (C03) → reja hacia el corredor violeta.
@@ -1101,7 +1140,7 @@ namespace HollowFable.Core
                 yield return Shot("17d_forja", 0.6f);
                 ChoiceMenu.Pick(0);
                 Expect(s.HasFlag(Forge.WeaponPlusOne) && s.Echoes == before - forge.cost && Mathf.Approximately(player.Hitbox.damageMultiplier, mul * Forge.Bonus),
-                       "forjar +1: −150 ecos y daño ×1,1");
+                       "forjar +1: −150 ecos y daño ×1,15 (mejora del arma derecha)");
                 forge.Interact(player);
                 Expect(ChoiceMenu.IsOpen && ChoiceMenu.Options.Length == 1, "la forja no da un segundo +1");
                 ChoiceMenu.Pick(-1);

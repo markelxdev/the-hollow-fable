@@ -388,3 +388,4 @@ Mandoble gigante rudimentario || Crude giant greatsword
 Mandoble de la campana || Bell greatsword
 Escudo de la cripta || Crypt shield
 Llama Menor || Lesser Flame
+No llevas arma en la mano derecha. || You have no weapon in your right hand.

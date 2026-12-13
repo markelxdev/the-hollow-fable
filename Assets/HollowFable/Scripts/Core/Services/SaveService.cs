@@ -24,7 +24,7 @@ namespace HollowFable.Core
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         public int version = CurrentVersion;
 
@@ -171,6 +171,10 @@ namespace HollowFable.Core
                 }
             }
             if (data.version < 6 && data.flags.Contains("C_SHIELD")) Gear.GearService.GrantShield(data.gear);
+            // v6 → v7: la forja menor pasa de bandera a mejora +1 de la espada inicial.
+            if (data.version < 7 && data.flags.Contains("WEAPON_+1"))
+                foreach (var w in data.gear.weapons)
+                    if (w.defId == Gear.GearCatalog.StarterSword && w.upgrade < 1) { w.upgrade = 1; break; }
             try
             {
                 if (!File.Exists(backup)) File.Copy(sourcePath, backup);

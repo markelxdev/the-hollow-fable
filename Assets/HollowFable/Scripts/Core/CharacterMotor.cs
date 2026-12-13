@@ -15,6 +15,7 @@ namespace HollowFable.Core
         float _vy;
 
         public Vector3 Velocity { get; private set; }
+        public float VerticalSpeed => _vy;
         public bool Grounded => _cc != null && _cc.isGrounded;
         public CharacterController Controller => _cc;
 
@@ -29,6 +30,9 @@ namespace HollowFable.Core
             if (_cc.enabled) _cc.Move((horizontalVelocity + Vector3.up * _vy) * dt);
             Velocity = horizontalVelocity;
         }
+
+        /// <summary>Impulso vertical para alcanzar <paramref name="height"/> metros: v = sqrt(2·g·h).</summary>
+        public void Jump(float height) => _vy = Mathf.Sqrt(2f * -gravity * Mathf.Max(0f, height));
 
         /// <summary>Gira hacia una dirección horizontal a velocidad limitada (grados/s).</summary>
         public void Face(Vector3 direction, float degreesPerSecond)

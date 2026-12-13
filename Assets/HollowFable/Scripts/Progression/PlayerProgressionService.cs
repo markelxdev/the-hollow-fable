@@ -26,11 +26,18 @@ namespace HollowFable.Progression
         public static float MaxHealth(PlayerProgression p) => B.baseHealth + B.healthPerRank * p.lifeRank;
         public static float MaxStamina(PlayerProgression p) => B.baseStamina + B.staminaPerRank * p.enduranceRank;
         public static float MaxMana(PlayerProgression p) => B.baseMana + B.manaPerRank * p.magicRank;
-        public static float PhysicalMultiplier(PlayerProgression p) => 1f + B.physicalPerRank * p.strengthRank;
+        public static float PhysicalMultiplier(PlayerProgression p) => 1f + Mathf.Min(B.physicalCap, B.physicalPerPoint * p.strengthRank);
         public static float SpellPower(PlayerProgression p) => 1f + B.spellPowerPerRank * p.magicRank;
 
         /// <summary>Coste común del siguiente punto, idéntico para los cuatro atributos.</summary>
-        public static int NextCost(PlayerProgression p) => B.costBase + B.costPerPointBought * p.PointsBought;
+        public static int NextCost(PlayerProgression p) => Cost(p.PointsBought);
+
+        /// <summary>E(n) en entero ancho, saturado a int (V3.3 §07: 100, 460, 1.360, 4.660, 9.960 para n = 0, 4, 9, 19, 29).</summary>
+        public static int Cost(int n)
+        {
+            long c = B.costBase + (long)B.costLinear * n + (long)B.costQuadratic * n * n;
+            return c > int.MaxValue ? int.MaxValue : (int)c;
+        }
 
         /// <summary>Valores antes y después de comprar un punto en <paramref name="a"/>.</summary>
         public static (float before, float after) Preview(PlayerProgression p, PlayerAttribute a, float physicalBase = 1f)
@@ -39,7 +46,7 @@ namespace HollowFable.Progression
             {
                 case PlayerAttribute.Life: return (MaxHealth(p), MaxHealth(p) + B.healthPerRank);
                 case PlayerAttribute.Strength:
-                    return (physicalBase * PhysicalMultiplier(p), physicalBase * (PhysicalMultiplier(p) + B.physicalPerRank));
+                    return (physicalBase * PhysicalMultiplier(p), physicalBase * (1f + Mathf.Min(B.physicalCap, B.physicalPerPoint * (p.strengthRank + 1))));
                 case PlayerAttribute.Endurance: return (MaxStamina(p), MaxStamina(p) + B.staminaPerRank);
                 default: return (MaxMana(p), MaxMana(p) + B.manaPerRank);
             }

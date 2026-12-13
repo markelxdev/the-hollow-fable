@@ -70,6 +70,11 @@ namespace HollowFable.Player
                 case BufferedAction.Special:
                     P.ClearBuffer();
                     return TryStartSpecial();
+                case BufferedAction.Jump:
+                    P.ClearBuffer();
+                    if (!P.Motor.Grounded) return false;
+                    P.Machine.Change(new JumpState(P));
+                    return true;
                 case BufferedAction.Heal:
                     if (!allowHeal) return false;
                     P.ClearBuffer();
@@ -135,15 +140,16 @@ namespace HollowFable.Player
 
             Vector3 dir = P.MoveDirection();
             bool moving = dir.sqrMagnitude > 0.01f;
+            var prof = P.Profile;
             bool sprint = P.SprintHeld && moving && P.Stamina.Drain(P.sprintPerSecond);
-            float speed = dir.magnitude * (sprint ? P.runSpeed : P.walkSpeed);
+            float speed = dir.magnitude * (sprint ? prof.sprint : prof.walk);
             P.Motor.Move(dir * speed);
 
             // Con objetivo fijado se camina de lado mirándolo (salvo al correr).
             if (P.LockTarget != null && !sprint) P.Motor.Face(P.DirectionToLockTarget(), P.turnSpeed);
             else if (moving) P.Motor.Face(dir, P.turnSpeed);
 
-            SetPose(RigPose.Locomotion, 0f, speed / P.runSpeed);
+            SetPose(RigPose.Locomotion, 0f, speed / prof.sprint);
         }
     }
 
@@ -265,7 +271,8 @@ namespace HollowFable.Player
 
         Vector3 _dir;
         bool _backstep;
-        float _duration;
+        float _duration, _roll, _scale;
+        MovementProfile _prof;
 
         public DodgeState(PlayerController p) : base(p) { }
 
@@ -273,13 +280,17 @@ namespace HollowFable.Player
 
         public override void Enter()
         {
-            P.Stamina.TrySpend(P.dodgeCost);
+            _prof = P.Profile; // copia: cambiar de carga a mitad no altera esta esquiva
+            P.Stamina.TrySpend(_prof.dodgeCost);
             _dir = P.MoveDirection();
             _backstep = _dir.sqrMagnitude < 0.01f;
             if (_backstep) _dir = -P.transform.forward;
             else P.Motor.FaceInstant(_dir);
             _dir.Normalize();
-            _duration = _backstep ? BackstepTime : RollTime;
+            _roll = _backstep ? BackstepTime : RollTime;
+            _duration = _roll + _prof.dodgeRecovery;
+            // Perfil de velocidad fijo; se escala para recorrer la distancia de la clase (∫ = 5,83·T en la rodada).
+            _scale = _backstep ? 1f : _prof.dodgeDistance / ((8f - 6.5f / 3f) * RollTime);
             AudioService.Play(Sfx.Dodge, P.transform.position);
             VfxService.Dust(P.transform.position);
         }
@@ -287,8 +298,8 @@ namespace HollowFable.Player
         public override void Tick(float dt)
         {
             base.Tick(dt);
-            float k = Mathf.Clamp01(Time / _duration);
-            float speed = _backstep ? Mathf.Lerp(6f, 0.5f, k) : Mathf.Lerp(8f, 1.5f, k * k);
+            float k = Mathf.Clamp01(Time / _roll);
+            float speed = Time >= _roll ? 0f : _backstep ? Mathf.Lerp(6f, 0.5f, k) : Mathf.Lerp(8f, 1.5f, k * k) * _scale;
             P.Motor.Move(_dir * speed);
             if (_backstep) SetPose(RigPose.Backstep, k);
             else SetPose(RigPose.Dodge, k);
@@ -297,6 +308,46 @@ namespace HollowFable.Player
             {
                 if (!TryStartBuffered()) P.Machine.Change(new LocomotionState(P));
             }
+        }
+    }
+
+    /// <summary>
+    /// Salto (V3.3 §05): impulso sqrt(2·g·h) con la altura del perfil tomada al saltar. El doble salto (nodo
+    /// Doble Salto) da hasta el 75 % de esa altura, una vez por salto; se repone al aterrizar.
+    /// Pose provisional: no hay clips de salto, caída ni aterrizaje.
+    /// </summary>
+    public sealed class JumpState : PlayerState
+    {
+        public const string DoubleJumpSkill = "DOBLE_SALTO";
+        MovementProfile _prof;
+        public bool DoubleUsed { get; private set; }
+
+        public JumpState(PlayerController p) : base(p) { }
+
+        public override void Enter()
+        {
+            _prof = P.Profile;
+            P.Motor.Jump(_prof.jumpHeight);
+            AudioService.Play(Sfx.Dodge, P.transform.position, 0.6f);
+        }
+
+        public bool TryDoubleJump()
+        {
+            if (DoubleUsed || P.Motor.Grounded || !PlayerController.HasSkill(DoubleJumpSkill)) return false;
+            DoubleUsed = true;
+            P.Motor.Jump(_prof.DoubleJumpHeight);
+            VfxService.Dust(P.transform.position);
+            return true;
+        }
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            Vector3 dir = P.MoveDirection();
+            P.Motor.Move(dir * _prof.walk); // control en el aire a velocidad de marcha
+            if (dir.sqrMagnitude > 0.01f) P.Motor.Face(dir, P.turnSpeed * 0.5f);
+            SetPose(RigPose.Locomotion, 0f, 0f);
+            if (Time > 0.12f && P.Motor.Grounded) P.Machine.Change(new LocomotionState(P));
         }
     }
 
@@ -381,7 +432,7 @@ namespace HollowFable.Player
         {
             base.Tick(dt);
             Vector3 dir = P.MoveDirection();
-            P.Motor.Move(dir * P.walkSpeed * 0.3f);
+            P.Motor.Move(dir * P.Profile.walk * 0.3f);
             if (dir.sqrMagnitude > 0.01f && P.LockTarget == null) P.Motor.Face(dir, 360f);
             SetPose(RigPose.Heal, Time / Duration, 0.2f);
 
