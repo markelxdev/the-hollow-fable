@@ -37,6 +37,8 @@ namespace HollowFable.Core
         [Tooltip("Combo ligero: primer, segundo y tercer golpe (remate).")]
         public AnimationClip slashA, slashB, slashC;
         public AnimationClip heavy, parry, heal, stagger, roll, backstep, death;
+        [Tooltip("Salto desde parado, andando y corriendo (Rig.Speed01 al despegar).")]
+        public AnimationClip jumpStand, jumpWalk, jumpRun;
 
         [Header("Tomas hechas a mano (Desnombrado)")]
         [Tooltip("Desnombrado_Clips.json (export_desnombrado.py): reposo, andar y correr hacia delante, aire y aterrizaje, con el manto animado. Sustituyen a Mixamo fuera de las acciones; atrás y laterales siguen con Mixamo.")]
@@ -73,7 +75,25 @@ namespace HollowFable.Core
         // Índices de locomoción.
         const int Idle = 0, FW = 1, FR = 2, BW = 3, BR = 4, LW = 5, LR = 6, RW = 7, RR = 8, Relax = 9, LocoCount = 10;
         // Índices de acción.
-        const int SlashA = 0, SlashB = 1, Heavy = 2, Parry = 3, Heal = 4, Stagger = 5, Roll = 6, Backstep = 7, Death = 8, SlashC = 9;
+        const int SlashA = 0, SlashB = 1, Heavy = 2, Parry = 3, Heal = 4, Stagger = 5, Roll = 6, Backstep = 7, Death = 8, SlashC = 9,
+                  JumpStand = 10, JumpWalk = 11, JumpRun = 12;
+
+        /// <summary>
+        /// Tramos (0..1) de cada salto: despegue, aterrizaje y fin de la recepción. Medidos en Blender con la altura
+        /// de los pies: el vuelo del clip se estira al vuelo real y la recepción va a velocidad normal.
+        /// </summary>
+        static readonly Vector3[] JumpWindows =
+        {
+            new Vector3(0.28f, 0.58f, 0.88f), // parado (Jumping): agachada, vuelo y agachada de recepción
+            new Vector3(0.38f, 0.86f, 1f),    // andando (Jump, en reverso: el original va hacia atrás)
+            new Vector3(0.03f, 0.67f, 1f),    // corriendo (Jump (1)): despega en el primer paso
+        };
+        /// <summary>Saltos que se reproducen del final al principio (tramos de arriba ya en ese sentido).</summary>
+        static readonly bool[] JumpReversed = { false, true, false };
+        int _jump = -1;   // salto en curso o recibiéndose (0 parado, 1 andando, 2 corriendo)
+        /// <summary>Clip de salto en curso o recibiéndose: 0 parado, 1 andando, 2 corriendo, -1 ninguno (QA).</summary>
+        public int JumpClip => _jump;
+        float _landT = -1f;
 
         /// <summary>
         /// Tramos (0..1) de cada tajo: fin de la carga, fin del golpe y fin de la recuperación. Medidos con la
@@ -116,7 +136,8 @@ namespace HollowFable.Core
 
             _root = AnimationMixerPlayable.Create(_graph, 2);
             _locoClips = new[] { idle, walk, run, walkBack, runBack, leftWalk, leftRun, rightWalk, rightRun, relax };
-            _actClips = new[] { slashA, slashB, heavy, parry, heal, stagger, roll, backstep, death, slashC != null ? slashC : slashA };
+            _actClips = new[] { slashA, slashB, heavy, parry, heal, stagger, roll, backstep, death, slashC != null ? slashC : slashA,
+                                jumpStand != null ? jumpStand : idle, jumpWalk != null ? jumpWalk : idle, jumpRun != null ? jumpRun : idle };
             _loco = Mixer(_locoClips, true, out _locoP);
             _act = Mixer(_actClips, false, out _actP);
             _actW = new float[_actClips.Length];
@@ -276,6 +297,30 @@ namespace HollowFable.Core
             clip = -1; time = 0f; snap = false;
             if (rig == null) return 0f;
             float t = Mathf.Clamp01(rig.PoseT);
+            if (rig.Pose == RigPose.Jump)
+            {
+                if (_jump < 0 || _landT >= 0f) _jump = rig.Speed01 < 0.1f ? 0 : rig.Speed01 < 0.85f ? 1 : 2; // al despegar
+                _landT = -1f;
+                clip = JumpStand + _jump; snap = true;
+                time = Mathf.Lerp(JumpWindows[_jump].x, JumpWindows[_jump].y, t);
+                if (JumpReversed[_jump]) time = 1f - time;
+                return 1f;
+            }
+            if (_jump >= 0)
+            {
+                // Recepción: el tramo tras el aterrizaje a velocidad real, fundiéndose; otra acción la corta.
+                var w = JumpWindows[_jump];
+                _landT = _landT < 0f ? 0f : _landT + Time.deltaTime;
+                float len = _actClips[JumpStand + _jump] != null ? _actClips[JumpStand + _jump].length : 1f;
+                float u = w.y + _landT / len;
+                if (rig.Pose == RigPose.Locomotion && u < w.z)
+                {
+                    clip = JumpStand + _jump;
+                    time = JumpReversed[_jump] ? 1f - u : u;
+                    return 1f - Smooth(w.y, w.z, u);
+                }
+                _jump = -1; _landT = -1f;
+            }
             switch (rig.Pose)
             {
                 case RigPose.Windup:

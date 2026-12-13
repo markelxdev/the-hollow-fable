@@ -980,6 +980,23 @@ namespace HollowFable.Core
                 Expect(player.Machine.Current is LocomotionState, "tras el doble salto aterriza");
                 s.Data.flags.Remove("SK_" + JumpState.DoubleJumpSkill);
 
+                // Saltos con clip propio: la velocidad al despegar elige parado, andando o corriendo. De perfil y en pausa para la captura.
+                var jumpClips = player.GetComponent<ClipRig>();
+                Expect(jumpClips != null && jumpClips.jumpStand != null && jumpClips.jumpWalk != null && jumpClips.jumpRun != null,
+                       "clips de salto parado, andando y corriendo");
+                foreach (var (sp01, kind, want) in new[] { (0f, "parado", 0), (0.69f, "andando", 1), (1f, "corriendo", 2) })
+                {
+                    if (PlayerCamera.Instance != null) player.Motor.FaceInstant(PlayerCamera.Instance.transform.right);
+                    player.Machine.Change(new JumpState(player, sp01));
+                    yield return new WaitForSeconds(0.3f);
+                    Expect(jumpClips != null && jumpClips.JumpClip == want && player.rig.Pose == RigPose.Jump, "salto " + kind + ": su propio clip en el aire");
+                    Time.timeScale = 0f;
+                    yield return Shot("11_salto_" + kind, 0.15f);
+                    Time.timeScale = 1f;
+                    yield return new WaitForSeconds(1.2f);
+                    Expect(player.Machine.Current is LocomotionState && (jumpClips == null || jumpClips.JumpClip == -1), "salto " + kind + ": aterriza y termina la recepción");
+                }
+
                 // Fase E en juego: consumibles con compromiso a 0,65 s.
                 s.RefillFlasks();
                 s.Data.selectedConsumable = 0;

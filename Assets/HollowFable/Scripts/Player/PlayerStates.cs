@@ -344,20 +344,31 @@ namespace HollowFable.Player
     /// <summary>
     /// Salto (V3.3 §05): impulso sqrt(2·g·h) con la altura del perfil tomada al saltar. El doble salto (nodo
     /// Doble Salto) da hasta el 75 % de esa altura, una vez por salto; se repone al aterrizar.
-    /// Pose provisional: no hay clips de salto, caída ni aterrizaje.
+    /// Se despega parado, andando o corriendo (cada uno con su clip) y en el aire se conserva esa velocidad.
     /// </summary>
     public sealed class JumpState : PlayerState
     {
         public const string DoubleJumpSkill = "DOBLE_SALTO";
         MovementProfile _prof;
+        float _airSpeed, _flight, _t0;
         public bool DoubleUsed { get; private set; }
+        /// <summary>Velocidad horizontal al despegar respecto a la de correr (0 parado, ~0,7 andando, 1 corriendo).</summary>
+        public float TakeoffSpeed01 { get; private set; }
 
-        public JumpState(PlayerController p) : base(p) { }
+        readonly float _forced;
+
+        /// <param name="takeoff01">Solo QA: fija la velocidad de despegue que elige el clip (sin stick no se puede andar).</param>
+        public JumpState(PlayerController p, float takeoff01 = -1f) : base(p) { _forced = takeoff01; }
 
         public override void Enter()
         {
             _prof = P.Profile;
-            P.Motor.Jump(_prof.jumpHeight);
+            Vector3 dir = P.MoveDirection();
+            bool moving = dir.sqrMagnitude > 0.01f;
+            _airSpeed = moving && P.SprintHeld && P.Stamina.Value > 0f ? _prof.sprint : _prof.walk;
+            TakeoffSpeed01 = _forced >= 0f ? _forced : moving ? dir.magnitude * _airSpeed / _prof.sprint : 0f;
+            _airSpeed *= Progression.SkillTree.SpeedMultiplier;
+            Launch(_prof.jumpHeight);
             AudioService.Play(Sfx.Dodge, P.transform.position, 0.6f);
         }
 
@@ -365,18 +376,26 @@ namespace HollowFable.Player
         {
             if (DoubleUsed || P.Motor.Grounded || !PlayerController.HasSkill(DoubleJumpSkill)) return false;
             DoubleUsed = true;
-            P.Motor.Jump(_prof.DoubleJumpHeight);
+            Launch(_prof.DoubleJumpHeight);
             VfxService.Dust(P.transform.position);
             return true;
+        }
+
+        // Impulso y duración del vuelo en llano (2·v/g) para estirar el clip a ese tiempo.
+        void Launch(float height)
+        {
+            P.Motor.Jump(height);
+            _flight = Mathf.Max(0.2f, 2f * P.Motor.VerticalSpeed / -P.Motor.gravity);
+            _t0 = Time;
         }
 
         public override void Tick(float dt)
         {
             base.Tick(dt);
             Vector3 dir = P.MoveDirection();
-            P.Motor.Move(dir * _prof.walk); // control en el aire a velocidad de marcha
+            P.Motor.Move(dir * _airSpeed); // en el aire se mantiene la velocidad con la que se saltó
             if (dir.sqrMagnitude > 0.01f) P.Motor.Face(dir, P.turnSpeed * 0.5f);
-            SetPose(RigPose.Locomotion, 0f, 0f);
+            SetPose(RigPose.Jump, (Time - _t0) / _flight, TakeoffSpeed01);
             if (Time > 0.12f && P.Motor.Grounded) P.Machine.Change(new LocomotionState(P));
         }
     }

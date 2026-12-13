@@ -15,6 +15,8 @@ namespace HollowFable.Core
         Dead,
         /// <summary>Paso atrás (esquiva sin dirección).</summary>
         Backstep,
+        /// <summary>Salto: PoseT 0..1 del vuelo; Speed01 la velocidad al despegar (parado, andando o corriendo).</summary>
+        Jump,
     }
 
     /// <summary>

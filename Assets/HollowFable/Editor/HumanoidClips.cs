@@ -25,6 +25,9 @@ namespace HollowFable.EditorTools
         static readonly string[] Loops =
             { "Reposo", "Andar", "Correr", "AndarAtras", "CorrerAtras", "LateralIzq", "LateralIzqCorrer", "LateralDer", "LateralDerCorrer" };
 
+        /// <summary>Saltos: la altura la pone el salto físico, así que el clip va referido a los pies (no sube).</summary>
+        static readonly string[] Jumps = { "SaltoParado", "SaltoAndando", "SaltoCorriendo" };
+
         static Avatar SourceAvatar()
         {
             string path = Dir + "/" + SourceRig + ".fbx";
@@ -53,8 +56,8 @@ namespace HollowFable.EditorTools
             string path = Dir + "/" + name + ".fbx";
             var imp = AssetImporter.GetAtPath(path) as ModelImporter;
             if (imp == null) return null;
-            bool loop = Loops.Contains(name);
-            string marker = Marker + (loop ? ":loop" : ":once");
+            bool loop = Loops.Contains(name), jump = Jumps.Contains(name);
+            string marker = Marker + (loop ? ":loop" : jump ? ":jump" : ":once");
             if (imp.userData != marker)
             {
                 var source = SourceAvatar();
@@ -81,9 +84,9 @@ namespace HollowFable.EditorTools
                     // plano NO: se extrae como movimiento de raíz y se descarta, así el clip va en el sitio.
                     c.lockRootRotation = true;
                     c.keepOriginalOrientation = true;
-                    c.lockRootHeightY = true;
-                    c.keepOriginalPositionY = true;
-                    c.heightFromFeet = false;
+                    c.lockRootHeightY = !jump;
+                    c.keepOriginalPositionY = !jump;
+                    c.heightFromFeet = jump; // salto: la subida se extrae y se descarta; pies en el suelo, flexiones intactas
                     c.lockRootPositionXZ = false;
                     c.keepOriginalPositionXZ = false;
                     imp.clipAnimations = new[] { c };
@@ -213,6 +216,9 @@ namespace HollowFable.EditorTools
             c.roll = Clip("Voltereta");
             c.backstep = Clip("PasoAtras");
             c.death = Clip("Muerte");
+            c.jumpStand = Clip("SaltoParado");
+            c.jumpWalk = Clip("SaltoAndando");
+            c.jumpRun = Clip("SaltoCorriendo");
             c.handClips = null; // locomoción original de Mixamo (las tomas a mano quedan en Desnombrado_Clips.json, sin usar)
             int missing = new[] { c.idle, c.walk, c.run, c.slashA, c.roll, c.death }.Count(x => x == null);
             if (missing > 0) Debug.LogWarning("[HollowFable] Faltan " + missing + " clips de Mixamo.");
