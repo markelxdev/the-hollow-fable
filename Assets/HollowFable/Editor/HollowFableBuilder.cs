@@ -338,6 +338,9 @@ namespace HollowFable.EditorTools
             _cap01Model = SkinnedModel.Load(Path.Combine(proj, "ArtSource/cap01_peregrino.hfskin.json"), "CAP01_Peregrino", meshDir);
             _cap02Model = SkinnedModel.Load(Path.Combine(proj, "ArtSource/cap02_polilla.hfskin.json"), "CAP02_Polilla", meshDir);
             _cap05Model = SkinnedModel.Load(Path.Combine(proj, "ArtSource/cap05_tumba.hfskin.json"), "CAP05_TumbaErrante", meshDir);
+            EnsureSourceTexture(proj, "T_Caballero.png");
+            EnsureSourceTexture(proj, "T_CaballeroCapa.png");
+            EnsureSourceTexture(proj, "T_Caballero_Emision.png");
             EnsureSourceTexture(proj, "T_CAP01_Peregrino.png");
             EnsureSourceTexture(proj, "T_CAP02_Polilla.png");
             EnsureSourceTexture(proj, "T_CAP05_Tumba.png");
@@ -362,7 +365,8 @@ namespace HollowFable.EditorTools
             string dstDir = Path.Combine(projRoot, "Assets/HollowFable/Art/Textures");
             string dst = Path.Combine(dstDir, fileName);
             string src = Path.Combine(projRoot, "ArtSource", fileName);
-            if (!File.Exists(dst) && File.Exists(src))
+            // También si cambió en ArtSource (p. ej. al reexportar el Desnombrado).
+            if (File.Exists(src) && (!File.Exists(dst) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(src), File.ReadAllBytes(dst))))
             {
                 Directory.CreateDirectory(dstDir);
                 File.Copy(src, dst, overwrite: true);
@@ -387,6 +391,9 @@ namespace HollowFable.EditorTools
             _pBrazier = SavePrefab(BuildBrazier(), "Brasero");
             _pStall = SavePrefab(BuildMerchantStall(), "CasetaMercader");
         }
+
+        /// <summary>Espada y colisionadores de la capa se midieron con el modelo de 2,12 m: se escalan con el modelo actual.</summary>
+        static float KnightProportion => _knightModel != null ? _knightModel.Height / 2.12f : 1f;
 
         /// <summary>Altura del Desnombrado, cuernos incluidos (era 2,12 m en el canon V3; el dueño la bajó a 1,70 m).</summary>
         const float KnightHeight = 1.70f;
@@ -497,7 +504,7 @@ namespace HollowFable.EditorTools
             legL = inst["Thigh.L"].gameObject;
             legR = inst["Thigh.R"].gameObject;
             // El modelo no trae arma: espada procedural en el puño derecho (el guantelete acaba 0,13 m bajo la muñeca).
-            Sword(inst["Hand.R"], new Vector3(0f, -0.07f, 0.01f));
+            Sword(inst["Hand.R"], new Vector3(0f, -0.07f, 0.01f) * KnightProportion, KnightProportion);
         }
 
         /// <summary>
@@ -539,14 +546,14 @@ namespace HollowFable.EditorTools
             cape.chains = chains.ToArray();
             cape.colliders = new[]
             {
-                new SpringChains.SphereCollider { bone = inst["Hips"], offset = new Vector3(0f, -0.02f, 0f), radius = 0.2f },
-                new SpringChains.SphereCollider { bone = inst["Spine"], offset = new Vector3(0f, 0.12f, 0f), radius = 0.17f },
-                new SpringChains.SphereCollider { bone = inst["Thigh.L"], offset = new Vector3(0f, -0.15f, 0f), radius = 0.13f },
-                new SpringChains.SphereCollider { bone = inst["Thigh.R"], offset = new Vector3(0f, -0.15f, 0f), radius = 0.13f },
-                new SpringChains.SphereCollider { bone = inst["Shin.L"], offset = new Vector3(0f, -0.18f, 0f), radius = 0.11f },
-                new SpringChains.SphereCollider { bone = inst["Shin.R"], offset = new Vector3(0f, -0.18f, 0f), radius = 0.11f },
-                new SpringChains.SphereCollider { bone = inst["Forearm.L"], offset = new Vector3(0f, -0.12f, 0f), radius = 0.09f },
-                new SpringChains.SphereCollider { bone = inst["Forearm.R"], offset = new Vector3(0f, -0.12f, 0f), radius = 0.09f },
+                new SpringChains.SphereCollider { bone = inst["Hips"], offset = new Vector3(0f, -0.02f, 0f) * KnightProportion, radius = 0.2f * KnightProportion },
+                new SpringChains.SphereCollider { bone = inst["Spine"], offset = new Vector3(0f, 0.12f, 0f) * KnightProportion, radius = 0.17f * KnightProportion },
+                new SpringChains.SphereCollider { bone = inst["Thigh.L"], offset = new Vector3(0f, -0.15f, 0f) * KnightProportion, radius = 0.13f * KnightProportion },
+                new SpringChains.SphereCollider { bone = inst["Thigh.R"], offset = new Vector3(0f, -0.15f, 0f) * KnightProportion, radius = 0.13f * KnightProportion },
+                new SpringChains.SphereCollider { bone = inst["Shin.L"], offset = new Vector3(0f, -0.18f, 0f) * KnightProportion, radius = 0.11f * KnightProportion },
+                new SpringChains.SphereCollider { bone = inst["Shin.R"], offset = new Vector3(0f, -0.18f, 0f) * KnightProportion, radius = 0.11f * KnightProportion },
+                new SpringChains.SphereCollider { bone = inst["Forearm.L"], offset = new Vector3(0f, -0.12f, 0f) * KnightProportion, radius = 0.09f * KnightProportion },
+                new SpringChains.SphereCollider { bone = inst["Forearm.R"], offset = new Vector3(0f, -0.12f, 0f) * KnightProportion, radius = 0.09f * KnightProportion },
             };
             cape.stiffness = 0.05f;
             cape.rootStiffness = 0.3f;
@@ -556,9 +563,10 @@ namespace HollowFable.EditorTools
             cape.flutter = 0.5f;
         }
 
-        static void Sword(Transform hand, Vector3 pos)
+        static void Sword(Transform hand, Vector3 pos, float scale = 1f)
         {
             var sword = Node("Espada", hand, pos);
+            sword.transform.localScale = Vector3.one * scale;
             Part("Empuñadura", sword.transform, B(0.05f, 0.05f, 0.22f), "Wood", Vector3.zero);
             Part("Guarda", sword.transform, B(0.3f, 0.05f, 0.06f), "Gold", new Vector3(0, 0, 0.12f));
             Part("Hoja", sword.transform, B(0.07f, 0.03f, 1.0f), "Iron", new Vector3(0, 0, 0.64f));

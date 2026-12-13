@@ -8,14 +8,16 @@ Exporta el Desnombrado ya riggeado (ArtSource/desnombrado_rig.blend, hecho a man
 - Se añaden puntas de pie (Toe.L/R, sin peso) para que el avatar Humanoid sepa hacia dónde mira el pie.
 - Dos mallas: "Cuerpo" (atlas de obsidiana, con las hombreras) y "Capa" (terciopelo, una sola cara).
 - Texturas: T_Caballero.png (atlas, 1024), T_CaballeroCapa.png (512x256) y T_Caballero_Emision.png
-  (solo la rendija en V del yelmo, para que brille en la noche).
+  (solo la rendija en V del yelmo, para que brille en la noche), en ArtSource.
+- Las tomas hechas a mano solo se exportan si el .blend las trae (el juego usa Mixamo).
 """
 import bpy, bmesh, json, os
 import numpy as np
 from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TEXDIR = os.path.join(HERE, "..", "Assets", "HollowFable", "Art", "Textures")
+# Las texturas quedan en ArtSource (Art/Textures es de generados): el constructor las copia al importar.
+TEXDIR = HERE
 OUT = os.path.join(HERE, "desnombrado.hfskin.json")
 
 RENAME = {
@@ -161,6 +163,9 @@ print("  píxeles emisivos:", int((mask > 0.5).sum()))
 # Rotación local de cada hueso (el reposo es identidad en Unity) y posición de Hips. JumpStart se omite: el
 # juego no tiene salto.
 CLIPS = [("Idle", True), ("Walk", True), ("Run", True), ("Air", True), ("Land", False)]
+if not all(c in bpy.data.actions for c, _ in CLIPS):
+    print("  sin tomas hechas a mano en el .blend: se conserva Desnombrado_Clips.json")
+    raise SystemExit(0)
 CLIP_OUT = os.path.join(HERE, "..", "Assets", "HollowFable", "Art", "Animations", "Desnombrado_Clips.json")
 P = Matrix(((-1, 0, 0), (0, 0, 1), (0, -1, 0)))          # Blender → Unity (x = -x, y = z, z = -y)
 anim_bones = [b for b in arm.data.bones if b.name not in DROP]
