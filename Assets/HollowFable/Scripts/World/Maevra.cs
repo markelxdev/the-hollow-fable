@@ -65,12 +65,12 @@ namespace HollowFable.World
             if (s == null) return;
             if (!s.HasFlag(PortalsReal))
             {
-                ChoiceMenu.Open("Maevra", M01, Silent, i => { if (i >= 0) Central(); });
+                ChoiceMenu.Speak("Maevra", M01, Silent, i => { if (i >= 0) Central(); });
                 return;
             }
             if (P01Repaired && !s.HasFlag(ReturnedP01))
             {
-                ChoiceMenu.Open("Maevra", Return1, Next, i =>
+                ChoiceMenu.Speak("Maevra", Return1, Next, i =>
                 {
                     s.SetFlag(ReturnedP01);
                     s.Save();
@@ -88,11 +88,11 @@ namespace HollowFable.World
             s.SetFlag(Greeted);
             s.SetFlag(PortalsReal);
             s.Save();
-            ChoiceMenu.Open("Maevra", M02, Next, i => { if (i >= 0) Talk(M03); });
+            ChoiceMenu.Speak("Maevra", M02, Next, i => { if (i >= 0) Talk(M03); });
         }
 
         static void Talk(string line) =>
-            ChoiceMenu.Open("Maevra", line, Topics, i =>
+            ChoiceMenu.Speak("Maevra", line, Topics, i =>
             {
                 if (i == 0) Talk(Name);
                 else if (i == 1) Talk(Todo);
