@@ -642,7 +642,7 @@ namespace HollowFable.EditorTools
             _layout = layout;
             var paths = new[]
             {
-                BuildBlockoutScene(layout, "P00", "SilentChapel", "START_C00", ChapelProfile, BuildChapelContent, report),
+                BuildChapelMasterScene(report),
                 BuildBlockoutScene(layout, "ATR", AtriumScene, "ARRIVAL_P00", AtriumProfile, BuildAtriumContent, report),
                 BuildBlockoutScene(layout, "P01", ValleyScene, "START_V00", ValleyProfile, BuildValleyContent, report),
             };

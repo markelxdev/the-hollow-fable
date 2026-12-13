@@ -235,29 +235,49 @@ namespace HollowFable.EditorTools
             var body = Node("Body", root.transform, new Vector3(0, 0.92f * s, 0));
             body.transform.localScale = Vector3.one * s;
             var torso = Node("Torso", body.transform, new Vector3(0, 0.02f, 0));
-            Part("Sotana", torso.transform, K.Prism(6, 0.36f, 0.24f, 0.95f, 1f), "ClothViolet", new Vector3(0, -0.35f, 0));
-            Part("Pecho", torso.transform, K.Prism(6, 0.26f, 0.3f, 0.55f, 1f), "ClothRag", new Vector3(0, 0.05f, 0));
-            Part("Estola", torso.transform, B(0.12f, 0.9f, 0.05f), "Gold", new Vector3(0, 0.05f, 0.2f));
+            // Hábito vino/borgoña ajado en pliegues escalonados + escapulario oscuro y estola dorada desgastada (como C07_Catedral.jpg)
+            Part("SotanaBase", torso.transform, K.Prism(8, 0.40f, 0.27f, 0.92f, 1f), "P00_WineCloth", new Vector3(0, -0.44f, 0));
+            Part("PliegueIzq", torso.transform, B(0.11f, 0.84f, 0.14f), "P00_WineCloth", new Vector3(-0.22f, -0.05f, 0.10f), new Vector3(0, 0, -7f));
+            Part("PliegueDer", torso.transform, B(0.11f, 0.84f, 0.14f), "P00_WineCloth", new Vector3(0.22f, -0.05f, 0.10f), new Vector3(0, 0, 7f));
+            Part("Pecho", torso.transform, K.Prism(7, 0.30f, 0.36f, 0.58f, 1f), "P00_WineCloth", new Vector3(0, 0.04f, 0));
+            Part("Escapulario", torso.transform, K.Prism(6, 0.38f, 0.24f, 0.30f, 1f), "ClothRag", new Vector3(0, 0.38f, -0.02f));
+            Part("EstolaIzq", torso.transform, B(0.065f, 0.88f, 0.04f), "Gold", new Vector3(-0.09f, 0.04f, 0.21f), new Vector3(-3f, 0, 3f));
+            Part("EstolaDer", torso.transform, B(0.065f, 0.88f, 0.04f), "Gold", new Vector3(0.09f, 0.04f, 0.21f), new Vector3(-3f, 0, -3f));
 
-            var head = Node("Head", torso.transform, new Vector3(0, 0.62f, 0.06f));
-            Part("Capucha", head.transform, K.Prism(6, 0.24f, 0.05f, 0.5f, 1f), "ClothViolet", new Vector3(0, 0.02f, -0.02f));
-            Part("Mascara", head.transform, B(0.22f, 0.28f, 0.06f), "Bone", new Vector3(0, 0.12f, 0.15f));
-            Part("Grieta", head.transform, B(0.015f, 0.2f, 0.02f), "Abyss", new Vector3(0.03f, 0.12f, 0.185f), new Vector3(0, 0, 18));
+            var head = Node("Head", torso.transform, new Vector3(0, 0.60f, 0.09f));
+            Part("Capucha", head.transform, K.Prism(7, 0.28f, 0.09f, 0.48f, 1f), "P00_WineCloth", new Vector3(0, 0.01f, -0.04f));
+            // Máscara ovalada pálida esculpida con cuencas oscuras ciegas hundidas y grieta vertical
+            Part("Mascara", head.transform, K.Prism(8, 0.145f, 0.125f, 0.33f, 1f), "P00_SacristanMask", new Vector3(0, 0.04f, 0.13f));
+            Part("Menton", head.transform, K.Prism(6, 0.10f, 0.045f, 0.10f, 1f), "P00_SacristanMask", new Vector3(0, 0.04f, 0.13f), new Vector3(180f, 0f, 0f));
+            Part("CuencaIzq", head.transform, B(0.052f, 0.040f, 0.035f), "Abyss", new Vector3(-0.052f, 0.21f, 0.245f), new Vector3(0, -10f, -8f));
+            Part("CuencaDer", head.transform, B(0.052f, 0.040f, 0.035f), "Abyss", new Vector3(0.052f, 0.21f, 0.245f), new Vector3(0, 10f, 8f));
+            Part("BocaHundida", head.transform, B(0.048f, 0.022f, 0.03f), "Abyss", new Vector3(0f, 0.07f, 0.242f));
+            Part("Grieta", head.transform, B(0.014f, 0.24f, 0.025f), "Abyss", new Vector3(0.035f, 0.16f, 0.252f), new Vector3(0, 0, 16f));
 
             Transform Arm(string n, float x, bool bell)
             {
-                var arm = Node(n, torso.transform, new Vector3(x, 0.45f, 0));
-                Part("Manga", arm.transform, K.Prism(5, 0.08f, 0.11f, 0.7f, 2f), "ClothViolet", new Vector3(0, -0.7f, 0));
-                Part("Mano", arm.transform, B(0.1f, 0.14f, 0.1f), "Hollow", new Vector3(0, -0.76f, 0.02f));
+                float splay = x < 0 ? -18f : 14f;
+                var arm = Node(n, torso.transform, new Vector3(x, 0.48f, 0.03f), new Vector3(-8f, 0f, splay));
+                Part("MangaAncha", arm.transform, K.Prism(6, 0.15f, 0.10f, 0.46f, 1.5f), "P00_WineCloth", new Vector3(0, -0.46f, 0));
+                // Antebrazo y mano huesuda pálida alargada muy visible a distancia
+                Part("Antebrazo", arm.transform, K.Prism(6, 0.048f, 0.062f, 0.48f, 1.5f), "P00_SacristanSkin", new Vector3(0, -0.90f, 0.02f));
+                Part("Mano", arm.transform, B(0.095f, 0.15f, 0.07f), "P00_SacristanSkin", new Vector3(0, -0.96f, 0.03f));
+                for (int f = -1; f <= 1; f++)
+                    Part("Dedo" + (f + 1), arm.transform, B(0.022f, 0.14f, 0.022f), "P00_SacristanSkin",
+                         new Vector3(f * 0.032f, -1.07f, 0.04f), new Vector3(bell ? 24f : -10f, 0f, f * 8f));
                 if (bell)
                 {
-                    Part("Mango", arm.transform, K.Prism(4, 0.025f, 0.025f, 0.5f, 2f), "WoodDark", new Vector3(0, -1.05f, 0.04f));
-                    Part("Campana", arm.transform, K.Prism(8, 0.1f, 0.26f, 0.36f, 1f), "Bronze", new Vector3(0, -1.5f, 0.04f));
+                    // Gran campana ritual de bronce reluciente sostenida por el asa
+                    Part("Mango", arm.transform, K.Prism(6, 0.032f, 0.032f, 0.34f, 2f), "IronDark", new Vector3(0, -1.24f, 0.06f));
+                    Part("Corona", arm.transform, K.Prism(8, 0.11f, 0.07f, 0.10f, 1f), "Bronze", new Vector3(0, -1.32f, 0.06f));
+                    Part("CuerpoCampana", arm.transform, K.Prism(12, 0.22f, 0.14f, 0.34f, 1f), "Bronze", new Vector3(0, -1.66f, 0.06f));
+                    Part("FaldaCampana", arm.transform, K.Prism(12, 0.34f, 0.22f, 0.18f, 1f), "Gold", new Vector3(0, -1.84f, 0.06f));
+                    Part("Badajo", arm.transform, K.Prism(8, 0.055f, 0.035f, 0.18f, 1f), "IronDark", new Vector3(0, -1.94f, 0.06f));
                 }
                 return arm.transform;
             }
-            var armL = Arm("ArmL", -0.36f, false);
-            var armR = Arm("ArmR", 0.36f, true);
+            var armL = Arm("ArmL", -0.40f, false);
+            var armR = Arm("ArmR", 0.40f, true);
 
             Transform Leg(string n, float x)
             {

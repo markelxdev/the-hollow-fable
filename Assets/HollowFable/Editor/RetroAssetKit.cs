@@ -11,7 +11,7 @@ namespace HollowFable.EditorTools
     /// texturas pintadas por código (64–128 px, filtrado trilineal),
     /// materiales URP/Simple Lit (Blinn-Phong) y mallas low-poly facetadas.
     /// </summary>
-    public sealed class RetroAssetKit
+    public sealed partial class RetroAssetKit
     {
         public const string Root = "Assets/HollowFable";
         const string TexDir = Root + "/Art/Textures";
@@ -127,6 +127,7 @@ namespace HollowFable.EditorTools
             // Haces de luz de las vidrieras (Pase 5): aditivos, más intensos arriba y con vetas suaves.
             ShaftMat("LightShaftBlue", SaveTexture("T_ShaftBlue", 64, (x, y) => Shaft(x, y, new Color(0.45f, 0.55f, 1f)), 1, clamp: true), 1.0f);
             ShaftMat("LightShaftWarm", SaveTexture("T_ShaftWarm", 64, (x, y) => Shaft(x, y, new Color(1f, 0.62f, 0.32f)), 1, clamp: true), 0.5f);
+            BuildChapelPalette();
         }
 
         static Color Shaft(int x, int y, Color tint)
