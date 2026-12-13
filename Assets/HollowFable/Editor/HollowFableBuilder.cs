@@ -388,14 +388,14 @@ namespace HollowFable.EditorTools
             _pStall = SavePrefab(BuildMerchantStall(), "CasetaMercader");
         }
 
-        /// <summary>Altura canónica del Desnombrado (V3).</summary>
-        const float KnightHeight = 2.12f;
+        /// <summary>Altura del Desnombrado, cuernos incluidos (era 2,12 m en el canon V3; el dueño la bajó a 1,70 m).</summary>
+        const float KnightHeight = 1.70f;
 
         static GameObject BuildKnight()
         {
             var root = new GameObject("Jugador");
             var cc = root.AddComponent<CharacterController>();
-            cc.height = KnightHeight - 0.06f; cc.radius = 0.38f; cc.center = new Vector3(0, (KnightHeight - 0.06f) * 0.5f, 0); cc.stepOffset = 0.38f; cc.slopeLimit = 50f;
+            cc.height = KnightHeight - 0.06f; cc.radius = 0.30f; cc.center = new Vector3(0, (KnightHeight - 0.06f) * 0.5f, 0); cc.stepOffset = 0.38f; cc.slopeLimit = 50f;
 
             var rig = KnightVisual(root);
 

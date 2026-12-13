@@ -651,7 +651,7 @@ namespace HollowFable.Core
             yield return Shot("33_vfx_parry", 0.05f);
 
             frame(cut + Vector3.up * 0.4f, 1.1f);
-            VfxService.Heal(player.transform.position, 2.12f);
+            VfxService.Heal(player.transform.position, 1.70f);
             yield return Shot("34_vfx_curar", 0.45f);
 
             bool shake = GameSettings.CameraShake;
@@ -736,7 +736,7 @@ namespace HollowFable.Core
                     var (shin, foot, toe, _) = legs[i];
                     if (shin == null || foot == null) continue;
                     twist[i] = Mathf.Max(twist[i], Mathf.Abs(Twist(shin.localRotation, foot.localPosition.normalized)));
-                    if (toe == null || foot.position.y - player.transform.position.y > 0.3f) continue;
+                    if (toe == null || foot.position.y - player.transform.position.y > 0.24f) continue; // apoyado: 0,3 m a 2,12 m de altura, ahora 1,70 m
                     Vector3 f = Vector3.ProjectOnPlane(toe.position - foot.position, Vector3.up);
                     if (f.sqrMagnitude < 1e-4f) continue;
                     yaw[i] += Vector3.SignedAngle(player.transform.forward, f, Vector3.up);
@@ -948,6 +948,19 @@ namespace HollowFable.Core
                 gear.left[li] = prevLeft;
                 gear.items.Remove(GearCatalog.MinorFlame);
 
+                // Altura del Desnombrado: 1,70 m de pie con los cuernos; en guardia (QA) la cadera baja ~9 cm.
+                float top = float.MinValue;
+                var baked = new Mesh();
+                foreach (var r in player.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    r.BakeMesh(baked, false); // vértices reales de la pose, ya con la escala del modelo (los límites son holgados)
+                    foreach (var v in baked.vertices) top = Mathf.Max(top, (r.transform.position + r.transform.rotation * v).y);
+                }
+                Destroy(baked);
+                float tall = top - player.transform.position.y;
+                _log.AppendLine("  prota: " + tall.ToString("0.00") + " m");
+                Expect(tall > 1.5f && tall < 1.75f, "el Desnombrado mide 1,70 m (algo menos en guardia)");
+
                 // Fase D en juego: salto con el perfil ligero, sin doble salto hasta tener el nodo.
                 Expect(player.Profile.tier == MobilityTier.Light && Mathf.Approximately(player.Profile.walk, 4.8f), "espada inicial y escudo: perfil ligero (4,8 m/s)");
                 float y0 = player.transform.position.y;
@@ -1083,7 +1096,27 @@ namespace HollowFable.Core
                    "Sacristán en la catedral; salidas C07→C08 y C08→C09 cerradas");
             if (boss == null || bossGate == null || riteGate == null) yield break;
             Face(player, Marker("C07") + new Vector3(0f, 0f, -12f), boss.transform.position);
+            // B01 con su modelo: la base de la corona a 3,66 m (punta a 4,2 m), hombros a 1,59 m y clips propios.
+            var b01 = boss.GetComponent<BossClips>();
+            var bones = boss.GetComponentsInChildren<Transform>(true);
+            var crown = Array.Find(bones, t => t.name == "Crown");
+            var shL = Array.Find(bones, t => t.name == "UpperArm.L");
+            var shR = Array.Find(bones, t => t.name == "UpperArm.R");
+            float crownY = crown != null ? crown.position.y - boss.transform.position.y : 0f;
+            float shoulders = shL != null && shR != null ? Vector3.Distance(shL.position, shR.position) : 0f;
+            _log.AppendLine("  B01: corona " + crownY.ToString("0.00") + " m, hombros " + shoulders.ToString("0.00") + " m");
+            Expect(b01 != null && b01.idle != null && b01.light != null && b01.heavy != null && b01.death != null
+                   && Mathf.Abs(crownY - 3.66f) < 0.2f && Mathf.Abs(shoulders - 1.59f) < 0.1f,
+                   "Sacristán con el modelo B01: escala original (corona y hombros) y sus clips");
             yield return Shot("14_sacristan_ciego", 1.4f);
+            Expect(b01 != null && (b01.Dominant == b01.idle || b01.Dominant == b01.walk), "B01 en reposo o andando con sus propios clips");
+            var b01Skin = b01 != null ? b01.body : null;
+            var mat1 = b01Skin != null ? b01Skin.sharedMaterial : null;
+            boss.GetComponent<Combat.Damageable>().SetHealth(boss.GetComponent<Combat.Damageable>().maxHealth * 0.45f);
+            yield return new WaitForSecondsRealtime(0.3f);
+            Expect(b01Skin != null && b01Skin.sharedMaterial == b01.phaseTwoMaterial && mat1 != b01.phaseTwoMaterial,
+                   "fase II del Sacristán: máscara agrietada");
+            yield return Shot("14b_sacristan_fase2", 0.6f);
             boss.GetComponent<Combat.Damageable>().Kill();
             yield return new WaitForSecondsRealtime(1f);
             var st = FableProgressionService.State("P00");

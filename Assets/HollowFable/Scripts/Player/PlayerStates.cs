@@ -495,7 +495,7 @@ namespace HollowFable.Player
                 if (_mana) P.Mana.Set(P.Mana.Value + ManaAmount);
                 else P.Vitals.Heal(HealthAmount);
                 AudioService.Play(Sfx.Heal, P.transform.position);
-                VfxService.Heal(P.transform.position, 2.12f);
+                VfxService.Heal(P.transform.position, 1.70f);
             }
             if (Time >= Duration) P.Machine.Change(new LocomotionState(P));
         }

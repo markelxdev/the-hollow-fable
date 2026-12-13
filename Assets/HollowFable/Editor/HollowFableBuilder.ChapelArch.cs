@@ -1479,8 +1479,12 @@ namespace HollowFable.EditorTools
             foreach (var sp in data.spawns)
             {
                 Vector3 p = V(sp.position);
-                if (!Physics.Raycast(p + Vector3.up * 1.6f, Vector3.down, out var hit, 2.5f, ~0, QueryTriggerInteraction.Ignore)
-                    || Mathf.Abs(hit.point.y - p.y) > 0.12f)
+                // El jugador recién colocado en START_C00 no es suelo (con 1,70 m su cápsula ya no envuelve el origen del rayo).
+                RaycastHit hit = default;
+                bool found = false;
+                foreach (var h in Physics.RaycastAll(p + Vector3.up * 1.6f, Vector3.down, 2.5f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
+                    if (!h.collider.transform.IsChildOf(roots.Gameplay)) { hit = h; found = true; break; }
+                if (!found || Mathf.Abs(hit.point.y - p.y) > 0.12f)
                     Fail($"Spawn {sp.id} sin suelo exacto en {p} (hit={(hit.collider ? hit.point.ToString("F2") : "none")})");
                 else
                 {
