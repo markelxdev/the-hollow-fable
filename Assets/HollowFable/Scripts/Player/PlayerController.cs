@@ -20,6 +20,7 @@ namespace HollowFable.Player
         Parry,
         Heal,
         Special,
+        Jump,
     }
 
     /// <summary>
@@ -37,13 +38,11 @@ namespace HollowFable.Player
         public CharacterRig rig;
 
         [Header("Movimiento")]
-        public float walkSpeed = 3.4f;
-        public float runSpeed = 5.8f;
+        [Tooltip("Velocidades, salto y esquiva salen del perfil de carga (MovementProfile).")]
         public float turnSpeed = 900f;
 
         [Header("Costes de estamina")]
         public float sprintPerSecond = 14f;
-        public float dodgeCost = 20f;
         [Tooltip("V3.3 §02: 15 de estamina.")]
         public float parryCost = 15f;
 
@@ -62,6 +61,12 @@ namespace HollowFable.Player
 
         public bool SprintHeld { get; private set; }
         public Damageable LockTarget => PlayerCamera.Instance != null ? PlayerCamera.Instance.LockTarget : null;
+
+        /// <summary>Perfil de la clase de carga actual (se recalcula al cambiar equipo o Fuerza).</summary>
+        public MovementProfile Profile { get; private set; } = MovementProfile.Light;
+
+        /// <summary>Nodo de habilidad comprado (los nodos se guardan como banderas «SK_…»).</summary>
+        public static bool HasSkill(string id) => GameSession.Instance != null && GameSession.Instance.HasFlag("SK_" + id);
 
         BufferedAction _buffer;
         float _bufferTime;
@@ -89,12 +94,14 @@ namespace HollowFable.Player
 
             GameSession.BeforeSave += StoreResources;
             PlayerProgressionService.Upgraded += OnUpgraded;
+            GearService.Changed += RefreshDerived;
         }
 
         void OnDestroy()
         {
             GameSession.BeforeSave -= StoreResources;
             PlayerProgressionService.Upgraded -= OnUpgraded;
+            GearService.Changed -= RefreshDerived;
             // Al cambiar de escena los recursos actuales viajan en la partida (sin escribir a disco).
             if (GameSession.Instance != null) StoreResources(GameSession.Instance.Data);
             if (Instance == this) Instance = null;
@@ -110,7 +117,7 @@ namespace HollowFable.Player
             Vitals.maxHealth = PlayerProgressionService.MaxHealth(p);
             Stamina.max = PlayerProgressionService.MaxStamina(p);
             Mana.max = PlayerProgressionService.MaxMana(p);
-            Hitbox.damageMultiplier = PlayerProgressionService.PhysicalMultiplier(p) * Forge.WeaponMultiplier;
+            RefreshDerived();
             Vitals.ResetVitals();
             Stamina.Refill();
             Mana.Refill();
@@ -127,7 +134,19 @@ namespace HollowFable.Player
             Vitals.SetMaxHealth(PlayerProgressionService.MaxHealth(p));
             Stamina.SetMax(PlayerProgressionService.MaxStamina(p));
             Mana.SetMax(PlayerProgressionService.MaxMana(p));
-            Hitbox.damageMultiplier = PlayerProgressionService.PhysicalMultiplier(p) * Forge.WeaponMultiplier;
+            RefreshDerived();
+        }
+
+        /// <summary>
+        /// Derivados recalculados desde las bases, nunca por incrementos (V3.3 §D): daño físico
+        /// = ataque × arma (base y mejora) × Fuerza, y perfil de movimiento según la carga.
+        /// </summary>
+        public void RefreshDerived()
+        {
+            var p = PlayerProgressionService.Current;
+            var g = GearService.Current;
+            Hitbox.damageMultiplier = (p != null ? PlayerProgressionService.PhysicalMultiplier(p) : 1f) * GearService.WeaponFactor(g);
+            Profile = MovementProfile.For(GearService.Tier(g, GearService.Strength));
         }
 
         void StoreResources(SaveData data)
@@ -177,6 +196,12 @@ namespace HollowFable.Player
             if (InputRouter.Parry.WasPressedThisFrame() && GameSession.Instance != null && GameSession.Instance.HasFlag("C_SHIELD")) Buffer(BufferedAction.Parry);
             if (InputRouter.Heal.WasPressedThisFrame()) Buffer(BufferedAction.Heal);
             if (InputRouter.Special.WasPressedThisFrame()) Buffer(BufferedAction.Special);
+            if (InputRouter.Jump.WasPressedThisFrame())
+            {
+                // En el aire el salto lo consume JumpState (doble salto); en el suelo pasa por el búfer.
+                if (Machine.Current is JumpState air) air.TryDoubleJump();
+                else Buffer(BufferedAction.Jump);
+            }
 
             // Cruceta (V3.3 §04): un cambio por pulsación, solo en un estado seguro.
             var gear = GearService.Current;
@@ -199,6 +224,8 @@ namespace HollowFable.Player
 
         /// <summary>L2 desde código (QA): igual que pulsar el botón.</summary>
         public void RequestSpecial() => Buffer(BufferedAction.Special);
+        /// <summary>✕ desde código (QA).</summary>
+        public void RequestJump() => Buffer(BufferedAction.Jump);
 
         static void ShowGearNotice(GearSave g, bool changed)
         {

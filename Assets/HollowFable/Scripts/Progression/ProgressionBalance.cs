@@ -18,8 +18,10 @@ namespace HollowFable.Progression
         [Header("Por punto de atributo")]
         [Tooltip("Vida: salud máxima por punto.")]
         public float healthPerRank = 10f;
-        [Tooltip("Fuerza: fracción de daño físico base por punto (0.03 = +3 %).")]
-        public float physicalPerRank = 0.03f;
+        [Tooltip("Fuerza: daño físico por punto (0.005 = +0,5 %), V3.3 §07.")]
+        public float physicalPerPoint = 0.005f;
+        [Tooltip("Fuerza: tope del bonus de daño físico (0.15 = +15 %).")]
+        public float physicalCap = 0.15f;
         [Tooltip("Resistencia: estamina máxima por punto.")]
         public float staminaPerRank = 5f;
         [Tooltip("Magia: maná máximo por punto.")]
@@ -27,9 +29,10 @@ namespace HollowFable.Progression
         [Tooltip("Magia: fracción de potencia mágica base por punto (0.03 = +3 %).")]
         public float spellPowerPerRank = 0.03f;
 
-        [Header("Coste en Ecos del siguiente punto = base + porPunto × puntos ya comprados")]
+        [Header("Coste del siguiente punto: E(n) = base + lineal × n + cuadrático × n², n = puntos ya comprados")]
         public int costBase = 100;
-        public int costPerPointBought = 50;
+        public int costLinear = 50;
+        public int costQuadratic = 10;
 
         static ProgressionBalance _current;
 

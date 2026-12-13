@@ -133,6 +133,28 @@ namespace HollowFable.Gear
             if (id == "C_SHIELD" && Current != null) GrantShield(Current);
         }
 
+        /// <summary>Avisa de un cambio hecho fuera de las operaciones de cruceta (p. ej. una mejora en la herrería).</summary>
+        public static void NotifyChanged() => Changed?.Invoke();
+
+        public const float UpgradeStep = 0.15f;
+        /// <summary>Factor de los ataques desarmados (sin arma derecha).</summary>
+        public const float Unarmed = 0.35f;
+
+        /// <summary>
+        /// Factor de daño del arma derecha activa (V3.3 §08): base del arma relativa a la espada inicial, con la que
+        /// está calibrado el moveset, × (1 + 0,15 × mejora). La mejora no cambia peso ni requisitos.
+        /// </summary>
+        public static float WeaponFactor(GearSave g)
+        {
+            var w = g != null ? g.Weapon(g.RightEntry) : null;
+            var d = w != null ? GearCatalog.Def(w.defId) : null;
+            if (d == null || d.kind != GearKind.Weapon) return Unarmed;
+            return d.baseDamage / (float)GearCatalog.Def(GearCatalog.StarterSword).baseDamage * (1f + UpgradeStep * w.upgrade);
+        }
+
+        /// <summary>Clase de carga del equipo activo (ligera sin partida).</summary>
+        public static MobilityTier Tier(GearSave g, int strength) => g == null ? MobilityTier.Light : Evaluate(g, strength).Tier;
+
         public static void GrantShield(GearSave g)
         {
             if (g.items.Contains(GearCatalog.Shield)) return;
