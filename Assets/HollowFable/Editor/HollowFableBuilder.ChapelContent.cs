@@ -386,9 +386,9 @@ namespace HollowFable.EditorTools
 
                 case "bronze_bell":
                 {
-                    // BELL_MINOR (C03) y FINAL_BELL_MESH (C08): campana de bronce bruñido perfilada (en C08 escala ritual compacta sobre el ara)
-                    float scale = obj.zone == "C08" ? 0.52f : 1.0f;
-                    float yOff = obj.zone == "C08" ? -0.92f : 0f;
+                    // BELL_MINOR (C03) y FINAL_BELL_MESH (C08): campana de bronce bruñido perfilada (en C08 cuelga sobre la mensa del altar)
+                    float scale = obj.zone == "C08" ? 0.56f : 1.0f;
+                    float yOff = obj.zone == "C08" ? 0.12f : 0f;
                     float rMouth = sz.x * 0.50f * scale;
                     float bh = sz.y * scale;
                     Part("Falda", t, K.Prism(12, rMouth, rMouth * 0.66f, bh * 0.34f, 1f), "Gold", new Vector3(0f, yOff, 0f));
@@ -1140,6 +1140,18 @@ namespace HollowFable.EditorTools
                 }
             }
 
+            // V3.3 fase F: hallazgos de equipo de P00 junto a SANT_C_01, P00-L01, P00-L02 y SANT_C_02
+            BuildFindsP00(anchorsParent, id => V(data.anchors.First(x => x.id == id).position));
+            foreach (var findRelic in anchorsParent.GetComponentsInChildren<Relic>())
+            {
+                if (!findRelic.relicId.StartsWith("F_P00_")) continue;
+                findRelic.transform.localPosition = new Vector3(findRelic.transform.localPosition.x, 0.16f, findRelic.transform.localPosition.z);
+                string findStyle = findRelic.relicId == "F_P00_RAPIER" ? "rapier"
+                                 : findRelic.relicId == "F_P00_DAGGER" ? "dagger"
+                                 : findRelic.relicId == "F_P00_FLAME" ? "ember" : "iron";
+                RestyleChapelRelic(findRelic.gameObject, findStyle);
+            }
+
             // Recompensa opcional del Nicho C05 (OPTIONAL_REWARD en 101, 0, 95): fragmento calcificado diegético
             var optRewardGo = Node("Reliquia_NichoC05", anchorsParent, new Vector3(101f, 0.24f, 95f));
             var optRelicGo = Place(_pRelic, optRewardGo.transform, Vector3.zero);
@@ -1178,6 +1190,9 @@ namespace HollowFable.EditorTools
 
         static void RestyleChapelRelic(GameObject relicGo, string style)
         {
+            if (PrefabUtility.IsPartOfPrefabInstance(relicGo))
+                PrefabUtility.UnpackPrefabInstance(relicGo, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+
             // Ocultar el rombo cian genérico del prefab y colocar geometría diegética medieval + halo ámbar cálido (sin PointLight extra)
             foreach (var r in relicGo.GetComponentsInChildren<MeshRenderer>(true))
                 r.enabled = false;
@@ -1195,6 +1210,24 @@ namespace HollowFable.EditorTools
             else if (style == "wax")
             {
                 BuildCandleCluster(vis, 0.15f, 0.30f, 502);
+            }
+            else if (style == "rapier" || style == "dagger")
+            {
+                float bl = style == "rapier" ? 0.95f : 0.44f;
+                Part("CojinPiedra", vis, B(0.42f, 0.10f, 0.72f, 0.8f), "P00_StoneTrim", new Vector3(0f, -0.05f, 0f));
+                Part("Hoja", vis, B(0.045f, 0.018f, bl, 1f), "Iron", new Vector3(0f, 0.04f, 0.08f), new Vector3(4f, 16f, 0f));
+                Part("Guarda", vis, B(0.22f, 0.03f, 0.04f, 1f), "Bronze", new Vector3(-0.04f, 0.03f, -bl * 0.38f), new Vector3(0f, 16f, 0f));
+                Part("Puno", vis, B(0.035f, 0.035f, 0.18f, 1f), "WoodDark", new Vector3(-0.06f, 0.025f, -bl * 0.38f - 0.10f), new Vector3(0f, 16f, 0f));
+            }
+            else if (style == "ember")
+            {
+                Part("PeanaBrasa", vis, K.Prism(6, 0.20f, 0.16f, 0.12f, 1f), "IronDark", new Vector3(0f, -0.06f, 0f));
+                Part("Brasa", vis, K.Prism(6, 0.11f, 0.03f, 0.22f, 1f), "Flame", new Vector3(0f, 0.06f, 0f));
+            }
+            else if (style == "iron")
+            {
+                Part("Lingote1", vis, B(0.16f, 0.09f, 0.36f, 1f), "IronDark", new Vector3(-0.06f, 0.0f, 0f), new Vector3(0f, 12f, 0f));
+                Part("Lingote2", vis, B(0.14f, 0.08f, 0.34f, 1f), "Iron", new Vector3(0.07f, 0.04f, 0.02f), new Vector3(0f, -18f, 8f));
             }
             else
             {

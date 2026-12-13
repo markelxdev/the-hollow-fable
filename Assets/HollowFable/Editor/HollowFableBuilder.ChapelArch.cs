@@ -229,7 +229,8 @@ namespace HollowFable.EditorTools
                 Vector3 cross = Vector3.Cross(v1 - v0, v2 - v0);
                 if (cross.sqrMagnitude < 1e-9f) return;
                 Vector3 n = desiredNormal.sqrMagnitude > 1e-6f ? desiredNormal.normalized : cross.normalized;
-                if (Vector3.Dot(cross, n) < 0f)
+                bool swapped = Vector3.Dot(cross, n) < 0f;
+                if (swapped)
                 {
                     var tmp = v1; v1 = v3; v3 = tmp;
                 }
@@ -242,9 +243,9 @@ namespace HollowFable.EditorTools
                 {
                     Vector2 a = uv0.Value, b = uv2.Value;
                     _uv.Add(new Vector2(a.x, a.y));
-                    _uv.Add(new Vector2(b.x, a.y));
+                    _uv.Add(swapped ? new Vector2(a.x, b.y) : new Vector2(b.x, a.y));
                     _uv.Add(new Vector2(b.x, b.y));
-                    _uv.Add(new Vector2(a.x, b.y));
+                    _uv.Add(swapped ? new Vector2(b.x, a.y) : new Vector2(a.x, b.y));
                 }
                 else
                 {
@@ -716,6 +717,21 @@ namespace HollowFable.EditorTools
                         vaultMb.AddQuad(p00, p01, p11, p10, inward, WallUvPerMeter);
                         Vector3 upExtrados = Vector3.up * 0.45f;
                         vaultMb.AddQuad(p00 + upExtrados, p10 + upExtrados, p11 + upExtrados, p01 + upExtrados, Vector3.up, WallUvPerMeter);
+                        // Luneto de cierre superior en los extremos del enlace X para sellar encuentro con bóveda longitudinal de sala
+                        if (idx == 0 && c == 0)
+                        {
+                            float capBot = ya0 + 3.42f;
+                            if (Mathf.Max(ya0 + dy0, ya0 + dy1) > capBot)
+                                vaultMb.AddQuad(new Vector3(a0, capBot, z0), new Vector3(a0, Mathf.Max(capBot, ya0 + dy0), z0),
+                                                new Vector3(a0, Mathf.Max(capBot, ya0 + dy1), z1), new Vector3(a0, capBot, z1), Vector3.right, WallUvPerMeter);
+                        }
+                        if (c == chunks - 1)
+                        {
+                            float capBot = ya1 + 3.42f;
+                            if (Mathf.Max(ya1 + dy0, ya1 + dy1) > capBot)
+                                vaultMb.AddQuad(new Vector3(a1, capBot, z0), new Vector3(a1, capBot, z1),
+                                                new Vector3(a1, Mathf.Max(capBot, ya1 + dy1), z1), new Vector3(a1, Mathf.Max(capBot, ya1 + dy0), z0), Vector3.left, WallUvPerMeter);
+                        }
                     }
                 }
 

@@ -76,8 +76,12 @@ namespace HollowFable.Core
 
             foreach (var b in FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None))
                 b.enabled = false;
-            foreach (var be in FindObjectsByType<Fables.BossEncounter>(FindObjectsSortMode.None))
+            foreach (var be in FindObjectsByType<BossEncounter>(FindObjectsSortMode.None))
+            {
                 be.enabled = false;
+                if (be.fableId == "P00")
+                    be.transform.SetPositionAndRotation(new Vector3(60f, 0f, 169f), Quaternion.Euler(0f, 180f, 0f));
+            }
 
             var player = PlayerController.Instance;
             var pCam = PlayerCamera.Instance;
@@ -91,7 +95,7 @@ namespace HollowFable.Core
                 ("01_C00_C01_Cripta_y_Umbral",    new Vector3(58.6f, -4f, 14.5f),   8f, new Vector3(60.0f, -1.85f,  6.3f), new Vector3(60.0f, -2.6f, 22.0f)),
                 ("02_C02_Claustro",               new Vector3(55.4f,  0f, 49.4f),  12f, new Vector3(56.6f,  2.15f, 46.2f), new Vector3(60.0f,  2.1f, 62.0f)),
                 ("03_CS1_Santuario",              new Vector3(29.2f,  0f, 53.4f), 332f, new Vector3(31.8f,  2.05f, 51.0f), new Vector3(25.8f,  1.7f, 59.0f)),
-                ("04_C03_Osario",                 new Vector3(55.0f,  0f, 82.8f),  14f, new Vector3(54.2f,  2.25f, 79.4f), new Vector3(60.5f,  2.0f, 95.5f)),
+                ("04_C03_Osario",                 new Vector3(53.4f,  0f, 82.8f),  16f, new Vector3(52.2f,  2.25f, 79.2f), new Vector3(58.5f,  2.1f, 94.5f)),
                 ("05_C04_Sacristia",              new Vector3(24.6f,  3f, 91.2f), 174f, new Vector3(24.2f,  5.15f, 96.4f), new Vector3(25.2f,  4.0f, 85.2f)),
                 ("06_C05_Nicho",                  new Vector3(89.2f,  0f, 90.2f),  86f, new Vector3(86.0f,  2.05f, 89.3f), new Vector3(98.0f,  1.6f, 91.4f)),
                 ("07_C06_Corredor",               new Vector3(60.6f,  0f,112.0f), 348f, new Vector3(61.8f,  2.15f,109.6f), new Vector3(56.5f,  2.6f,120.5f)),

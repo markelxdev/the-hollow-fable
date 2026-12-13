@@ -20,19 +20,20 @@ namespace HollowFable.EditorTools
             return r;
         }
 
-        static void BuildFindsP00(Transform world)
+        static void BuildFindsP00(Transform world, System.Func<string, Vector3> anchor = null)
         {
+            var a = anchor ?? A;
             // C-S1: un arma de ejemplo con requisito (se puede asignar a una ranura sin poder activarla aún).
-            Find(world, A("SANT_C_01") + new Vector3(2.2f, 0f, 0.8f), "F_P00_RAPIER", "Estoque gastado",
+            Find(world, a("SANT_C_01") + new Vector3(2.2f, 0f, 0.8f), "F_P00_RAPIER", "Estoque gastado",
                 "Hoja fina y recta. Pide más Fuerza de la que tienes: guárdalo en una ranura hasta poder empuñarlo.");
             // C02: hierro para la forja.
-            Find(world, A("P00-L01") + new Vector3(1.6f, 0f, 0.6f), "F_P00_IRON", "Hierro funerario",
+            Find(world, a("P00-L01") + new Vector3(1.6f, 0f, 0.6f), "F_P00_IRON", "Hierro funerario",
                 "Clavos de ataúd fundidos en tosco. El yunque del Atrio sabe qué hacer con ellos.");
             // C04: el hechizo y L2.
-            Find(world, A("P00-L02") + new Vector3(1.6f, 0f, -0.6f), "F_P00_FLAME", "Llama Menor",
+            Find(world, a("P00-L02") + new Vector3(1.6f, 0f, -0.6f), "F_P00_FLAME", "Llama Menor",
                 "Una brasa que no quema la mano que la sostiene. Con un arma en la derecha, L2 la lanza.");
             // C-S2: práctica segura de un arte.
-            Find(world, A("SANT_C_02") + new Vector3(2.2f, 0f, -0.8f), "F_P00_DAGGER", "Daga ceremonial",
+            Find(world, a("SANT_C_02") + new Vector3(2.2f, 0f, -0.8f), "F_P00_DAGGER", "Daga ceremonial",
                 "Hoja de oficio funerario. A dos manos, L2 ejecuta su arte: Paso Hendido.");
         }
 
