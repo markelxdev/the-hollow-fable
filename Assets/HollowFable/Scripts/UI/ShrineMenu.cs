@@ -92,6 +92,14 @@ namespace HollowFable.UI
             _instance.Show(View.Main);
             IsOpen = true;
             InputRouter.SetGameplayEnabled(false);
+
+            // Anexo P00 §04.10: en C-S2 (SANT_C_02), si el jugador llega aún desarmado o sin frasco, sugerencia contextual no bloqueante.
+            var gs = GameSession.Instance;
+            if (shrine != null && shrine.shrineId == "SANT_C_02" && gs != null
+                && (gs.Data.gear.IsRightEmpty || !gs.HasLifeFlask))
+            {
+                HUDMessages.Show("Puedes regresar al umbral a buscar equipo.", 4f);
+            }
         }
 
         /// <summary>Abre directamente la vista de atributos (pruebas automáticas).</summary>
@@ -165,7 +173,14 @@ namespace HollowFable.UI
                     Show(View.Upgrade);
                     break;
                 case OptEquip:
-                    HUDMessages.Show("Aún no llevas equipo ni hechizos que preparar.");
+                    if (s.Data.gear.weapons.Count == 0 && s.Data.gear.items.Count == 0)
+                    {
+                        HUDMessages.Show("Aún no llevas equipo que preparar.");
+                        break;
+                    }
+                    AudioService.Play(Sfx.UISelect);
+                    Close();
+                    GearMenu.Open();
                     break;
                 case OptTravel:
                     CollectDestinations();
@@ -325,11 +340,14 @@ namespace HollowFable.UI
         void DrawMain(GameSession s)
         {
             var p = s.Progression;
-            var r = Panel(MainW, MainH, Loc.T(_shrine.displayName).ToUpperInvariant(),
-                          Loc.F("Nivel {0} · Ecos {1} · Frascos {2}/{3}", p.level, s.Echoes, s.Flasks, s.MaxFlasks));
+            string flaskInfo = s.HasLifeFlask
+                ? Loc.F("Nivel {0} · Ecos {1} · Frascos {2}/{3}", p.level, s.Echoes, s.Flasks, s.MaxFlasks)
+                : Loc.F("Nivel {0} · Ecos {1} · Sin frasco", p.level, s.Echoes);
+            var r = Panel(MainW, MainH, Loc.T(_shrine.displayName).ToUpperInvariant(), flaskInfo);
+            bool noGear = s.Data.gear.weapons.Count == 0 && s.Data.gear.items.Count == 0;
             for (int i = 0; i < MainLabels.Length; i++)
             {
-                bool unavailable = i == OptEquip || (i == OptAtrium && !CanReturnToAtrium) || (i == OptTravel && InAtrium);
+                bool unavailable = (i == OptEquip && noGear) || (i == OptAtrium && !CanReturnToAtrium) || (i == OptTravel && InAtrium);
                 Row(r, r.y + 34 + i * 16, i == _nav.Index, MainLabels[i], null, unavailable);
             }
             Footer(r, "Elegir", "Levantarse");

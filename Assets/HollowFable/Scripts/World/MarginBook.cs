@@ -56,6 +56,8 @@ namespace HollowFable.World
                     if (sealedCount > 0)
                         sb.Append(sealedCount == 1 ? firstSealed : firstSealed + "–" + lastSealed).Append(" · ").AppendLine(Loc.T("sellados"));
                     if (s.HasFlag(Maevra.PortalsReal)) sb.AppendLine(Loc.T("Hecho: los cuadros llevan a lugares que existen."));
+                    if (s.HasFlag("K_P00_END_INTERRUPTED")) sb.AppendLine(Loc.T("Hecho: la Capilla del Silencio aguardaba una última campanada que nunca llegó a darse."));
+                    if (d.HasKeyItem(Gear.ItemCatalog.P00Resonance)) sb.AppendLine(Loc.T("Reliquia: Reliquia de Resonancia (Capilla del Silencio)."));
                     if (s.HasFlag(LogPrefix + "Orden de la corona")) sb.AppendLine(Loc.T("Hecho: la corona exige que ninguna procesión se disuelva antes del toque real."));
                     if (FableProgressionService.State("P01").conclusionActed)
                         sb.AppendLine(Loc.T("Hecho: la campana real dirigía la marcha incluso después de que ya no hubiera destino."));

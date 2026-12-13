@@ -491,3 +491,110 @@ Con el arma a dos manos, la izquierda está guardada. || With your weapon in bot
 Ninguna otra entrada de la mano derecha se puede usar ahora. || No other right-hand entry can be used right now.
 Ninguna otra entrada de la mano izquierda se puede usar ahora. || No other left-hand entry can be used right now.
 Ranura inexistente. || That slot does not exist.
+Inventario || Inventory
+INVENTARIO || INVENTORY
+Armas || Weapons
+Escudos || Shields
+Consumibles || Consumables
+Materiales || Materials
+Objetos clave || Key Items
+Escudo || Shield
+Material || Material
+Clave || Key
+Objeto clave narrativo || Narrative key item
+Consumible recargable || Rechargeable consumable
+Consumible finito || Finite consumable
+Ningún objeto en esta categoría. || No items in this category.
+Asignar ranura || Assign slot
+Ranuras de mano || Hand slots
+Asignar R1–R4 || Assign R1–R4
+Cancelar || Cancel
+Cerrar || Close
+Sin consumible || No consumable
+Sin frasco || No flask
+No tienes ningún consumible. || You have no consumables.
+No quedan usos de ese consumible. || No uses left for that consumable.
+Nivel {0} · Ecos {1} · Sin frasco || Level {0} · Echoes {1} · No flask
+Aún no llevas equipo que preparar. || You carry no gear to prepare yet.
+Puedes regresar al umbral a buscar equipo. || You may return to the threshold to look for gear.
+A dos manos el escudo está guardado. || Two-handed: your shield is stowed.
+Equipa el escudo con la cruceta izquierda para desviar golpes. || Equip your shield with D-Pad Left to parry blows.
+Mantener para saltar || Hold to skip
+Recoger y empuñar || Pick up and wield
+Saquear restos || Loot remains
+Dar la última campanada || Ring the final chime
+Nuevo objeto || New item
+Añadidos al inventario || Added to inventory
+Requiere Fuerza {0} || Requires Strength {0}
+2M disponible · 1M requiere Fuerza {0} || 2H available · 1H requires Strength {0}
+Puedes conservarla aunque aún no puedas empuñarla. || You can keep it even if you cannot wield it yet.
+Empuñada en mano derecha · R1 ataque ligero · R2 pesado · △ dos manos. || Wielded in right hand · R1 light attack · R2 heavy · △ two-handed.
+En inventario · A dos manos (△), L2 ejecuta Paso Hendido. || In inventory · Two-handed (△), L2 performs Cleft Step.
+Cruceta izquierda equipa el escudo · L1 desvía golpes · □ usa el Frasco de vida. || D-Pad Left equips shield · L1 parries blows · □ uses Life Flask.
+Espada corta gastada || Worn Short Sword
+Espada corta inicial || Worn Short Sword
+Daga de vigilia || Vigil Dagger
+Estoque de vigilia || Vigil Rapier
+Escudo de madera gastado || Worn Wooden Shield
+Frasco de vida || Life Flask
+Frasco de vida {0}/{1} || Life Flask {0}/{1}
+{0} ({1}/{2}) || {0} ({1}/{2})
+{0} ×{1} || {0} ×{1}
+Venda de lino funerario || Funerary Linen Bandage
+Fragmento de hierro funerario || Funerary Iron Shard
+Hierro funerario || Funerary Iron
+Piedra resonante || Resonant Stone
+Núcleo de campana || Bell Core
+Escama sonora || Resonant Scale
+Fragmento calcificado || Calcified Fragment
+Reliquia de Resonancia || Relic of Resonance
+Sello del Margen: Capilla del Silencio || Margin Seal: Silent Chapel
+Tajo de despedida || Parting Slash
+Arte 2M || 2H Art
+Arte · habilidad || Art · skill
+Usar consumible || Use consumable
+Hoja corta de hierro apagado con pomo de bronce oscuro. Equilibrada para quien acaba de ponerse en pie. || Short blade of dulled iron with a dark bronze pommel. Balanced for one who has only just stood up.
+Hoja estrecha de doble filo usada en los oficios del osario. A dos manos ejecuta Paso Hendido; en pareja con espada a Fuerza 3 o más permite Corte Cruzado. || Narrow double-edged blade used in ossuary rites. Two-handed it performs Cleft Step; paired with a sword at Strength 3 or higher it enables Cross Cut.
+Hoja fina y larga con guarda de lazo en bronce envejecido. Exige pulso firme antes de poder esgrimirse. || Slender long blade with a swept hilt of aged bronze. Demands a steady arm before it can be wielded.
+Óvalo apuntado de tablones oscuros con umbo y aro de hierro remachado. En la mano izquierda permite desviar golpes con L1. || Pointed oval of dark planks with a boss and riveted iron rim. Held in the left hand, it turns blows aside with L1.
+Vasija facetada de vidrio ámbar rojizo con tapón de corcho. Restaura 45 de Vida y recupera sus 3 cargas al descansar en un Santuario. || Faceted vessel of reddish-amber glass stopped with cork. Restores 45 Life and refills its 3 charges when resting at a Shrine.
+Tira limpia de lino doblada y atada con cordel. Restaura 25 de Vida una sola vez; no se repone al descansar. || Clean strip of folded linen tied with cord. Restores 25 Life once; does not refill when resting.
+Redoma fría que restaura 30 de Maná y se repone al descansar en un Santuario. || Cold phial that restores 30 Mana and refills when resting at a Shrine.
+Herraje frío arrancado de féretros antiguos. Dos fragmentos bastan para templar un arma hasta +1 en el yunque del Atrio. || Cold iron fitting pried from old coffins. Two shards suffice to temper a weapon to +1 at the Atrium anvil.
+Lámina nacarada desprendida por una polilla funeraria junto al agua del claustro. Vibra levemente al acercarla al bronce. || Nacreous flake shed by a funeral moth beside the cloister water. Vibrates faintly when brought near bronze.
+Astilla pétrea con vetas pálidas custodiada en el Nicho de los Párpados. Conserva el peso seco de una vigilia larga. || Pale-veined stone splinter guarded within the Niche of Eyelids. Keeps the dry weight of a long vigil.
+Piedra de torre que guarda una vibración grave en su interior. Material de forja para +2 y +3. || Tower stone holding a deep hum within. Forging material for +2 and +3.
+Corazón de bronce de una campana rajada que sigue sonando por dentro. Material de forja para +3. || Bronze heart of a cracked bell that still rings within. Forging material for +3.
+Eco tangible del último toque de la Capilla del Silencio. Permanece contigo al cruzar el óleo hacia el Atrio. || Tangible echo of the Silent Chapel's final chime. Remains with you upon crossing the oil canvas into the Atrium.
+Marca de cera fría que acredita que la primera fábula encontró su curso sin ser borrada. || Cold wax mark attesting that the first fable found its course without being erased.
+Daño {0} · Peso {1} · F2 {2} / F1 {3} || Damage {0} · Weight {1} · S2 {2} / S1 {3}
+Peso {0} · Fuerza {1} · Parry (L1) || Weight {0} · Strength {1} · Parry (L1)
++{0} Vida · {1} s · Recarga en Santuario || +{0} Life · {1} s · Refills at Shrine
++{0} Vida · {1} s · Uso único || +{0} Life · {1} s · Single use
++{0} Maná · Recarga en Santuario || +{0} Mana · Refills at Shrine
+Cantidad en posesión: {0} || Held quantity: {0}
+No se pierde al morir ni se equipa en combate. || Neither lost on death nor equipped in combat.
+Fuerza {0} · Carga {1}/{2} ({3}) · FF {4} || Strength {0} · Load {1}/{2} ({3}) · FS {4}
+Hecho: la Capilla del Silencio aguardaba una última campanada que nunca llegó a darse. || Fact: the Silent Chapel awaited a final chime that had never been rung.
+Reliquia: Reliquia de Resonancia (Capilla del Silencio). || Relic: Relic of Resonance (Silent Chapel).
+Peregrino orante || Praying Pilgrim
+«Un momento más. Aún no han tocado». || "Just a moment longer. They have not rung yet."
+Hablar || Speak
+Lápida sin nombre || Nameless Headstone
+Alguien raspó el nombre con cuidado, letra a letra. Debajo queda una fecha que nadie terminó de grabar. || Someone scraped away the name with care, letter by letter. Beneath remains a date no one finished carving.
+Examinar || Examine
+Madera de práctica || Practice Timber
+Tablones marcados por hojas cortas. Aquí se ensayaba el golpe antes de subir hacia el claustro. || Planks scarred by short blades. Strikes were rehearsed here before ascending to the cloister.
+Hoja suelta del claustro || Loose Cloister Leaf
+«Las velas siguen encendidas bajo el agua. El hermano portero dice que es una señal; yo creo que nadie les ha dicho que paren». || "The candles stay lit beneath the water. The porter brother calls it a sign; I think no one has told them to stop."
+Leer || Read
+Códice de funerales || Funeral Codex
+«La última campanada se reserva a quien ya no puede responder. Hasta entonces, el oficio no termina». || "The final chime is kept for the one who can no longer answer. Until then, the service does not end."
+Relieve funerario || Funerary Relief
+«El oficio no ha concluido». || "The service has not concluded."
+S1 • Claustro || S1 • Cloister
+S2 • Antesala || S2 • Antechamber
+S3 • Sacristía final || S3 • Final Sacristy
+Al fondo del osario, una reja se levanta con un chirrido. || Deep in the ossuary, an iron gate rises with a creak.
+La reja de la escalera baja hacia el Claustro. Atajo abierto. || The stair gate opens down toward the Cloister. Shortcut unlocked.
+La campana... ya no me deja oír. || The bell... no longer lets me hear.

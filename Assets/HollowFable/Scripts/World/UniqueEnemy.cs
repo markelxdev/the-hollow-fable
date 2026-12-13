@@ -13,10 +13,19 @@ namespace HollowFable.World
 
         void Awake() => GetComponent<Damageable>().Died += _ =>
         {
+            // Desactivar colisionador de combate al caer para no bloquear nunca la salida del nicho ni el pickup posterior (§04.8).
+            var cc = GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+            foreach (var col in GetComponentsInChildren<Collider>())
+                if (!col.isTrigger) col.enabled = false;
+
             var s = GameSession.Instance;
             if (s == null || s.HasFlag(flagId)) return;
             s.SetFlag(flagId);
             s.Save();
+
+            foreach (var wp in FindObjectsByType<WorldPickup>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (wp.requiredFlag == flagId) wp.RefreshVisualState(force: true);
         };
 
         void Start()

@@ -37,6 +37,35 @@ namespace HollowFable.Player
         public WeaponData weapon;
         public CharacterRig rig;
 
+        static WeaponData _unarmedFallback;
+        /// <summary>Moveset activo: con mano derecha vacía usa ataque desarmado compacto (daño base 6 / 10 tras WeaponFactor 0,25).</summary>
+        public WeaponData ActiveWeapon
+        {
+            get
+            {
+                if (GearService.ActiveRightWeaponDef(GearService.Current) != null && weapon != null)
+                    return weapon;
+                if (_unarmedFallback == null)
+                {
+                    _unarmedFallback = ScriptableObject.CreateInstance<WeaponData>();
+                    _unarmedFallback.displayName = "Desarmado";
+                    _unarmedFallback.light = new AttackData
+                    {
+                        damage = 24f, poiseDamage = 9f, staminaCost = 12f,
+                        windup = 0.17f, active = 0.12f, recovery = 0.32f, cancelAt = 0.45f,
+                        reach = 1.05f, radius = 0.55f, lunge = 0.35f,
+                    };
+                    _unarmedFallback.heavy = new AttackData
+                    {
+                        damage = 40f, poiseDamage = 18f, staminaCost = 22f,
+                        windup = 0.42f, active = 0.15f, recovery = 0.46f, cancelAt = 0.50f,
+                        reach = 1.18f, radius = 0.65f, lunge = 0.55f,
+                    };
+                }
+                return _unarmedFallback;
+            }
+        }
+
         [Header("Movimiento")]
         [Tooltip("Velocidades, salto y esquiva salen del perfil de carga (MovementProfile).")]
         public float turnSpeed = 900f;
@@ -212,8 +241,17 @@ namespace HollowFable.Player
 
             if (InputRouter.LightAttack.WasPressedThisFrame()) Buffer(BufferedAction.Light);
             if (InputRouter.HeavyAttack.WasPressedThisFrame()) Buffer(BufferedAction.Heavy);
-            // El escudo se recoge en C01 (C_SHIELD): sin él no hay bloqueo ni parry.
-            if (InputRouter.Parry.WasPressedThisFrame() && GameSession.Instance != null && GameSession.Instance.HasFlag("C_SHIELD")) Buffer(BufferedAction.Parry);
+            // Parry (L1): solo disponible cuando el jugador posee Y lleva activo un escudo en la mano izquierda (§01.3).
+            if (InputRouter.Parry.WasPressedThisFrame())
+            {
+                var gNow = GearService.Current;
+                if (gNow != null && gNow.HasShieldActive)
+                    Buffer(BufferedAction.Parry);
+                else if (gNow != null && gNow.OwnsAnyShield)
+                    HUDMessages.Show(gNow.twoHand
+                        ? "A dos manos el escudo está guardado."
+                        : "Equipa el escudo con la cruceta izquierda para desviar golpes.", 2f);
+            }
             if (InputRouter.Heal.WasPressedThisFrame()) Buffer(BufferedAction.Heal);
             if (InputRouter.Special.WasPressedThisFrame()) Buffer(BufferedAction.Special);
             if (InputRouter.CycleConsumable.WasPressedThisFrame() && GameSession.Instance != null) CycleConsumable(GameSession.Instance);
@@ -250,18 +288,37 @@ namespace HollowFable.Player
         /// <summary>□ desde código (QA).</summary>
         public void RequestHeal() => Buffer(BufferedAction.Heal);
 
-        /// <summary>Cruceta abajo: alterna entre el frasco de Vida y la poción de Maná.</summary>
+        /// <summary>Cruceta abajo: rota entre las ranuras rápidas de consumibles asignadas (hasta 4 ranuras, §06.4).</summary>
         public static void CycleConsumable(GameSession s)
         {
             var d = s.Data;
-            d.selectedConsumable = d.selectedConsumable == 1 ? 0 : 1;
+            d.EnsureConsumableSlots();
+            if (d.selectedConsumable < 0)
+            {
+                HUDMessages.Show("No tienes ningún consumible.", 1.8f);
+                return;
+            }
+            for (int step = 1; step <= 4; step++)
+            {
+                int idx = (d.selectedConsumable + step) % 4;
+                if (string.IsNullOrEmpty(d.consumableSlots[idx])) continue;
+                d.selectedConsumable = idx;
+                break;
+            }
             AudioService.Play(Sfx.UIMove);
             HUDMessages.Show(ConsumableLabel(d), 1.6f);
         }
 
-        public static string ConsumableLabel(SaveData d) => d.selectedConsumable == 1
-            ? Loc.F("Poción de maná {0}/{1}", d.manaFlasks, d.maxManaFlasks)
-            : Loc.F("Frasco de vida {0}/{1}", d.flasks, d.maxFlasks);
+        public static string ConsumableLabel(SaveData d)
+        {
+            string id = d != null ? d.ActiveConsumableId : null;
+            if (string.IsNullOrEmpty(id)) return Loc.T("Sin consumible");
+            if (id == ItemCatalog.LifeFlask) return Loc.F("Frasco de vida {0}/{1}", d.flasks, d.maxFlasks);
+            if (id == ItemCatalog.ManaFlask) return Loc.F("Poción de maná {0}/{1}", d.manaFlasks, d.maxManaFlasks);
+            var def = ItemCatalog.Def(id);
+            string name = def != null ? Loc.T(def.name) : id;
+            return Loc.F("{0} ×{1}", name, d.ConsumableCount(id));
+        }
 
         static void ShowGearNotice(GearSave g, bool changed)
         {

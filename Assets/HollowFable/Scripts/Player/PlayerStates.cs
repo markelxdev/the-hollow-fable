@@ -2,6 +2,7 @@ using HollowFable.Combat;
 using HollowFable.Core;
 using HollowFable.Gear;
 using HollowFable.UI;
+using HollowFable.World;
 using UnityEngine;
 
 namespace HollowFable.Player
@@ -111,20 +112,23 @@ namespace HollowFable.Player
                 return true;
             }
             if (!P.Stamina.CanAct) return false;
-            P.Machine.Change(new AttackState(P, ArtAttack(P.weapon, sp.id), sp.id == "TAJO_DEL_UMBRAL", sp.manaCost));
+            P.Machine.Change(new AttackState(P, ArtAttack(P.ActiveWeapon, sp.id), sp.id == "TAJO_DEL_UMBRAL", sp.manaCost));
             return true;
         }
 
-        /// <summary>Artes y sinergias sobre el moveset actual (placeholder: sin clips propios todavía).</summary>
+        /// <summary>Artes y sinergias físicas sobre el moveset actual (cero magia en P00).</summary>
         static AttackData ArtAttack(WeaponData w, string id)
         {
             var b = w != null ? (id == "TAJO_DEL_UMBRAL" ? w.heavy : w.light) : new AttackData();
-            float dmg = id == "TAJO_DEL_UMBRAL" ? 1.5f : id == SpecialResolver.CrossCut ? 1.8f : 1.3f;
+            float dmg = id == "TAJO_DEL_UMBRAL" ? 1.5f
+                      : id == SpecialResolver.CrossCut ? 1.8f
+                      : id == "TAJO_DESPEDIDA" ? 1.35f : 1.3f;
             return new AttackData
             {
                 damage = b.damage * dmg, poiseDamage = b.poiseDamage * 1.5f, staminaCost = b.staminaCost,
                 windup = b.windup * 1.15f, active = b.active * 1.2f, recovery = b.recovery, cancelAt = b.cancelAt,
-                reach = b.reach * 1.2f, radius = b.radius * 1.15f, lunge = id == "PASO_HENDIDO" ? b.lunge * 2.5f : b.lunge,
+                reach = b.reach * 1.2f, radius = b.radius * 1.15f,
+                lunge = id == "PASO_HENDIDO" ? b.lunge * 2.5f : id == "TAJO_DESPEDIDA" ? b.lunge * 1.4f : b.lunge,
             };
         }
     }
@@ -169,7 +173,8 @@ namespace HollowFable.Player
         {
             _heavy = heavy;
             _combo = combo;
-            _a = p.weapon != null ? (heavy ? p.weapon.heavy : p.weapon.light) : new AttackData();
+            var activeWpn = p.ActiveWeapon;
+            _a = activeWpn != null ? (heavy ? activeWpn.heavy : activeWpn.light) : new AttackData();
             // El tercer golpe seguido es el remate: más carga, más zancada y más daño.
             if (!heavy && combo % 3 == 2) _a = Finisher(_a);
             // Contraataque (nodo): el primer ligero justo después de un parry pega más.
@@ -464,38 +469,71 @@ namespace HollowFable.Player
     }
 
     /// <summary>
-    /// Consumible elegido con la cruceta abajo (V3.3 §07): 1,1 s con compromiso a 0,65 s. La carga se gasta al
-    /// comprometer: si te interrumpen antes no se pierde; después no se devuelve.
+    /// Consumible activo elegido con la cruceta abajo (Anexo P00 §05.5, §05.6, §06.4):
+    /// Frasco de vida (1,10 s / compromiso 0,65 s / +45 HP, recargable en santuario) o consumible finito como
+    /// Venda de lino funerario (1,30 s / compromiso 0,80 s / +25 HP, no recargable). Si no hay consumibles, Blocker lo impide sin animación.
     /// </summary>
     public sealed class HealState : PlayerState
     {
-        const float Duration = 1.1f;
         public const float ApplyAt = 0.65f;
         public const float HealthAmount = 45f, ManaAmount = 30f;
-        readonly bool _mana;
+
+        readonly string _itemId;
+        readonly float _duration;
+        readonly float _commitAt;
+        readonly float _healHp;
+        readonly float _healMana;
+        readonly bool _isMana;
+        readonly bool _isFinite;
         bool _applied;
+        PlayerEquipmentVisuals _vis;
 
         public HealState(PlayerController p) : base(p)
         {
-            _mana = GameSession.Instance != null && GameSession.Instance.Data.selectedConsumable == 1;
+            var d = GameSession.Instance != null ? GameSession.Instance.Data : null;
+            _itemId = d != null ? d.ActiveConsumableId : null;
+            var def = ItemCatalog.Def(_itemId);
+            _isMana = _itemId == ItemCatalog.ManaFlask;
+            _isFinite = def != null && !def.rechargeableAtShrine;
+            _duration = def != null && def.useDuration > 0.1f ? def.useDuration : 1.10f;
+            _commitAt = def != null && def.commitSeconds > 0.05f ? def.commitSeconds : ApplyAt;
+            _healHp = def != null && def.healHp > 0 ? def.healHp : HealthAmount;
+            _healMana = def != null && def.healMana > 0 ? def.healMana : ManaAmount;
         }
 
-        /// <summary>Motivo para no empezar (sin cargas o recurso lleno), o null.</summary>
+        /// <summary>Motivo para no empezar (sin consumibles, sin cargas o recurso lleno), o null.</summary>
         public static string Blocker(PlayerController p)
         {
             var s = GameSession.Instance;
             if (s == null) return "";
-            if (s.Data.selectedConsumable == 1)
+            var d = s.Data;
+            string activeId = d.ActiveConsumableId;
+            if (string.IsNullOrEmpty(activeId))
+                return "No tienes ningún consumible.";
+
+            if (activeId == ItemCatalog.ManaFlask)
             {
-                if (s.Data.manaFlasks <= 0) return "No quedan pociones de maná.";
+                if (d.manaFlasks <= 0) return "No quedan pociones de maná.";
                 if (p.Mana.Value >= p.Mana.max) return "El maná ya está lleno.";
+                return null;
             }
-            else
+            if (activeId == ItemCatalog.LifeFlask)
             {
+                if (d.maxFlasks <= 0) return "No tienes ningún consumible.";
                 if (s.Flasks <= 0) return "No quedan frascos.";
                 if (p.Vitals.Health >= p.Vitals.maxHealth) return "La vida ya está llena.";
+                return null;
             }
+
+            if (d.ConsumableCount(activeId) <= 0) return "No quedan usos de ese consumible.";
+            if (p.Vitals.Health >= p.Vitals.maxHealth) return "La vida ya está llena.";
             return null;
+        }
+
+        public override void Enter()
+        {
+            _vis = P.GetComponent<PlayerEquipmentVisuals>();
+            if (_vis != null) _vis.SetUsingConsumable(_itemId);
         }
 
         public override void Tick(float dt)
@@ -504,19 +542,87 @@ namespace HollowFable.Player
             Vector3 dir = P.MoveDirection();
             P.Motor.Move(dir * P.Profile.walk * 0.3f);
             if (dir.sqrMagnitude > 0.01f && P.LockTarget == null) P.Motor.Face(dir, 360f);
-            SetPose(RigPose.Heal, Time / Duration, 0.2f);
+            SetPose(RigPose.Heal, Time / _duration, 0.2f);
 
-            if (!_applied && Time >= ApplyAt)
+            if (!_applied && Time >= _commitAt)
             {
                 _applied = true;
                 var s = GameSession.Instance;
-                if (s == null || !(_mana ? s.TryConsumeManaFlask() : s.TryConsumeFlask())) { P.Machine.Change(new LocomotionState(P)); return; }
-                if (_mana) P.Mana.Set(P.Mana.Value + ManaAmount);
-                else P.Vitals.Heal(HealthAmount);
+                bool ok = s != null && (_isMana
+                    ? s.TryConsumeManaFlask()
+                    : _isFinite ? s.TryConsumeFiniteConsumable(_itemId) : s.TryConsumeFlask());
+                if (!ok) { P.Machine.Change(new LocomotionState(P)); return; }
+                if (_isMana) P.Mana.Set(P.Mana.Value + _healMana);
+                else P.Vitals.Heal(_healHp);
                 AudioService.Play(Sfx.Heal, P.transform.position);
                 VfxService.Heal(P.transform.position, 1.70f);
             }
-            if (Time >= Duration) P.Machine.Change(new LocomotionState(P));
+            if (Time >= _duration) P.Machine.Change(new LocomotionState(P));
+        }
+
+        public override void Exit()
+        {
+            if (_vis != null) _vis.SetUsingConsumable(null);
+        }
+    }
+
+    /// <summary>Estado pasivo durante la secuencia cinemática de despertar en C00.</summary>
+    public sealed class AwakeningState : PlayerState
+    {
+        public AwakeningState(PlayerController p) : base(p) { }
+        public override void Enter() => P.ClearBuffer();
+        public override void Tick(float dt) { base.Tick(dt); P.ClearBuffer(); }
+    }
+
+    /// <summary>
+    /// Estado de recogida de objeto en mundo (Anexo P00 §03.3): 0,75 s totales con compromiso atómico en 0,45 s.
+    /// Si es interrumpido por daño antes de 0,45 s, libera el bloqueo y el objeto sigue intacto en el mundo.
+    /// </summary>
+    public sealed class PickupState : PlayerState
+    {
+        public const float Duration = 0.75f;
+        public const float CommitAt = 0.45f;
+
+        readonly WorldPickup _pickup;
+        bool _committed;
+
+        public PickupState(PlayerController p, WorldPickup pickup) : base(p)
+        {
+            _pickup = pickup;
+        }
+
+        public override void Enter()
+        {
+            P.ClearBuffer();
+            if (_pickup != null)
+            {
+                _pickup.LockInteraction(true);
+                Vector3 toItem = _pickup.transform.position - P.transform.position;
+                toItem.y = 0f;
+                if (toItem.sqrMagnitude > 0.005f) P.Motor.FaceInstant(toItem.normalized);
+            }
+        }
+
+        public override void Tick(float dt)
+        {
+            base.Tick(dt);
+            P.Motor.Move(Vector3.zero);
+            SetPose(RigPose.Pickup, Mathf.Clamp01(Time / Duration));
+
+            if (!_committed && Time >= CommitAt)
+            {
+                _committed = true;
+                if (_pickup != null) _pickup.CommitCollect(P);
+            }
+
+            if (Time >= Duration)
+                P.Machine.Change(new LocomotionState(P));
+        }
+
+        public override void Exit()
+        {
+            if (!_committed && _pickup != null)
+                _pickup.LockInteraction(false);
         }
     }
 

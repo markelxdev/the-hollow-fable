@@ -173,7 +173,7 @@ namespace HollowFable.EditorTools
             public Transform Gameplay;
         }
 
-        static P00ArchFile LoadP00Arch()
+        internal static P00ArchFile LoadP00Arch()
         {
             if (!File.Exists(P00ArchJsonPath))
                 throw new FileNotFoundException("Falta el expediente métrico P00: " + P00ArchJsonPath);

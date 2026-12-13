@@ -117,7 +117,8 @@ namespace HollowFable.UI
             if (!_introThenStart) return;
             Leave();
             GameSession.Instance.NewGame();
-            SceneTransition.Load(firstScene, "default");
+            GameSession.Instance.Data.introSeen = true;
+            SceneTransition.Load(firstScene, "START_C00");
         }
 
         void Update()

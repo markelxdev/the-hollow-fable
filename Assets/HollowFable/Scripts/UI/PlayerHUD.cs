@@ -36,7 +36,7 @@ namespace HollowFable.UI
                 RetroGUI.Fill(new Rect(0, 0, vw, vh), new Color(1f, 1f, 1f, 0.35f));
 
             var p = PlayerController.Instance;
-            if (p == null) return;
+            if (p == null || HollowFable.World.CryptAwakening.IsPlaying) return;
             EnsureGlyphStyles();
 
             DrawVitals(p);
@@ -76,19 +76,43 @@ namespace HollowFable.UI
 
             var s = GameSession.Instance;
             if (s == null) return;
-            // Frascos de vida (oro) y pociones de maná (azul); el grupo elegido con la cruceta abajo va enmarcado.
             var d = s.Data;
-            for (int i = 0; i < s.MaxFlasks; i++) Charge(x + i * 9, y + 25, i < s.Flasks, RetroPalette.AgedGold);
-            float mx = x + s.MaxFlasks * 9 + 6;
-            for (int i = 0; i < d.maxManaFlasks; i++) Charge(mx + i * 9, y + 25, i < d.manaFlasks, RetroPalette.ManaBlue);
-            var sel = d.selectedConsumable == 1 ? new Rect(mx - 2, y + 23, d.maxManaFlasks * 9 + 2, 13) : new Rect(x - 2, y + 23, s.MaxFlasks * 9 + 2, 13);
-            RetroGUI.Frame(sel, ControlGlyphs.Bone);
+            d.EnsureConsumableSlots();
+            string activeCons = d.ActiveConsumableId;
 
-            // L2 y clase de carga, en una línea compacta (sin cuarta barra).
+            // Consumibles: Frasco de vida (oro), poción de maná fuera de P00 (azul) y consumible finito activo (lino).
+            float cx = x;
+            if (s.MaxFlasks > 0)
+            {
+                for (int i = 0; i < s.MaxFlasks; i++) Charge(cx + i * 9f, y + 25f, i < s.Flasks, RetroPalette.AgedGold);
+                if (activeCons == Gear.ItemCatalog.LifeFlask)
+                    RetroGUI.Frame(new Rect(cx - 2f, y + 23f, s.MaxFlasks * 9f + 2f, 13f), ControlGlyphs.Bone);
+                cx += s.MaxFlasks * 9f + 6f;
+            }
+            if (d.maxManaFlasks > 0)
+            {
+                for (int i = 0; i < d.maxManaFlasks; i++) Charge(cx + i * 9f, y + 25f, i < d.manaFlasks, RetroPalette.ManaBlue);
+                if (activeCons == Gear.ItemCatalog.ManaFlask)
+                    RetroGUI.Frame(new Rect(cx - 2f, y + 23f, d.maxManaFlasks * 9f + 2f, 13f), ControlGlyphs.Bone);
+                cx += d.maxManaFlasks * 9f + 6f;
+            }
+            int bandageCount = d.ConsumableCount(Gear.ItemCatalog.LinenBandage);
+            if (bandageCount > 0)
+            {
+                Charge(cx, y + 25f, true, new Color(0.84f, 0.80f, 0.70f, 1f));
+                if (activeCons == Gear.ItemCatalog.LinenBandage)
+                    RetroGUI.Frame(new Rect(cx - 2f, y + 23f, 11f, 13f), ControlGlyphs.Bone);
+                cx += 13f;
+            }
+
+            // Línea compacta inferior: consumible activo (o mano vacía), L2 física si existe y clase de carga.
             var g = d.gear;
             var sp = Gear.SpecialResolver.Resolve(g, Gear.GearService.Strength);
-            string line = (sp.kind == Gear.SpecialKind.None ? "" : "L2 " + Loc.T(sp.name) + " · ") + Loc.F("carga {0}", GearMenu.TierName(p.Profile.tier));
-            RetroGUI.Text(new Rect(x, y + 38, 240, 10), line, 7, ControlGlyphs.Bone);
+            string consPart = string.IsNullOrEmpty(activeCons) ? "" : PlayerController.ConsumableLabel(d) + " · ";
+            string spPart = sp.kind == Gear.SpecialKind.None ? "" : "L2 " + Loc.T(sp.name) + " · ";
+            string line = consPart + spPart + Loc.F("carga {0}", GearMenu.TierName(p.Profile.tier));
+            float textY = (s.MaxFlasks > 0 || d.maxManaFlasks > 0 || bandageCount > 0) ? y + 38f : y + 25f;
+            RetroGUI.Text(new Rect(x, textY, 280f, 10f), line, 7, ControlGlyphs.Bone);
         }
 
         static void Charge(float x, float y, bool full, Color c)
@@ -175,9 +199,46 @@ namespace HollowFable.UI
 
         // ------------------------------------------------------------ mensajes
 
+        static string _lootTitle, _lootSubtitle, _lootLock;
+        static float _lootUntil;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetBannerStatics()
+        {
+            _lootTitle = _lootSubtitle = _lootLock = null;
+            _lootUntil = 0f;
+        }
+
+        /// <summary>Banner compacto de adquisición de loot (~2,5 s, Anexo P00 §03.3 / §06.3): no bloquea el combate.</summary>
+        public static void NotifyLootBanner(string title, string subtitle, string lockBadge = null, float seconds = 2.5f)
+        {
+            _lootTitle = title;
+            _lootSubtitle = subtitle;
+            _lootLock = lockBadge;
+            _lootUntil = Time.unscaledTime + seconds;
+        }
+
         void DrawMessages(float vw, float vh)
         {
             float now = Time.unscaledTime;
+
+            if (_lootTitle != null && now < _lootUntil)
+            {
+                float a = Mathf.Clamp01((_lootUntil - now) / 0.45f);
+                bool hasLock = !string.IsNullOrEmpty(_lootLock);
+                float bw = 216f, bh = hasLock ? 44f : 32f;
+                var br = new Rect(vw - bw - 12f, 12f, bw, bh);
+                UITheme.Panel(br, 0.92f * a);
+                var subC = ControlGlyphs.Bone * 0.78f; subC.a = a;
+                var titleC = RetroPalette.AgedGold; titleC.a = a;
+                RetroGUI.Text(new Rect(br.x + 8f, br.y + 4f, bw - 16f, 10f), _lootSubtitle ?? Loc.T("Nuevo objeto"), 7, subC, TextAnchor.MiddleLeft);
+                RetroGUI.Text(new Rect(br.x + 8f, br.y + 15f, bw - 16f, 13f), _lootTitle, 8, titleC, TextAnchor.MiddleLeft, FontStyle.Bold);
+                if (hasLock)
+                {
+                    var lockC = new Color(0.95f, 0.46f, 0.42f, a);
+                    RetroGUI.Text(new Rect(br.x + 8f, br.y + 29f, bw - 16f, 11f), _lootLock, 7, lockC, TextAnchor.MiddleLeft, FontStyle.Bold);
+                }
+            }
             if (HUDMessages.Message != null && now < HUDMessages.MessageUntil)
             {
                 float a = Mathf.Clamp01((HUDMessages.MessageUntil - now) / 0.5f);

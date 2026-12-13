@@ -1,0 +1,417 @@
+{
+  "schemaVersion": "1.0",
+  "fableId": "P00",
+  "sceneName": "SilentChapel",
+  "protagonistHeightMeters": 1.70,
+  "canonicalReferenceNote": "Reconciliado con el rig actual Desnombrado_170_Capa (1.70 m, PR #15); cavidad interior de SARC_C00 (1.35 x 0.64 x 2.80 m) ofrece >0.50 m de holgura longitudinal sin clipping.",
+  "zeroMagicInP00": true,
+  "awakening": {
+    "sarcophagusId": "SARC_C00",
+    "lidId": "SARC_C00_LID",
+    "sarcophagusCenter": [60.0, -4.0, 12.0],
+    "sarcophagusOuterSize": [1.65, 1.15, 3.10],
+    "cavityInnerSize": [1.35, 0.64, 2.80],
+    "cavityFloorY": -3.70,
+    "rimY": -3.06,
+    "lidClosedTopY": -2.85,
+    "lidThickness": 0.20,
+    "lidOpenPosition": [60.0, -4.0, 8.8],
+    "lidOpenPitch": -5.0,
+    "lieAnchorPosition": [60.0, -3.68, 12.05],
+    "lieYaw": 0.0,
+    "stepOutNorthPosition": [60.0, -4.0, 14.05],
+    "finalSpawnId": "START_C00",
+    "finalSpawnPosition": [60.0, -4.0, 15.0],
+    "finalSpawnYaw": 0.0,
+    "durationSeconds": 12.0,
+    "cameraA": {
+      "position": [63.0, -1.2, 11.0],
+      "lookAt": [60.0, -3.0, 12.0]
+    },
+    "cameraB": {
+      "position": [63.0, -1.6, 15.8],
+      "lookAt": [60.0, -2.8, 13.0]
+    }
+  },
+  "items": [
+    {
+      "id": "WPN_P00_SHORT_SWORD",
+      "category": "Weapon",
+      "weaponFamily": "CORTA",
+      "nameEs": "Espada corta gastada",
+      "nameEn": "Worn Short Sword",
+      "descEs": "Hoja corta de hierro apagado con pomo de bronce oscuro. Equilibrada para quien acaba de ponerse en pie.",
+      "descEn": "Short blade of dulled iron with a dark bronze pommel. Balanced for one who has only just stood up.",
+      "weight": 5,
+      "f2": 1,
+      "f1": 1,
+      "baseDamage": 30,
+      "artId": "TAJO_DESPEDIDA",
+      "artManaCost": 16,
+      "meshStyle": "short_sword"
+    },
+    {
+      "id": "WPN_P00_VIGIL_DAGGER",
+      "category": "Weapon",
+      "weaponFamily": "DAGA",
+      "nameEs": "Daga de vigilia",
+      "nameEn": "Vigil Dagger",
+      "descEs": "Hoja estrecha de doble filo usada en los oficios del osario. A dos manos ejecuta Paso Hendido; en pareja con espada a Fuerza 3 o más permite Corte Cruzado.",
+      "descEn": "Narrow double-edged blade used in ossuary rites. Two-handed it performs Cleft Step; paired with a sword at Strength 3 or higher it enables Cross Cut.",
+      "weight": 2,
+      "f2": 1,
+      "f1": 1,
+      "baseDamage": 18,
+      "artId": "PASO_HENDIDO",
+      "artManaCost": 15,
+      "meshStyle": "vigil_dagger"
+    },
+    {
+      "id": "WPN_P00_VIGIL_RAPIER",
+      "category": "Weapon",
+      "weaponFamily": "FINA",
+      "nameEs": "Estoque de vigilia",
+      "nameEn": "Vigil Rapier",
+      "descEs": "Hoja fina y larga con guarda de lazo en bronce envejecido. Exige pulso firme antes de poder esgrimirse.",
+      "descEn": "Slender long blade with a swept hilt of aged bronze. Demands a steady arm before it can be wielded.",
+      "weight": 6,
+      "f2": 6,
+      "f1": 10,
+      "baseDamage": 36,
+      "artId": "",
+      "artManaCost": 0,
+      "meshStyle": "vigil_rapier"
+    },
+    {
+      "id": "SHD_P00_WOOD",
+      "category": "Shield",
+      "weaponFamily": "",
+      "nameEs": "Escudo de madera gastado",
+      "nameEn": "Worn Wooden Shield",
+      "descEs": "Óvalo apuntado de tablones oscuros con umbo y aro de hierro remachado. En la mano izquierda permite desviar golpes con L1.",
+      "descEn": "Pointed oval of dark planks with a boss and riveted iron rim. Held in the left hand, it turns blows aside with L1.",
+      "weight": 6,
+      "f2": 1,
+      "f1": 1,
+      "baseDamage": 0,
+      "artId": "",
+      "artManaCost": 0,
+      "meshStyle": "wood_shield"
+    },
+    {
+      "id": "CNS_P00_LIFE_FLASK",
+      "category": "Consumable",
+      "weaponFamily": "",
+      "nameEs": "Frasco de vida",
+      "nameEn": "Life Flask",
+      "descEs": "Vasija facetada de vidrio ámbar rojizo con tapón de corcho. Restaura 45 de Vida y recupera sus 3 cargas al descansar en un Santuario.",
+      "descEn": "Faceted vessel of reddish-amber glass stopped with cork. Restores 45 Life and refills its 3 charges when resting at a Shrine.",
+      "weight": 0,
+      "healHp": 45,
+      "maxCharges": 3,
+      "useDuration": 1.10,
+      "commitSeconds": 0.65,
+      "rechargeableAtShrine": true,
+      "meshStyle": "life_flask"
+    },
+    {
+      "id": "CNS_P00_LINEN_BANDAGE",
+      "category": "Consumable",
+      "weaponFamily": "",
+      "nameEs": "Venda de lino funerario",
+      "nameEn": "Funerary Linen Bandage",
+      "descEs": " Tira limpia de lino doblada y atada con cordel. Restaura 25 de Vida una sola vez; no se repone al descansar.",
+      "descEn": "Clean strip of folded linen tied with cord. Restores 25 Life once; does not refill when resting.",
+      "weight": 0,
+      "healHp": 25,
+      "maxCharges": 0,
+      "useDuration": 1.30,
+      "commitSeconds": 0.80,
+      "rechargeableAtShrine": false,
+      "meshStyle": "linen_bandage"
+    },
+    {
+      "id": "MAT_FUNERARY_IRON",
+      "category": "Material",
+      "weaponFamily": "",
+      "nameEs": "Fragmento de hierro funerario",
+      "nameEn": "Funerary Iron Shard",
+      "descEs": "Herraje frío arrancado de féretros antiguos. Dos fragmentos bastan para templar un arma hasta +1 en el yunque del Atrio.",
+      "descEn": "Cold iron fitting pried from old coffins. Two shards suffice to temper a weapon to +1 at the Atrium anvil.",
+      "weight": 0,
+      "meshStyle": "funerary_iron"
+    },
+    {
+      "id": "MAT_RESONANT_SCALE",
+      "category": "Material",
+      "weaponFamily": "",
+      "nameEs": "Escama sonora",
+      "nameEn": "Resonant Scale",
+      "descEs": "Lámina nacarada desprendida por una polilla funeraria junto al agua del claustro. Vibra levemente al acercarla al bronce.",
+      "descEn": "Nacreous flake shed by a funeral moth beside the cloister water. Vibrates faintly when brought near bronze.",
+      "weight": 0,
+      "meshStyle": "resonant_scale"
+    },
+    {
+      "id": "MAT_CALCIFIED_FRAGMENT",
+      "category": "Material",
+      "weaponFamily": "",
+      "nameEs": "Fragmento calcificado",
+      "nameEn": "Calcified Fragment",
+      "descEs": "Astilla pétrea con vetas pálidas custodiada en el Nicho de los Párpados. Conserva el peso seco de una vigilia larga.",
+      "descEn": "Pale-veined stone splinter guarded within the Niche of Eyelids. Keeps the dry weight of a long vigil.",
+      "weight": 0,
+      "meshStyle": "calcified_fragment"
+    },
+    {
+      "id": "KEY_P00_RESONANCE",
+      "category": "KeyItem",
+      "weaponFamily": "",
+      "nameEs": "Reliquia de Resonancia",
+      "nameEn": "Relic of Resonance",
+      "descEs": "Eco tangible del último toque de la Capilla del Silencio. Permanece contigo al cruzar el óleo hacia el Atrio.",
+      "descEn": "Tangible echo of the Silent Chapel's final chime. Remains with you upon crossing the oil canvas into the Atrium.",
+      "weight": 0,
+      "meshStyle": "key_resonance"
+    },
+    {
+      "id": "KEY_P00_MARGIN_SEAL",
+      "category": "KeyItem",
+      "weaponFamily": "",
+      "nameEs": "Sello del Margen: Capilla del Silencio",
+      "nameEn": "Margin Seal: Silent Chapel",
+      "descEs": "Marca de cera fría que acredita que la primera fábula encontró su curso sin ser borrada.",
+      "descEn": "Cold wax mark attesting that the first fable found its course without being erased.",
+      "weight": 0,
+      "meshStyle": "key_seal"
+    }
+  ],
+  "corpses": [
+    {
+      "id": "CORPSE_C00_WAYFARER",
+      "zone": "C00",
+      "position": [64.5, -4.0, 21.0],
+      "size": [0.95, 0.35, 2.15],
+      "yaw": 0.0,
+      "blocking": false
+    }
+  ],
+  "pickups": [
+    {
+      "id": "LOOT_C00_SWORD",
+      "zone": "C00",
+      "reusesAnchor": "",
+      "corpseId": "CORPSE_C00_WAYFARER",
+      "visualPosition": [64.0, -3.88, 21.2],
+      "visualEuler": [84.0, -28.0, 14.0],
+      "interactionPosition": [64.0, -4.0, 21.2],
+      "approachPosition": [63.0, -4.0, 21.0],
+      "radius": 1.8,
+      "glintOffset": [0.0, 0.30, 0.0],
+      "promptEs": "Recoger",
+      "emptyHandPromptEs": "Recoger y empuñar",
+      "autoEquipWhenUnarmed": true,
+      "requiredFlag": "",
+      "preUnlockAmbientReflection": false,
+      "linenClothBase": false,
+      "grants": [
+        { "itemId": "WPN_P00_SHORT_SWORD", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "C_SHIELD",
+      "zone": "C01",
+      "reusesAnchor": "C_SHIELD",
+      "corpseId": "SHIELD_CORPSE",
+      "visualPosition": [65.0, -2.70, 34.0],
+      "visualEuler": [-58.0, -95.0, 10.0],
+      "interactionPosition": [65.0, -3.0, 34.0],
+      "approachPosition": [63.5, -3.0, 34.0],
+      "radius": 1.8,
+      "glintOffset": [0.0, 0.32, 0.0],
+      "promptEs": "Saquear restos",
+      "emptyHandPromptEs": "",
+      "autoEquipWhenUnarmed": false,
+      "requiredFlag": "",
+      "preUnlockAmbientReflection": false,
+      "linenClothBase": false,
+      "grants": [
+        { "itemId": "SHD_P00_WOOD", "quantity": 1 },
+        { "itemId": "CNS_P00_LIFE_FLASK", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "C02_CONSUMABLE",
+      "zone": "C02",
+      "reusesAnchor": "C02_CONSUMABLE",
+      "corpseId": "",
+      "visualPosition": [46.0, 0.08, 59.0],
+      "visualEuler": [0.0, 24.0, 0.0],
+      "interactionPosition": [46.0, 0.0, 59.0],
+      "approachPosition": [45.0, 0.0, 59.0],
+      "radius": 1.8,
+      "glintOffset": [0.0, 0.28, 0.0],
+      "promptEs": "Recoger",
+      "emptyHandPromptEs": "",
+      "autoEquipWhenUnarmed": false,
+      "requiredFlag": "",
+      "preUnlockAmbientReflection": false,
+      "linenClothBase": false,
+      "grants": [
+        { "itemId": "CNS_P00_LINEN_BANDAGE", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "LOOT_C02_MOTH_SCALE",
+      "zone": "C02",
+      "reusesAnchor": "",
+      "corpseId": "",
+      "visualPosition": [44.0, 0.10, 53.0],
+      "visualEuler": [12.0, 42.0, -8.0],
+      "interactionPosition": [44.0, 0.0, 53.0],
+      "approachPosition": [43.0, 0.0, 53.0],
+      "radius": 1.8,
+      "glintOffset": [0.0, 0.26, 0.0],
+      "promptEs": "Recoger",
+      "emptyHandPromptEs": "",
+      "autoEquipWhenUnarmed": false,
+      "requiredFlag": "",
+      "preUnlockAmbientReflection": false,
+      "linenClothBase": false,
+      "grants": [
+        { "itemId": "MAT_RESONANT_SCALE", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "LOOT_C03_DAGGER",
+      "zone": "C03",
+      "reusesAnchor": "",
+      "corpseId": "",
+      "visualPosition": [45.0, 0.09, 81.5],
+      "visualEuler": [88.0, 35.0, 0.0],
+      "interactionPosition": [45.0, 0.0, 81.5],
+      "approachPosition": [46.4, 0.0, 81.5],
+      "radius": 1.8,
+      "glintOffset": [0.0, 0.28, 0.0],
+      "promptEs": "Recoger",
+      "emptyHandPromptEs": "",
+      "autoEquipWhenUnarmed": false,
+      "requiredFlag": "",
+      "preUnlockAmbientReflection": false,
+      "linenClothBase": true,
+      "grants": [
+        { "itemId": "WPN_P00_VIGIL_DAGGER", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "LOOT_C03_IRON",
+      "zone": "C03",
+      "reusesAnchor": "",
+      "corpseId": "",
+      "visualPosition": [75.5, 0.10, 96.0],
+      "visualEuler": [16.0, -50.0, 22.0],
+      "interactionPosition": [75.5, 0.0, 96.0],
+      "approachPosition": [74.2, 0.0, 96.0],
+      "radius": 1.8,
+      "glintOffset": [0.0, 0.26, 0.0],
+      "promptEs": "Recoger",
+      "emptyHandPromptEs": "",
+      "autoEquipWhenUnarmed": false,
+      "requiredFlag": "",
+      "preUnlockAmbientReflection": false,
+      "linenClothBase": false,
+      "grants": [
+        { "itemId": "MAT_FUNERARY_IRON", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "LOOT_C04_RAPIER",
+      "zone": "C04",
+      "reusesAnchor": "",
+      "corpseId": "",
+      "visualPosition": [23.0, 3.10, 95.5],
+      "visualEuler": [-74.0, 90.0, 0.0],
+      "interactionPosition": [23.0, 3.0, 95.5],
+      "approachPosition": [24.5, 3.0, 95.5],
+      "radius": 1.8,
+      "glintOffset": [0.0, 0.34, 0.0],
+      "promptEs": "Recoger",
+      "emptyHandPromptEs": "",
+      "autoEquipWhenUnarmed": false,
+      "requiredFlag": "",
+      "preUnlockAmbientReflection": false,
+      "linenClothBase": false,
+      "grants": [
+        { "itemId": "WPN_P00_VIGIL_RAPIER", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "LOOT_C05_FRAGMENT",
+      "zone": "C05",
+      "reusesAnchor": "OPTIONAL_REWARD",
+      "corpseId": "",
+      "visualPosition": [101.0, 0.12, 95.0],
+      "visualEuler": [8.0, -35.0, 12.0],
+      "interactionPosition": [101.0, 0.0, 95.0],
+      "approachPosition": [99.3, 0.0, 95.0],
+      "radius": 1.8,
+      "glintOffset": [0.0, 0.28, 0.0],
+      "promptEs": "Recoger",
+      "emptyHandPromptEs": "",
+      "autoEquipWhenUnarmed": false,
+      "requiredFlag": "C_ELITE_DEFEATED",
+      "preUnlockAmbientReflection": true,
+      "linenClothBase": false,
+      "grants": [
+        { "itemId": "MAT_CALCIFIED_FRAGMENT", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "LOOT_CS3_IRON",
+      "zone": "C-S3",
+      "reusesAnchor": "",
+      "corpseId": "",
+      "visualPosition": [96.0, 1.10, 190.5],
+      "visualEuler": [14.0, 62.0, -16.0],
+      "interactionPosition": [96.0, 1.0, 190.5],
+      "approachPosition": [95.5, 1.0, 189.5],
+      "radius": 1.8,
+      "glintOffset": [0.0, 0.26, 0.0],
+      "promptEs": "Recoger",
+      "emptyHandPromptEs": "",
+      "autoEquipWhenUnarmed": false,
+      "requiredFlag": "",
+      "preUnlockAmbientReflection": false,
+      "linenClothBase": false,
+      "grants": [
+        { "itemId": "MAT_FUNERARY_IRON", "quantity": 1 }
+      ]
+    }
+  ],
+  "rewardEvents": [
+    {
+      "id": "REWARD_P00_ELITE",
+      "triggerFlag": "C_ELITE_DEFEATED",
+      "fableShards": 1,
+      "echoesFromActor": 180,
+      "unlocksPickupId": "LOOT_C05_FRAGMENT",
+      "keyItems": []
+    },
+    {
+      "id": "REWARD_P00_BOSS",
+      "triggerFlag": "C_BOSS_DEFEATED",
+      "fableShards": 1,
+      "echoesFromActor": 500,
+      "unlocksPickupId": "",
+      "keyItems": []
+    },
+    {
+      "id": "REWARD_P00_CONCLUSION_ARRIVAL",
+      "triggerFlag": "P00_ATRIUM_ARRIVAL",
+      "fableShards": 0,
+      "echoesFromActor": 0,
+      "unlocksPickupId": "",
+      "keyItems": ["KEY_P00_RESONANCE", "KEY_P00_MARGIN_SEAL"]
+    }
+  ]
+}

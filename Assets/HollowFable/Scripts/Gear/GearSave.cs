@@ -30,12 +30,50 @@ namespace HollowFable.Gear
         public int rightIndex, leftIndex;
         public bool twoHand;
 
+        /// <summary>Partida nueva canónica (§01): manos vacías explícitas, cero armas/escudo/hechizos preotorgados.</summary>
         public static GearSave NewGame()
+        {
+            var g = new GearSave();
+            g.right[0] = Empty;
+            g.left[0] = Empty;
+            return g;
+        }
+
+        /// <summary>Solo para migración de partidas anteriores a v10 que asumían espada corta inicial preotorgada.</summary>
+        public static GearSave LegacyStarter()
         {
             var g = new GearSave();
             g.right[0] = g.AddWeapon(GearCatalog.StarterSword);
             g.left[0] = Empty;
             return g;
+        }
+
+        public bool IsRightEmpty => string.IsNullOrEmpty(RightEntry) || RightEntry == Empty;
+        public bool IsLeftEmpty => twoHand || string.IsNullOrEmpty(LeftEntry) || LeftEntry == Empty;
+
+        public bool HasShieldActive
+        {
+            get
+            {
+                if (twoHand) return false;
+                string le = LeftEntry;
+                if (string.IsNullOrEmpty(le) || le == Empty || !items.Contains(le)) return false;
+                var d = GearCatalog.Def(le);
+                return d != null && d.kind == GearKind.Shield;
+            }
+        }
+
+        public bool OwnsAnyShield
+        {
+            get
+            {
+                foreach (var it in items)
+                {
+                    var d = GearCatalog.Def(it);
+                    if (d != null && d.kind == GearKind.Shield) return true;
+                }
+                return false;
+            }
         }
 
         public string AddWeapon(string defId, int upgrade = 0)

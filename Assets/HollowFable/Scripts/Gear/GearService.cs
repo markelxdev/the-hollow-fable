@@ -163,12 +163,12 @@ namespace HollowFable.Gear
         public static void NotifyChanged() => Changed?.Invoke();
 
         public const float UpgradeStep = 0.15f;
-        /// <summary>Factor de los ataques desarmados (sin arma derecha).</summary>
-        public const float Unarmed = 0.35f;
+        /// <summary>Factor de los ataques desarmados (sin arma derecha): 24 × 0,25 = 6 ligero; pesado usa UnarmedWeaponData (6 / 10).</summary>
+        public const float Unarmed = 0.25f;
 
         /// <summary>
         /// Factor de daño del arma derecha activa (V3.3 §08): base del arma relativa a la espada inicial, con la que
-        /// está calibrado el moveset, × (1 + 0,15 × mejora). La mejora no cambia peso ni requisitos.
+        /// está calibrado el moveset, × (1 + 0,15 × mejora). Sin arma derecha devuelve <see cref="Unarmed"/>.
         /// </summary>
         public static float WeaponFactor(GearSave g)
         {
@@ -178,12 +178,31 @@ namespace HollowFable.Gear
             return d.baseDamage / (float)GearCatalog.Def(GearCatalog.StarterSword).baseDamage * (1f + UpgradeStep * w.upgrade);
         }
 
+        /// <summary>Arma derecha equipada actualmente, o null si está desarmado.</summary>
+        public static GearDefinition ActiveRightWeaponDef(GearSave g)
+        {
+            var w = g != null ? g.Weapon(g.RightEntry) : null;
+            var d = w != null ? GearCatalog.Def(w.defId) : null;
+            return d != null && d.kind == GearKind.Weapon ? d : null;
+        }
+
+        /// <summary>Objeto o arma de la mano izquierda activa (null si está a dos manos o vacía).</summary>
+        public static GearDefinition ActiveLeftDef(GearSave g)
+        {
+            if (g == null || g.twoHand) return null;
+            string le = g.LeftEntry;
+            if (string.IsNullOrEmpty(le) || le == GearSave.Empty) return null;
+            var w = g.Weapon(le);
+            if (w != null) return GearCatalog.Def(w.defId);
+            return g.items.Contains(le) ? GearCatalog.Def(le) : null;
+        }
+
         /// <summary>Clase de carga del equipo activo (ligera sin partida).</summary>
         public static MobilityTier Tier(GearSave g, int strength) => g == null ? MobilityTier.Light : Evaluate(g, strength).Tier;
 
         public static void GrantShield(GearSave g)
         {
-            if (g.items.Contains(GearCatalog.Shield)) return;
+            if (g.items.Contains(GearCatalog.Shield) || g.items.Contains(GearCatalog.LegacyShield)) return;
             g.AddItem(GearCatalog.Shield);
             int free = g.left.IndexOf(GearSave.Unassigned);
             if (free >= 0) g.left[free] = GearCatalog.Shield;

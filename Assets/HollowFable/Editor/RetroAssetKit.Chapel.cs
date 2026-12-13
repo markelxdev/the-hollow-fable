@@ -75,6 +75,12 @@ namespace HollowFable.EditorTools
                      P00VioletFloorPatch, 1, FilterMode.Bilinear, clamp: true), 0.78f);
             GlowMat("GlowAmberSoft", new Color(1.0f, 0.68f, 0.26f), 0.98f);
             GlowMat("GlowBlueWick", new Color(0.42f, 0.76f, 1.0f), 0.85f);
+            GlowMat("P00_LootGlint", new Color(0.76f, 0.90f, 1.0f), 1.08f);
+
+            // Materiales de objetos recogibles de P00 (frasco ámbar rojizo, venda de lino y nácar de polilla)
+            Mat("P00_LifeFlaskGlass", crystal, new Color(0.76f, 0.22f, 0.15f), 0.76f, new Color(0.38f, 0.09f, 0.05f), emissionMap: crystal);
+            Mat("P00_LinenClean", _cloth, new Color(0.80f, 0.76f, 0.68f), 0.08f);
+            Mat("P00_MothNacre", _white, new Color(0.74f, 0.80f, 0.90f), 0.68f, new Color(0.14f, 0.20f, 0.30f));
         }
 
         /// <summary>Quad de haz de luz con color por vértice (HollowFable/Particle multiplica tex.r × vertexColor).</summary>

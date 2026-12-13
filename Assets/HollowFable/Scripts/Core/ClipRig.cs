@@ -198,6 +198,24 @@ namespace HollowFable.Core
             _graph.Evaluate(0f);
             ApplyHand(dt);
             StraightenHead(dt);
+            ApplyPickupOverlay();
+        }
+
+        void ApplyPickupOverlay()
+        {
+            if (rig == null || rig.Pose != RigPose.Pickup) return;
+            float k = Mathf.Sin(Mathf.Clamp01(rig.PoseT) * Mathf.PI);
+            if (k <= 0.001f) return;
+            if (rig.body != null) rig.body.localPosition += new Vector3(0f, -0.22f * k, 0f);
+            if (rig.torso != null) rig.torso.localRotation *= Quaternion.Euler(26f * k, 6f * k, 0f);
+            if (rig.chest != null) rig.chest.localRotation *= Quaternion.Euler(14f * k, 4f * k, 0f);
+            if (rig.head != null) rig.head.localRotation *= Quaternion.Euler(16f * k, 0f, 0f);
+            if (rig.armR != null) rig.armR.localRotation = Quaternion.Slerp(rig.armR.localRotation, Quaternion.Euler(-62f, -8f, -6f), k);
+            if (rig.forearmR != null) rig.forearmR.localRotation = Quaternion.Slerp(rig.forearmR.localRotation, Quaternion.Euler(-24f, 0f, 0f), k);
+            if (rig.legL != null) rig.legL.localRotation *= Quaternion.Euler(-44f * k, 0f, 0f);
+            if (rig.legR != null) rig.legR.localRotation *= Quaternion.Euler(-32f * k, 0f, 0f);
+            if (rig.shinL != null) rig.shinL.localRotation *= Quaternion.Euler(62f * k, 0f, 0f);
+            if (rig.shinR != null) rig.shinR.localRotation *= Quaternion.Euler(46f * k, 0f, 0f);
         }
 
         /// <summary>

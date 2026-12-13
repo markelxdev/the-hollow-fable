@@ -32,6 +32,7 @@ namespace HollowFable.Gear
             switch (artId)
             {
                 case "TAJO_DEL_UMBRAL": return ("Tajo del Umbral", 24);
+                case "TAJO_DESPEDIDA": return ("Tajo de despedida", 16);
                 case "PASO_HENDIDO": return ("Paso Hendido", 15);
                 default: return (null, 0);
             }

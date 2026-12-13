@@ -65,11 +65,26 @@ namespace HollowFable.Core
             return true;
         }
 
-        // ------------------------------------------------------------ Frascos
+        // ------------------------------------------------------------ Frascos y consumibles
+
+        public bool HasLifeFlask => Data.HasLifeFlask;
+
+        /// <summary>Concede el Frasco de Vida permanente una sola vez (3 cargas máximas, lleno 3/3 al recogerlo).</summary>
+        public bool AcquireLifeFlask(int initialMaxCharges = 3)
+        {
+            if (Data.maxFlasks > 0) return false;
+            Data.maxFlasks = initialMaxCharges;
+            Data.flasks = initialMaxCharges;
+            if (Data.ConsumableCount(Gear.ItemCatalog.LifeFlask) == 0)
+                Data.AddConsumable(Gear.ItemCatalog.LifeFlask, 1);
+            Data.AssignFirstFreeConsumableSlot(Gear.ItemCatalog.LifeFlask);
+            FlasksChanged?.Invoke(Data.flasks);
+            return true;
+        }
 
         public bool TryConsumeFlask()
         {
-            if (Data.flasks <= 0) return false;
+            if (Data.maxFlasks <= 0 || Data.flasks <= 0) return false;
             Data.flasks--;
             FlasksChanged?.Invoke(Data.flasks);
             return true;
@@ -77,17 +92,37 @@ namespace HollowFable.Core
 
         public bool TryConsumeManaFlask()
         {
-            if (Data.manaFlasks <= 0) return false;
+            if (Data.maxManaFlasks <= 0 || Data.manaFlasks <= 0) return false;
             Data.manaFlasks--;
             FlasksChanged?.Invoke(Data.flasks);
             return true;
         }
 
-        /// <summary>Repone las cargas de Vida y de Maná.</summary>
+        public bool TryConsumeFiniteConsumable(string itemId)
+        {
+            if (!Data.ConsumeFinite(itemId)) return false;
+            // Si la pila finita se agota, pasar automáticamente a otro consumible asignado con usos si lo hay.
+            if (Data.ConsumableCount(itemId) <= 0)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    string cid = Data.consumableSlots[i];
+                    if (string.IsNullOrEmpty(cid) || cid == itemId) continue;
+                    if (cid == Gear.ItemCatalog.LifeFlask && Data.flasks > 0) { Data.selectedConsumable = i; break; }
+                    if (cid == Gear.ItemCatalog.ManaFlask && Data.manaFlasks > 0) { Data.selectedConsumable = i; break; }
+                    if (Data.ConsumableCount(cid) > 0) { Data.selectedConsumable = i; break; }
+                }
+            }
+            FlasksChanged?.Invoke(Data.flasks);
+            return true;
+        }
+
+        /// <summary>Repone las cargas del Frasco de Vida (solo si se posee) y de Maná (si existe fuera de P00). Los consumibles finitos NO se reponen.</summary>
         public void RefillFlasks()
         {
-            Data.manaFlasks = Data.maxManaFlasks;
-            Data.flasks = Data.maxFlasks;
+            if (Data.maxManaFlasks > 0) Data.manaFlasks = Data.maxManaFlasks;
+            if (Data.maxFlasks > 0) Data.flasks = Data.maxFlasks;
+            Data.EnsureConsumableSlots();
             FlasksChanged?.Invoke(Data.flasks);
         }
 

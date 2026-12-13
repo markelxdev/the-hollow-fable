@@ -137,7 +137,7 @@ namespace HollowFable.Core
             Expect(PlayerProgressionService.TryUpgrade(PlayerAttribute.Life) && s.Echoes == 900 && p.lifeRank == 1
                    && Mathf.Approximately(player.Vitals.maxHealth, 110f), "Vida: −100 ecos, HP 100 → 110");
             Expect(PlayerProgressionService.NextCost(p) == 160 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Strength)
-                   && s.Echoes == 740 && Mathf.Approximately(player.Hitbox.damageMultiplier, 1.005f), "Fuerza: −160 ecos, daño ×1,005");
+                   && s.Echoes == 740 && Mathf.Approximately(player.Hitbox.damageMultiplier, 1.005f * GearService.WeaponFactor(s.Data.gear)), "Fuerza: −160 ecos, daño ×1,005");
             Expect(PlayerProgressionService.NextCost(p) == 240 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Endurance)
                    && s.Echoes == 500 && Mathf.Approximately(player.Stamina.max, 105f), "Resistencia: −240 ecos, estamina 100 → 105");
             Expect(PlayerProgressionService.NextCost(p) == 340 && PlayerProgressionService.TryUpgrade(PlayerAttribute.Magic)
@@ -356,7 +356,8 @@ namespace HollowFable.Core
             k.right[0] = ks;
             Expect(GearService.AssignSlot(k, 1, true, 1, kc) && k.right[1] == kc, "asignar un arma bloqueada a una ranura inactiva se permite");
             Expect(!GearService.AssignSlot(k, 1, true, 0, kc) && k.right[0] == ks && k.weapons.Count == 2, "activar un arma bloqueada no: nada cambia y no se pierde nada");
-            Expect(GearSave.NewGame().right[0] != GearSave.NewGame().right[0], "cada arma nueva tiene su propio GUID");
+            Expect(GearSave.NewGame().IsRightEmpty && GearSave.NewGame().weapons.Count == 0
+                   && GearSave.LegacyStarter().right[0] != GearSave.LegacyStarter().right[0], "partida nueva desarmada; cada instancia de arma tiene su propio GUID");
 
             // Fase D: curva de nivel, daño y perfiles de carga.
             Expect(PlayerProgressionService.Cost(0) == 100 && PlayerProgressionService.Cost(4) == 460 && PlayerProgressionService.Cost(9) == 1360
@@ -391,8 +392,11 @@ namespace HollowFable.Core
             sd.gear.AddItem(GearCatalog.MinorFlame);
             Expect(SkillTree.TryBuy(sd, SkillTree.LlamaII, true) && sd.fableShards == 6, "con Llama Menor, Llama II por 3 FF");
 
-            // Fase E: herrería atómica con materiales.
-            var sw = sd.gear.Weapon(sd.gear.right[0]);
+            // Fase E: herrería atómica con materiales (en v10 la partida nueva empieza sin armas ni poción de maná).
+            Expect(sd.maxFlasks == 0 && sd.maxManaFlasks == 0 && sd.gear.weapons.Count == 0, "partida nueva v10: sin armas ni frascos preotorgados");
+            string swGuid = sd.gear.AddWeapon(GearCatalog.StarterSword);
+            sd.gear.right[0] = swGuid;
+            var sw = sd.gear.Weapon(swGuid);
             sd.progression.echoes = 1000;
             Expect(!Smithing.TryUpgrade(sd, sw) && sw.upgrade == 0 && sd.progression.echoes == 1000, "sin hierro no se forja ni se cobra");
             Smithing.GrantMaterials(sd, "MAT_QA1", Smithing.Iron, 5);
@@ -410,8 +414,8 @@ namespace HollowFable.Core
             Expect(GearCatalog.F1(swDef) == 1 && swDef.weight == 5, "la mejora no cambia peso ni requisitos");
             var rt = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(sd));
             Expect(rt.fableShards == sd.fableShards && rt.rewards.Count == sd.rewards.Count && rt.materials.Count == sd.materials.Count
-                   && rt.gear.Weapon(sw.guid).upgrade == 3 && rt.flags.Contains(SkillTree.Flag(SkillTree.LlamaII)) && rt.maxManaFlasks == 1,
-                   "guardar y cargar conserva FF, nodos, materiales, recompensas, mejoras y pociones");
+                   && rt.gear.Weapon(sw.guid).upgrade == 3 && rt.flags.Contains(SkillTree.Flag(SkillTree.LlamaII)) && rt.maxManaFlasks == 0,
+                   "guardar y cargar conserva FF, nodos, materiales, recompensas y mejoras (cero poción de maná en Nueva Partida)");
 
             // Fase F: equipo ilegal al cargar (requisitos recalculados, inventario y ranuras intactos).
             var rp = new GearSave();
@@ -913,20 +917,34 @@ namespace HollowFable.Core
             var s = GameSession.Instance;
             if (player == null) yield break;
 
-            // Escudo (C01): sin él no hay parry.
-            var shield = Find<Relic>(r => r.relicId == "C_SHIELD");
-            Expect(shield != null && shield.gameObject.activeSelf && !s.HasFlag("C_SHIELD"), "escudo en C01, aún sin recoger");
+            // Despertar en C00 (v10): finalizar/saltar si sigue en curso y comprobar inicio desarmado + LOOT_C00_SWORD + C_SHIELD.
+            CryptAwakening.Instance?.FinalizeAwakening();
+            Expect(s.Data.awakeningComplete && s.Data.lidOpened && s.Data.gear.IsRightEmpty && s.MaxFlasks == 0,
+                   "tras despertar en C00: manos vacías y 0 frascos");
+
+            var c00Sword = Find<WorldPickup>(w => w.pickupId == "LOOT_C00_SWORD");
+            Expect(c00Sword != null && !c00Sword.IsCollected, "LOOT_C00_SWORD presente junto al cadáver de C00");
+            if (c00Sword != null)
+            {
+                c00Sword.CommitCollect(player);
+                Expect(c00Sword.IsCollected && !s.Data.gear.IsRightEmpty, "recoger LOOT_C00_SWORD con manos vacías equipa la espada corta");
+            }
+
+            // Escudo + Frasco de vida (C01): paquete atómico en el cadáver de C_SHIELD.
+            var shield = Find<WorldPickup>(r => r.pickupId == "C_SHIELD");
+            Expect(shield != null && !shield.IsCollected && !s.HasFlag("C_SHIELD"), "escudo y frasco en C01, aún sin recoger");
             if (shield != null)
             {
                 Face(player, Marker("C_SHIELD") + new Vector3(-2f, 0f, -1.5f), Marker("C_SHIELD"));
                 yield return Shot("11_escudo", 1f);
-                shield.Interact(player);
-                Expect(s.HasFlag("C_SHIELD") && !shield.gameObject.activeSelf, "recoger el escudo pone C_SHIELD");
+                shield.CommitCollect(player);
+                Expect(s.HasFlag("C_SHIELD") && shield.IsCollected && s.HasLifeFlask && s.MaxFlasks == 3 && s.Flasks == 3,
+                       "recoger C_SHIELD entrega escudo y Frasco de vida (3/3)");
                 var gear = s.Data.gear;
                 Expect(gear.items.Contains(GearCatalog.Shield) && gear.left.Contains(GearCatalog.Shield)
                        && GearService.Evaluate(gear, GearService.Strength).IsValid, "el escudo pasa al inventario y a una ranura izquierda");
 
-                // Fase C en juego: L2 con Llama Menor cobra el maná una sola vez, al comprometer, y lanza el proyectil.
+                // Fase C en juego (arnés sintético del sistema L2): Llama Menor cobra el maná una sola vez al comprometer.
                 int li = gear.leftIndex;
                 string prevLeft = gear.left[li];
                 gear.AddItem(GearCatalog.MinorFlame);
@@ -953,7 +971,7 @@ namespace HollowFable.Core
                 var baked = new Mesh();
                 foreach (var r in player.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
-                    r.BakeMesh(baked, false); // vértices reales de la pose, ya con la escala del modelo (los límites son holgados)
+                    r.BakeMesh(baked, false);
                     foreach (var v in baked.vertices) top = Mathf.Max(top, (r.transform.position + r.transform.rotation * v).y);
                 }
                 Destroy(baked);
@@ -980,7 +998,7 @@ namespace HollowFable.Core
                 Expect(player.Machine.Current is LocomotionState, "tras el doble salto aterriza");
                 s.Data.flags.Remove("SK_" + JumpState.DoubleJumpSkill);
 
-                // Saltos con clip propio: la velocidad al despegar elige parado, andando o corriendo. De perfil y en pausa para la captura.
+                // Saltos con clip propio: la velocidad al despegar elige parado, andando o corriendo.
                 var jumpClips = player.GetComponent<ClipRig>();
                 Expect(jumpClips != null && jumpClips.jumpStand != null && jumpClips.jumpWalk != null && jumpClips.jumpRun != null,
                        "clips de salto parado, andando y corriendo");
@@ -997,7 +1015,9 @@ namespace HollowFable.Core
                     Expect(player.Machine.Current is LocomotionState && (jumpClips == null || jumpClips.JumpClip == -1), "salto " + kind + ": aterriza y termina la recepción");
                 }
 
-                // Fase E en juego: consumibles con compromiso a 0,65 s.
+                // Consumibles en P00 (cero poción de maná en P00): Frasco de vida (+45 HP, 0,65 s) y Venda de lino (+25 HP, 0,80 s, finita).
+                var bandagePickup = Find<WorldPickup>(w => w.pickupId == "C02_CONSUMABLE");
+                if (bandagePickup != null) bandagePickup.CommitCollect(player);
                 s.RefillFlasks();
                 s.Data.selectedConsumable = 0;
                 player.Vitals.ResetVitals();
@@ -1016,16 +1036,14 @@ namespace HollowFable.Core
                 yield return new WaitForSeconds(1.3f);
                 Expect(s.Flasks == f0 - 1 && Mathf.Approximately(player.Vitals.Health, 75f), "frasco de vida: +45 HP y una carga");
                 PlayerController.CycleConsumable(s);
-                player.Mana.Set(5f);
+                player.Vitals.SetHealth(50f);
                 player.RequestHeal();
-                yield return new WaitForSeconds(1.3f);
-                Expect(s.Data.selectedConsumable == 1 && s.Data.manaFlasks == 0 && Mathf.Approximately(player.Mana.Value, 35f), "↓ elige la poción de maná: +30 maná");
-                player.RequestHeal();
-                yield return new WaitForSeconds(0.2f);
-                Expect(!(player.Machine.Current is HealState) && s.Data.manaFlasks == 0, "sin pociones no se bebe");
-                PlayerController.CycleConsumable(s);
+                yield return new WaitForSeconds(1.45f);
+                Expect(s.Data.ConsumableCount(ItemCatalog.LinenBandage) == 0 && Mathf.Approximately(player.Vitals.Health, 75f),
+                       "↓ elige la Venda de lino funerario: +25 HP y se consume sin reponerse");
                 s.RefillFlasks();
-                Expect(s.Data.manaFlasks == 1 && s.Flasks == s.MaxFlasks, "descansar repone frascos y pociones");
+                Expect(s.Data.ConsumableCount(ItemCatalog.LinenBandage) == 0 && s.Flasks == s.MaxFlasks,
+                       "descansar repone el Frasco de vida pero no la venda finita");
                 player.Vitals.ResetVitals();
                 player.Mana.Refill();
 
@@ -1071,7 +1089,9 @@ namespace HollowFable.Core
                 Expect(!shortcut.blocker.activeSelf && s.HasFlag("C_GATE_SHORTCUT"), "la palanca abre el atajo para siempre");
             }
 
-            // Élite opcional (C05): único.
+            // Élite opcional (C05): único + desbloqueo de LOOT_C05_FRAGMENT.
+            var c05Loot = Find<WorldPickup>(w => w.pickupId == "LOOT_C05_FRAGMENT");
+            Expect(c05Loot != null && !c05Loot.IsUnlocked, "LOOT_C05_FRAGMENT bloqueado antes de vencer a SEP_01");
             var elite = Find<UniqueEnemy>(u => u.flagId == "C_ELITE_DEFEATED");
             Expect(elite != null && elite.gameObject.activeSelf, "élite CAP05 en el nicho de los párpados");
             if (elite != null)
@@ -1083,27 +1103,31 @@ namespace HollowFable.Core
                 AI.EnemyBrain.ResetAll();
                 Expect(s.HasFlag("C_ELITE_DEFEATED") && (!elite.gameObject.activeSelf || elite.GetComponent<Combat.Damageable>().IsDead),
                        "élite vencido: C_ELITE_DEFEATED guardado y no reaparece al descansar");
-                Expect(s.Data.fableShards == 1 && Smithing.Count(s.Data, Smithing.Iron) == 2 && s.Data.rewards.Contains("C_ELITE_DEFEATED"),
-                       "hallazgo P00 (élite de C05): +1 Fragmento y 2 hierros");
+                Expect(s.Data.fableShards == 1 && s.Data.rewards.Contains("C_ELITE_DEFEATED") && c05Loot != null && c05Loot.IsUnlocked,
+                       "élite de C05: +1 Fragmento de Fábula y habilita LOOT_C05_FRAGMENT");
+                if (c05Loot != null) c05Loot.CommitCollect(player);
+                Expect(Smithing.Count(s.Data, ItemCatalog.CalcifiedFragment) == 1, "LOOT_C05_FRAGMENT entrega Fragmento calcificado ×1");
             }
 
-            // Fase F: hallazgos de P00 (arma de ejemplo, hierro, hechizo y daga para el arte).
+            // Overlay Loot_P00 restante (escama sonora, daga de vigilia, estoque de vigilia y 2 fragmentos de hierro funerario; cero magia).
             var gp = s.Data.gear;
             int w0 = gp.weapons.Count;
-            foreach (var id in new[] { "F_P00_RAPIER", "F_P00_IRON", "F_P00_FLAME", "F_P00_DAGGER" })
+            foreach (var id in new[] { "LOOT_C02_MOTH_SCALE", "LOOT_C03_DAGGER", "LOOT_C03_IRON", "LOOT_C04_RAPIER", "LOOT_CS3_IRON" })
             {
-                var r = Find<Relic>(x => x.relicId == id);
-                Expect(r != null && r.gameObject.activeSelf, "hallazgo " + id + " en P00");
-                if (r != null) r.Interact(player);
+                var wp = Find<WorldPickup>(x => x.pickupId == id);
+                Expect(wp != null && !wp.IsCollected, "pickup " + id + " presente en Loot_P00");
+                if (wp != null) wp.CommitCollect(player);
             }
-            Expect(gp.weapons.Count == w0 + 2 && gp.items.Contains(GearCatalog.MinorFlame) && gp.left.Contains(GearCatalog.MinorFlame)
-                   && Smithing.Count(s.Data, Smithing.Iron) == 5, "P00 entrega estoque, daga, Llama Menor en una ranura izquierda y 5 hierros en total");
-            var rapier = gp.weapons.Find(w => w.defId == "ESTOQUE_GASTADO");
+            Expect(gp.weapons.Count == w0 + 2 && !gp.items.Contains(GearCatalog.MinorFlame)
+                   && Smithing.Count(s.Data, Smithing.Iron) == 2 && Smithing.Count(s.Data, ItemCatalog.ResonantScale) == 1,
+                   "Loot_P00 entrega daga, estoque bloqueado, escama sonora y 2 hierros funerarios (cero magia en P00)");
+            var rapier = gp.weapons.Find(w => w.defId == GearCatalog.VigilRapier);
             Expect(rapier != null && GearService.AssignSlot(gp, GearService.Strength, true, 1, rapier.guid) && !GearService.AssignSlot(gp, GearService.Strength, true, 0, rapier.guid)
-                   && GearService.Notice.Contains("10"), "el estoque se guarda en una ranura y muestra su requisito (Fuerza 10) sin obligar a cumplirlo");
+                   && GearService.Notice.Contains("10"), "el estoque de vigilia se guarda en una ranura y muestra su requisito (Fuerza 10) sin obligar a cumplirlo");
             gp.right[1] = GearSave.Unassigned;
             int wBefore = gp.weapons.Count;
-            Expect(Finds.Grant(s.Data, "F_P00_FLAME") == null && gp.weapons.Count == wBefore, "un hallazgo no se entrega dos veces");
+            Expect(!PickupService.TryCollect(s.Data, "LOOT_C04_RAPIER", new[] { new PickupGrant { itemId = GearCatalog.VigilRapier, quantity = 1 } }, false, out _) && gp.weapons.Count == wBefore,
+                   "un pickup de mundo no se entrega dos veces");
 
             // Sacristán Ciego (C07): la derrota abre C07→C08, no el rito.
             var bossGate = Find<FlagGate>(g => g.gateId == "C_BOSS_DEFEATED");
@@ -1314,7 +1338,7 @@ namespace HollowFable.Core
             if (forge != null)
             {
                 if (s.Echoes < forge.cost) s.AddEchoes(forge.cost);
-                Smithing.GrantMaterials(s.Data, "QA_FORJA", Smithing.Iron, 2);
+                if (Smithing.Count(s.Data, Smithing.Iron) < 2) Smithing.GrantMaterials(s.Data, "QA_FORJA", Smithing.Iron, 2);
                 int before = s.Echoes;
                 float mul = player.Hitbox.damageMultiplier;
                 Face(player, forge.transform.position + new Vector3(-1.8f, 0f, -0.6f), forge.transform.position);
@@ -1601,6 +1625,7 @@ namespace HollowFable.Core
             yield return Shot("01h_carga_capilla", 0f);
             yield return Shot("02_cripta_despertar", 4f);
             Expect(Active == "SilentChapel", "saltar el prólogo de una partida nueva lleva a la cripta");
+            CryptAwakening.Instance?.FinalizeAwakening();
             yield return Fps("cripta");
             DumpDevices("cripta");
             InputDeviceTracker.DebugForce(ControlScheme.Gamepad);
