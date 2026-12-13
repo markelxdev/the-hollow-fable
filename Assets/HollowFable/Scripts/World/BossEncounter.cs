@@ -94,6 +94,11 @@ namespace HollowFable.World
         {
             if (_brain != null) _brain.respawns = false;
             if (Engaged == this) Engaged = null;
+            // Fragmentos de Fábula (V3.3 §08): Sacristán +1, Rey +2; recompensa única por jefe. Se guarda con el jefe.
+            var s = GameSession.Instance;
+            int shards = bossId == "boss_pilgrim_king" ? 2 : 1;
+            if (s != null && Progression.SkillTree.GrantShards(s.Data, "FF_" + bossId, shards))
+                HUDMessages.ShowItem(Loc.F("+{0} Fragmento de Fábula", shards), "Se guarda aunque caigas.");
             FableProgressionService.MarkBossResolved(fableId, bossId);
             if (remains != null) remains.SetActive(true);
             if (!string.IsNullOrEmpty(deathLine)) HUDMessages.Show(Loc.T(displayName) + ": «" + Loc.T(deathLine) + "»", 5f);

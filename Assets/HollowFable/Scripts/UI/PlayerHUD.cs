@@ -76,14 +76,27 @@ namespace HollowFable.UI
 
             var s = GameSession.Instance;
             if (s == null) return;
-            // Frascos: pequeños rombos llenos / vacíos.
-            for (int i = 0; i < s.MaxFlasks; i++)
-            {
-                var r = new Rect(x + i * 9, y + 25, 7, 9);
-                RetroGUI.Fill(r, new Color(0, 0, 0, 0.6f));
-                RetroGUI.Frame(r, UITheme.BarFrame);
-                if (i < s.Flasks) RetroGUI.Fill(new Rect(r.x + 2, r.y + 3, 3, 5), RetroPalette.AgedGold);
-            }
+            // Frascos de vida (oro) y pociones de maná (azul); el grupo elegido con la cruceta abajo va enmarcado.
+            var d = s.Data;
+            for (int i = 0; i < s.MaxFlasks; i++) Charge(x + i * 9, y + 25, i < s.Flasks, RetroPalette.AgedGold);
+            float mx = x + s.MaxFlasks * 9 + 6;
+            for (int i = 0; i < d.maxManaFlasks; i++) Charge(mx + i * 9, y + 25, i < d.manaFlasks, RetroPalette.ManaBlue);
+            var sel = d.selectedConsumable == 1 ? new Rect(mx - 2, y + 23, d.maxManaFlasks * 9 + 2, 13) : new Rect(x - 2, y + 23, s.MaxFlasks * 9 + 2, 13);
+            RetroGUI.Frame(sel, ControlGlyphs.Bone);
+
+            // L2 y clase de carga, en una línea compacta (sin cuarta barra).
+            var g = d.gear;
+            var sp = Gear.SpecialResolver.Resolve(g, Gear.GearService.Strength);
+            string line = (sp.kind == Gear.SpecialKind.None ? "" : "L2 " + Loc.T(sp.name) + " · ") + Loc.F("carga {0}", GearMenu.TierName(p.Profile.tier));
+            RetroGUI.Text(new Rect(x, y + 38, 240, 10), line, 7, ControlGlyphs.Bone);
+        }
+
+        static void Charge(float x, float y, bool full, Color c)
+        {
+            var r = new Rect(x, y, 7, 9);
+            RetroGUI.Fill(r, new Color(0, 0, 0, 0.6f));
+            RetroGUI.Frame(r, UITheme.BarFrame);
+            if (full) RetroGUI.Fill(new Rect(r.x + 2, r.y + 3, 3, 5), c);
         }
 
         static float BarWidth(float max, float pxPerPoint) => Mathf.Round(Mathf.Min(max * pxPerPoint, 300f));

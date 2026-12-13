@@ -24,7 +24,7 @@ namespace HollowFable.Core
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
 
         public int version = CurrentVersion;
 
@@ -56,6 +56,19 @@ namespace HollowFable.Core
 
         /// <summary>v6 (V3.3): inventario, ranuras y agarre. Sin derivados: carga y requisitos se recalculan.</summary>
         public Gear.GearSave gear = Gear.GearSave.NewGame();
+
+        // V3.3 fase E (v8).
+        /// <summary>Cargas de poción de maná (+30); se reponen al descansar como los frascos.</summary>
+        public int maxManaFlasks = 1;
+        public int manaFlasks = 1;
+        /// <summary>Consumible elegido con la cruceta abajo: 0 = Vida, 1 = Maná.</summary>
+        public int selectedConsumable;
+        /// <summary>Fragmentos de Fábula: moneda de habilidades, no se pierde al morir.</summary>
+        public int fableShards;
+        /// <summary>Recompensas únicas ya entregadas (FF, materiales…), por ID.</summary>
+        public List<string> rewards = new List<string>();
+        /// <summary>Materiales de herrería, uno por unidad.</summary>
+        public List<string> materials = new List<string>();
 
         public static SaveData NewGame() => new SaveData();
     }
@@ -125,6 +138,8 @@ namespace HollowFable.Core
                 if (data.flags == null) data.flags = new List<string>();
                 if (data.fables == null) data.fables = new List<FableRuntimeState>();
                 if (data.bosses == null) data.bosses = new List<string>();
+                if (data.rewards == null) data.rewards = new List<string>();
+                if (data.materials == null) data.materials = new List<string>();
                 if (data.gear == null || data.gear.weapons == null || data.gear.weapons.Count == 0) data.gear = Gear.GearSave.NewGame();
                 return true;
             }
@@ -171,6 +186,8 @@ namespace HollowFable.Core
                 }
             }
             if (data.version < 6 && data.flags.Contains("C_SHIELD")) Gear.GearService.GrantShield(data.gear);
+            // v7 → v8: poción de maná inicial (1 carga). FF, recompensas y materiales empiezan vacíos.
+            if (data.version < 8 && data.maxManaFlasks <= 0) { data.maxManaFlasks = 1; data.manaFlasks = 1; }
             // v6 → v7: la forja menor pasa de bandera a mejora +1 de la espada inicial.
             if (data.version < 7 && data.flags.Contains("WEAPON_+1"))
                 foreach (var w in data.gear.weapons)
