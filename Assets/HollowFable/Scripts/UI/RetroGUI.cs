@@ -44,11 +44,14 @@ namespace HollowFable.UI
             long key = ((long)size << 32) ^ ((long)anchor << 24) ^ ((long)fontStyle << 16) ^ ((long)(s * 4f) << 2) ^ (wrap ? 1 : 0);
             if (!Styles.TryGetValue(key, out var st))
             {
+                // Lora del kit (la cursiva tiene su propio archivo); si falta, la fuente por defecto.
+                bool italic = fontStyle == FontStyle.Italic && UIKit.Italic != null;
                 st = new GUIStyle(GUI.skin.label)
                 {
+                    font = italic ? UIKit.Italic : UIKit.Body,
                     fontSize = Mathf.RoundToInt(size * s),
                     alignment = anchor,
-                    fontStyle = fontStyle,
+                    fontStyle = italic ? FontStyle.Normal : fontStyle,
                     wordWrap = wrap,
                     clipping = TextClipping.Overflow,
                     padding = new RectOffset(0, 0, 0, 0),

@@ -4,16 +4,17 @@ using UnityEngine;
 namespace HollowFable.UI
 {
     /// <summary>
-    /// Tema de la interfaz (Pase 4): panel 9-slice con marco de oro envejecido #BA9355 (filete claro,
+    /// Tema de la interfaz. Con el kit (Resources/UI) los paneles, la paleta y las fuentes salen de <see cref="UIKit"/>;
+    /// lo de abajo es el respaldo si falta el arte. Tema anterior (Pase 4): panel 9-slice con marco de oro envejecido #BA9355 (filete claro,
     /// línea oscura de relieve y rombos en las esquinas) sobre fondo #15131C → #08070B.
     /// Las esquinas y bordes se dibujan a tamaño fijo (en píxeles virtuales) y el centro se estira,
     /// así cualquier tamaño de panel conserva el mismo marco.
     /// </summary>
     public static class UITheme
     {
-        public static readonly Color Gold = new Color32(0xBA, 0x93, 0x55, 255);
-        public static readonly Color GoldLight = new Color32(0xE4, 0xC4, 0x84, 255);
-        public static readonly Color GoldDark = new Color32(0x5E, 0x46, 0x26, 255);
+        public static readonly Color Gold = UIKit.Gold;
+        public static readonly Color GoldLight = UIKit.GoldHighlight;
+        public static readonly Color GoldDark = UIKit.GoldDark;
         public static readonly Color BgTop = new Color32(0x15, 0x13, 0x1C, 255);
         public static readonly Color BgBottom = new Color32(0x08, 0x07, 0x0B, 255);
 
@@ -32,6 +33,8 @@ namespace HollowFable.UI
             {
                 if (_serifTried) return _serif;
                 _serifTried = true;
+                _serif = UIKit.Heading; // Cinzel del kit
+                if (_serif != null) return _serif;
                 var wanted = new[] { "Georgia", "Palatino Linotype", "Book Antiqua", "Times New Roman" };
                 var installed = Font.GetOSInstalledFontNames();
                 foreach (var w in wanted)
@@ -85,7 +88,10 @@ namespace HollowFable.UI
         }
 
         /// <summary>Panel en coordenadas virtuales (las de RetroGUI).</summary>
-        public static void Panel(Rect v, float alpha = 1f) => PanelScreen(RetroGUI.R(v.x, v.y, v.width, v.height), RetroGUI.Scale, alpha);
+        public static void Panel(Rect v, float alpha = 1f)
+        {
+            if (!UIKit.Panel(v, alpha)) PanelScreen(RetroGUI.R(v.x, v.y, v.width, v.height), RetroGUI.Scale, alpha);
+        }
 
         /// <summary>Panel en píxeles de pantalla con el factor de escala dado.</summary>
         public static void PanelScreen(Rect r, float scale, float alpha = 1f)
@@ -113,9 +119,9 @@ namespace HollowFable.UI
         /// <summary>Título de panel en oro con línea separadora.</summary>
         public static void Title(Rect v, string text, int size = 10)
         {
-            RetroGUI.SerifText(new Rect(v.x, v.y, v.width, size + 4), text, size + 1, Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            float lw = Mathf.Min(v.width - 40f, RetroGUI.SerifWidth(text, size + 1, FontStyle.Bold) + 40f);
-            RetroGUI.Fill(new Rect(Mathf.Round(v.x + (v.width - lw) * 0.5f), v.y + size + 5, Mathf.Round(lw), 1), GoldDark);
+            RetroGUI.SerifText(new Rect(v.x, v.y, v.width, size + 4), text, size + 1, Gold, TextAnchor.MiddleCenter);
+            float lw = Mathf.Min(v.width - 40f, RetroGUI.SerifWidth(text, size + 1) + 60f);
+            UIKit.Separator(new Rect(Mathf.Round(v.x + (v.width - lw) * 0.5f), v.y + size + 3, Mathf.Round(lw), 5));
         }
 
         /// <summary>Marco dorado fino para barras y casillas.</summary>

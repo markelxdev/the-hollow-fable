@@ -112,9 +112,10 @@ namespace HollowFable.World
             if (Engaged != this) return;
             GUI.depth = 9;
             float vw = RetroGUI.VW, vh = RetroGUI.VH;
-            float w = Mathf.Round(vw * 0.6f), x = Mathf.Round((vw - w) * 0.5f), y = vh - 46f;
-            RetroGUI.Text(new Rect(x, y - 12, w, 11), Loc.T(displayName).ToUpperInvariant(), 8, RetroPalette.SpectralWhite);
-            RetroGUI.Bar(new Rect(x, y, w, 6), _vitals.Health01, RetroPalette.HealthRed, _hpShown);
+            // Kit (vista 14): entre la cruceta y los Ecos, una sola barra para las dos fases; granate en la segunda.
+            float x = 146f, w = Mathf.Max(120f, vw - 124f - x), y = vh - 21f - 7f;
+            RetroGUI.SerifText(new Rect(x, y - 13, w, 11), Loc.T(displayName), 9, UIKit.Ink, TextAnchor.MiddleLeft);
+            UIKit.Bar(new Rect(x, y, w, 7), _vitals.Health01, _phaseTwo ? UIKit.BarKind.Boss : UIKit.BarKind.Health, _hpShown);
         }
     }
 }

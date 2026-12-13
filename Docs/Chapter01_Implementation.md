@@ -318,3 +318,47 @@ Fuentes: Anexo de producción P00 v1.0 y su manifiesto legible por máquina `Doc
 - La importación de modelos con clips (`ClipModel`, `ClipRigFor`) se comparte ahora entre B01 y CAP06 (`HollowFableBuilder.B01.cs`).
 - **Equipo** (`Art/Equipo`): `WPN_P00_SHORT_SWORD` (0,92 m), `WPN_P00_VIGIL_DAGGER` (0,46 m), `WPN_P00_VIGIL_RAPIER` (1,15 m) y `SHD_P00_WOOD` (0,86 × 0,62 m), FBX estáticos de una malla y una textura (Simple Lit mate, doble cara). `HollowFableBuilder.Equipo.cs` los usa en lugar de las piezas de bloques de `BuildP00ItemMesh`, en la mano y en el suelo. Se orientan leyendo la malla: las armas con la punta en +Z y el escudo con la cara exterior en +Z y el extremo ancho arriba. Se anula `KnightProportion`, porque ya vienen a tamaño real para el Desnombrado de 1,70 m. Sin colisionadores ni Rigidbody.
 - Comprobado en el editor (batch): las medidas coinciden con la ficha y el Corista tiene los seis clips y su material. Falta verlo en PlayMode: el encaje en la palma y en el antebrazo y los cruces con la capa, y que el Corista mire de espaldas y que sus golpes coincidan con el daño.
+
+## Interfaz: kit visual (HUD, menú de personaje, diálogo y portada)
+
+Kit `Hollow_Fable_Kit_UI`, un poco más retro de lo que pide. Todo sigue en IMGUI a 360 líneas virtuales con escala entera. Las texturas del kit se importan pequeñas, con filtrado bilineal y sin mipmaps, para que se vean suaves como en N64, sin pixelado ni *dithering*:
+
+| Recurso | Tamaño |
+|---|---|
+| Iconos | 64 px |
+| Glifos | 32 px |
+| Panel | 128 px |
+| Ranuras | 64 px |
+| Barras | 256 px |
+| Retrato | 256 px |
+
+La configuración está en `HollowFableBuilder.UIKit.cs`, con la marca `hf-uikit-v1-*`. El texto conserva la sombra dura de 1 px.
+
+- **Recursos** (`Resources/UI/`):
+  - `Fuentes/`: Cinzel para títulos; Lora y Lora Italic para el cuerpo; Inter. Todas con licencia OFL.
+  - `Piezas/`, `Objetos/` (iconos por ID de objeto), `Glifos/` y `Arte/Desnombrado.png`, que es un retrato provisional hasta tener la vista 3D.
+- **`UIKit`**: paleta del kit, paneles y filas en nueve cortes, ranuras, barras, rombos e iconos. `UITheme`, `RetroGUI` y `OptionsPanel.MenuRow` lo usan, así que santuario, tienda y opciones heredan el estilo.
+- **HUD (vista 07)**:
+  - emblema y barras arriba a la izquierda;
+  - cruceta con iconos, rombos de posición y el nombre del objeto durante 1,6 s al cambiar;
+  - Ecos abajo a la derecha y, arriba a la derecha, el aviso «SHARE Controles · OPTIONS Menú»;
+  - aviso de interacción en franja;
+  - rombo de fijado;
+  - barra del jefe entre la cruceta y los Ecos, granate en la fase II.
+- **Guía de controles**: `ControlsHUD` ya no está siempre en pantalla. Se abre centrada con SHARE / F1.
+- **Pausa (vista 09)**: Continuar, Equipo, Inventario, Estado, Habilidades, Ajustes y Volver al título, con una ficha lateral (nivel, lugar, Ecos, FF). L1 / R1 entra directamente en las pestañas.
+- **Menú de personaje** (`CharacterMenu`): cinco pestañas que se recorren con L1 / R1 (Q / E en teclado).
+  - **Equipo** (vista 01):
+    - tres ranuras por mano y cuatro accesos rápidos;
+    - retrato bajo un arco;
+    - ficha con vista previa (daño y carga antes → después) y el motivo si no se puede empuñar;
+    - ✕ cambia, □ activa y △ alterna el agarre. `GearService` y `GearValidator` siguen decidiendo.
+  - **Inventario** (vista 03): cuadrícula de 6 columnas; L2 / R2 (1 / 2) cambian de categoría; la ficha es la misma que en Equipo.
+  - **Estado**: solo lectura. Muestra los cuatro atributos, recursos, carga y la configuración activa.
+  - **Habilidades**: una columna por rama. La compra pide confirmación con el foco inicial en Cancelar.
+  - **Ajustes**: el panel de opciones de siempre.
+  - Volver regresa a la pausa si se entró desde ella.
+- **Diálogo (vista 08)**: `ChoiceMenu.Speak` (Maevra y los PNJ) dibuja una franja inferior a todo lo ancho, con el nombre en Cinzel, la frase en cursiva y las respuestas a la derecha.
+- **Portada (vista 10)**: columna a la izquierda con el emblema y el título en Cinzel, sobre la escena 3D de siempre (no se usa la ilustración del kit).
+- **Mandos**: `InputRouter` añade `TabPrev` y `TabNext` (L1 / R1), `PagePrev` y `PageNext` (L2 / R2) y `MenuAlt` y `MenuAlt2` (□ / △; X / Y en teclado).
+- **Pendiente**: comparación lado a lado de la vista 02, las vistas de accesibilidad y un retrato 3D en lugar del PNG.

@@ -7,14 +7,16 @@ using UnityEngine;
 namespace HollowFable.UI
 {
     /// <summary>
-    /// Pausa en partida (OPTIONS / Esc): Reanudar, Equipo, Habilidades, Opciones y Volver al título. Detiene el tiempo
-    /// y bloquea el control del caballero mientras está abierta.
+    /// Pausa en partida (OPTIONS / Esc), vista 09 del kit: filas con icono a la izquierda y ficha del personaje
+    /// a la derecha. Equipo, Inventario, Estado, Habilidades y Ajustes abren el menú de personaje en esa pestaña.
+    /// Detiene el tiempo y bloquea el control del caballero mientras está abierta.
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour
     {
         static PauseMenu _instance;
-        static readonly string[] Labels = { "Reanudar", "Inventario", "Equipo", "Habilidades", "Opciones", "Volver al título" };
-        const float MainW = 220f, MainH = 162f;
+        static readonly string[] Labels = { "Continuar", "Equipo", "Inventario", "Estado", "Habilidades", "Ajustes", "Volver al título" };
+        static readonly string[] Glyphs = { "right", "equipment", "bag", "knight", "skill", "settings", "exit" };
+        const float MainW = 200f, MainH = 196f, CardW = 170f;
 
         readonly MenuNavigator _nav = new MenuNavigator();
         readonly OptionsPanel _options = new OptionsPanel();
@@ -63,7 +65,7 @@ namespace HollowFable.UI
 
         void Update()
         {
-            bool others = ShrineMenu.IsOpen || ShopMenu.IsOpen || ChoiceMenu.IsOpen || InventoryMenu.IsOpen;
+            bool others = ShrineMenu.IsOpen || ShopMenu.IsOpen || ChoiceMenu.IsOpen || InventoryMenu.IsOpen || CharacterMenu.IsOpen;
             if (others) _otherMenuFrame = Time.frameCount;
 
             if (!_open)
@@ -82,6 +84,14 @@ namespace HollowFable.UI
                 if (_options.Tick()) _inOptions = false;
                 return;
             }
+            // L1 / R1 saltan directamente a las pestañas del menú de personaje.
+            if (InputRouter.TabNext.WasPressedThisFrame() || InputRouter.TabPrev.WasPressedThisFrame())
+            {
+                AudioService.Play(Sfx.UIMove);
+                Hide();
+                CharacterMenu.Open(InputRouter.TabNext.WasPressedThisFrame() ? CharacterMenu.TabEquip : CharacterMenu.TabSettings, true);
+                return;
+            }
             if (InputRouter.Pause.WasPressedThisFrame() || InputRouter.Cancel.WasPressedThisFrame())
             {
                 AudioService.Play(Sfx.UISelect);
@@ -94,11 +104,10 @@ namespace HollowFable.UI
             switch (_nav.Index)
             {
                 case 0: Close(); break;
-                case 1: Close(); InventoryMenu.Open(); break;
-                // Equipo y habilidades usan el panel de elección con el tiempo en marcha, como el resto de menús de mundo.
-                case 2: Close(); GearMenu.Open(); break;
-                case 3: Close(); SkillMenu.Open(); break;
-                case 4: _inOptions = true; _options.Reset(); break;
+                case 1: case 2: case 3: case 4: case 5:
+                    Hide();
+                    CharacterMenu.Open(_nav.Index - 1, true); // mismo orden que las pestañas
+                    break;
                 default:
                     Close();
                     InputRouter.SetGameplayEnabled(false);
@@ -108,6 +117,15 @@ namespace HollowFable.UI
         }
 
         public const string TitleScene = "MainMenu";
+
+        /// <summary>Oculta la pausa sin reanudar: el menú de personaje se queda con el tiempo parado y vuelve aquí.</summary>
+        static void Hide()
+        {
+            var i = _instance;
+            if (i == null) return;
+            i._open = false;
+            i._inOptions = false;
+        }
 
         void OnDisable()
         {
@@ -120,8 +138,8 @@ namespace HollowFable.UI
             GUI.depth = 4;
             EnsureGlyphStyles();
             float vw = RetroGUI.VW, vh = RetroGUI.VH;
-            // Velo oscuro sobre la escena (#08070B).
-            var veil = RetroPalette.AbyssBlack; veil.a = 0.55f;
+            // Velo violáceo del kit sobre la escena.
+            var veil = UIKit.Velvet; veil.a = 0.62f;
             RetroGUI.Fill(new Rect(0, 0, vw, vh), veil);
 
             if (_inOptions)
@@ -130,12 +148,19 @@ namespace HollowFable.UI
                 return;
             }
 
-            float x = Mathf.Round((vw - MainW) * 0.5f), y = Mathf.Round(vh * 0.28f);
+            float x = Mathf.Round((vw - MainW - CardW - 12) * 0.5f), y = Mathf.Round((vh - MainH) * 0.45f);
             var r = new Rect(x, y, MainW, MainH);
             UITheme.Panel(r);
             UITheme.Title(new Rect(x, y + 6, MainW, 14), Loc.T("PAUSA"));
             for (int i = 0; i < Labels.Length; i++)
-                OptionsPanel.MenuRow(r, y + 30 + i * 16, i == _nav.Index, Loc.T(Labels[i]), null);
+            {
+                bool sel = i == _nav.Index;
+                var row = new Rect(x + 12, y + 32 + i * 18, MainW - 24, 16);
+                UIKit.Row(row, sel);
+                UIKit.Glyph(new Rect(row.x + 14, row.y + 3, 10, 10), Glyphs[i], sel ? UIKit.Gold : UIKit.Secondary);
+                RetroGUI.Text(new Rect(row.x + 30, row.y, row.width - 34, row.height), Loc.T(Labels[i]), 9, sel ? UIKit.Ink : UIKit.Secondary);
+            }
+            DrawCard(new Rect(x + MainW + 12, y, CardW, MainH));
 
             float sc = RetroGUI.Scale;
             var scheme = InputDeviceTracker.Current;
@@ -143,11 +168,37 @@ namespace HollowFable.UI
             var g1 = ControlGlyphs.ForAction(InputRouter.Submit, scheme);
             fx += ControlGlyphs.Draw(fx, fy, 22, g1, _glyphLight, _glyphDark, sc) + 4;
             string a = Loc.T("Elegir");
-            RetroGUI.Text(new Rect(fx, fy, 70, 22), a, 8, ControlGlyphs.Bone);
+            RetroGUI.Text(new Rect(fx, fy, 70, 22), a, 8, UIKit.Ink);
             fx += RetroGUI.TextWidth(a, 8) + 14;
             var g2 = ControlGlyphs.ForAction(InputRouter.Pause, scheme);
             fx += ControlGlyphs.Draw(fx, fy, 22, g2, _glyphLight, _glyphDark, sc) + 4;
-            RetroGUI.Text(new Rect(fx, fy, 70, 22), Loc.T("Reanudar"), 8, ControlGlyphs.Bone);
+            RetroGUI.Text(new Rect(fx, fy, 70, 22), Loc.T("Continuar"), 8, UIKit.Ink);
+        }
+
+        /// <summary>Ficha lateral: nombre, nivel, lugar, vida y monedas de la partida.</summary>
+        static void DrawCard(Rect r)
+        {
+            var s = GameSession.Instance;
+            UITheme.Panel(r);
+            if (s == null) return;
+            var d = s.Data;
+            RetroGUI.SerifText(new Rect(r.x, r.y + 10, r.width, 14), Loc.T("El Desnombrado").ToUpperInvariant(), 9, UIKit.Gold);
+            RetroGUI.Text(new Rect(r.x, r.y + 24, r.width, 12), Loc.F("Nivel {0}", d.progression.level), 8, UIKit.Secondary, TextAnchor.MiddleCenter);
+            UIKit.Separator(new Rect(r.x + 30, r.y + 38, r.width - 60, 5));
+            var portrait = Resources.Load<Texture2D>("UI/Arte/Desnombrado");
+            if (portrait != null) UIKit.Draw(new Rect(r.center.x - 33, r.y + 46, 66, 88), portrait, Color.white);
+            float y = r.y + 138;
+            void Line(string glyph, string label, string value)
+            {
+                UIKit.Glyph(new Rect(r.x + 12, y + 3, 9, 9), glyph, UIKit.Secondary);
+                RetroGUI.Text(new Rect(r.x + 25, y, r.width - 36, 14), label, 8, UIKit.Ink);
+                RetroGUI.Text(new Rect(r.x + 12, y, r.width - 24, 14), value, 8, UIKit.Gold, TextAnchor.MiddleRight);
+                y += 14;
+            }
+            RetroGUI.Text(new Rect(r.x + 8, y, r.width - 16, 14), Loc.T(TitleScreen.PlaceName(d)), 8, UIKit.Ink, TextAnchor.MiddleCenter);
+            y += 15;
+            Line("echo", Loc.T("Ecos"), s.Echoes.ToString());
+            Line("ff", Loc.T("Fragmentos"), d.fableShards.ToString());
         }
 
         void EnsureGlyphStyles()

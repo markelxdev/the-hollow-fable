@@ -598,3 +598,61 @@ S3 • Sacristía final || S3 • Final Sacristy
 Al fondo del osario, una reja se levanta con un chirrido. || Deep in the ossuary, an iron gate rises with a creak.
 La reja de la escalera baja hacia el Claustro. Atajo abierto. || The stair gate opens down toward the Cloister. Shortcut unlocked.
 La campana... ya no me deja oír. || The bell... no longer lets me hear.
+Acceso rápido || Quick access
+Activar || Activate
+Agarre || Grip
+Ajustes || Settings
+Aprendida || Learned
+Asignar acceso || Assign quick slot
+Cambiar agarre || Change grip
+Cantidad || Amount
+Carga || Load
+Carga {0} / {1} || Load {0} / {1}
+Carga {0} / {1} · {2} || Load {0} / {1} · {2}
+Consumible || Consumable
+Controles || Controls
+Coste || Cost
+Curación || Healing
+Daño base || Base damage
+Derecha || Right
+Disponible. || Available.
+Ecos || Echoes
+El Desnombrado || The Unnamed
+Elegir pieza || Choose a piece
+Estado || Status
+Estamina || Stamina
+Fragmentos || Shards
+Fragmentos de Fábula || Fable Shards
+Fuerza · dos manos || Strength · two hands
+Fuerza · una mano || Strength · one hand
+Fuerza: una mano {0} · dos manos {1} || Strength: one hand {0} · two hands {1}
+Guardada || Stowed
+Hechizo || Spell
+Izquierda || Left
+Los atributos se suben en los Santuarios del Silencio. || Attributes are raised at the Shrines of Silence.
+Mano vacía || Empty hand
+Maná || Mana
+Menú || Menu
+Nada || Nothing
+Nivel || Level
+Peso || Weight
+Ranura en reserva: se puede guardar aunque aún no se pueda empuñar. || Reserve slot: it can be stored even if it cannot be wielded yet.
+Requiere || Requires
+Se recarga al descansar || Refills when resting
+Vacía || Empty
+{0} FF (tienes {1}) || {0} FS (you have {1})
+{0} maná || {0} mana
+¿Aprender esta habilidad? || Learn this skill?
+Una mano vacía a propósito también entra al alternar. || A deliberately empty hand is also part of the cycle.
+Pulsa Cambiar para asignar una pieza. Las ranuras libres se saltan al alternar. || Press Change to assign a piece. Free slots are skipped when cycling.
+Ranura libre || Free slot
+Sin asignar || Unassigned
+Vacío || Empty
+Equipar || Equip
+Una mano || One hand
+Dos manos || Two hands
+Atributos || Attributes
+Monedas || Currency
+Recursos || Resources
+Configuración activa || Active setup
+Esa ranura no se puede activar ahora. || That slot cannot be activated right now.

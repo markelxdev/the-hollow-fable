@@ -24,6 +24,7 @@ namespace HollowFable.Input
         static InputAction _move, _look, _dodge, _lightAttack, _heavyAttack, _parry, _heal, _interact, _lockOn, _toggleControls;
         static InputAction _jump, _special, _cycleRight, _cycleLeft, _toggleGrip, _cycleConsumable, _guard;
         static InputAction _navigate, _submit, _cancel, _pause;
+        static InputAction _tabPrev, _tabNext, _pagePrev, _pageNext, _menuAlt, _menuAlt2;
 
         public static InputActionMap PlayerMap { get { EnsureCreated(); return _player; } }
         public static InputActionMap UIMap { get { EnsureCreated(); return _ui; } }
@@ -57,6 +58,15 @@ namespace HollowFable.Input
         public static InputAction Cancel { get { EnsureCreated(); return _cancel; } }
         /// <summary>Pausa: OPTIONS en el mando, Esc en teclado.</summary>
         public static InputAction Pause { get { EnsureCreated(); return _pause; } }
+        /// <summary>Pestaña anterior / siguiente de los menús: L1 / R1, Q / E.</summary>
+        public static InputAction TabPrev { get { EnsureCreated(); return _tabPrev; } }
+        public static InputAction TabNext { get { EnsureCreated(); return _tabNext; } }
+        /// <summary>Categoría anterior / siguiente dentro de un menú: L2 / R2, 1 / 2.</summary>
+        public static InputAction PagePrev { get { EnsureCreated(); return _pagePrev; } }
+        public static InputAction PageNext { get { EnsureCreated(); return _pageNext; } }
+        /// <summary>Acciones secundarias de menú según su pie: □ / X y △ / Y.</summary>
+        public static InputAction MenuAlt { get { EnsureCreated(); return _menuAlt; } }
+        public static InputAction MenuAlt2 { get { EnsureCreated(); return _menuAlt2; } }
 
         // V3.3 §02: salto, L2 contextual y cruceta de equipo. Guard existe sin binding definitivo (remapeable).
         public static InputAction Jump { get { EnsureCreated(); return _jump; } }
@@ -89,6 +99,7 @@ namespace HollowFable.Input
             _move = _look = _dodge = _lightAttack = _heavyAttack = _parry = _heal = _interact = _lockOn = _toggleControls = null;
             _jump = _special = _cycleRight = _cycleLeft = _toggleGrip = _cycleConsumable = _guard = null;
             _navigate = _submit = _cancel = _pause = null;
+            _tabPrev = _tabNext = _pagePrev = _pageNext = _menuAlt = _menuAlt2 = null;
         }
 
         static void EnsureCreated()
@@ -151,6 +162,12 @@ namespace HollowFable.Input
             _cancel = Button(_ui, "Cancel", "<Keyboard>/escape", "<Gamepad>/buttonEast");   // Círculo
             _toggleControls = Button(_ui, "ToggleControls", "<Keyboard>/f1", "<Gamepad>/select"); // SHARE
             _pause = Button(_ui, "Pause", "<Keyboard>/escape", "<Gamepad>/start");                 // OPTIONS
+            _tabPrev = Button(_ui, "TabPrev", "<Keyboard>/q", "<Gamepad>/leftShoulder");            // L1
+            _tabNext = Button(_ui, "TabNext", "<Keyboard>/e", "<Gamepad>/rightShoulder");           // R1
+            _pagePrev = Button(_ui, "PagePrev", "<Keyboard>/1", "<Gamepad>/leftTrigger");           // L2
+            _pageNext = Button(_ui, "PageNext", "<Keyboard>/2", "<Gamepad>/rightTrigger");          // R2
+            _menuAlt = Button(_ui, "MenuAlt", "<Keyboard>/x", "<Gamepad>/buttonWest");              // □
+            _menuAlt2 = Button(_ui, "MenuAlt2", "<Keyboard>/y", "<Gamepad>/buttonNorth");           // △
 
             _player.Enable();
             _ui.Enable();

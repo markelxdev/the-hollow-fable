@@ -64,6 +64,7 @@ namespace HollowFable.EditorTools
             ConfigureURP();
             AudioMixerBuilder.Build(Root + "/Resources/Audio/HF_Mixer.mixer");
 
+            ConfigureUIKit();
             K = new RetroAssetKit();
             K.BuildTexturesAndMaterials();
             BuildWeapons();

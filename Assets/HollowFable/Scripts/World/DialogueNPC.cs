@@ -81,7 +81,7 @@ namespace HollowFable.World
             var labels = new string[visible.Count + 1];
             for (int i = 0; i < visible.Count; i++) labels[i] = visible[i].label;
             labels[visible.Count] = "Despedirse";
-            ChoiceMenu.Open(displayName, line, labels, i => { if (i >= 0 && i < visible.Count) Ask(visible[i]); });
+            ChoiceMenu.Speak(displayName, line, labels, i => { if (i >= 0 && i < visible.Count) Ask(visible[i]); });
         }
 
         void Ask(Topic t)

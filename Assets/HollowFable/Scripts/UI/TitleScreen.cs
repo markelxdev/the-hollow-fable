@@ -233,18 +233,24 @@ namespace HollowFable.UI
             float since = Time.unscaledTime - _startedAt;
             if (_introAt >= 0f) { DrawIntro(vw, vh, Time.unscaledTime - _introAt); return; }
 
-            // Título monumental: aparece con el fundido; dorado con un pulso muy leve.
+            // Portada (vista 10): columna a la izquierda sobre la escena 3D, con un velo violáceo que la hace legible.
             float ta = Mathf.Clamp01((since - 0.5f) / 1.6f);
+            float cx = Mathf.Round(vw * 0.28f), colW = 300f, colX = cx - colW * 0.5f;
+            for (int i = 0; i < 8; i++)
+                RetroGUI.Fill(new Rect(i * vw * 0.07f, 0, vw * 0.07f, vh), new Color(UIKit.Velvet.r, UIKit.Velvet.g, UIKit.Velvet.b, 0.62f * ta * (1f - i / 8f)));
             float pulse = 0.92f + 0.08f * Mathf.Sin(Time.unscaledTime * 1.1f);
-            var gold = Color.Lerp(UITheme.Gold, UITheme.GoldLight, 0.35f) * pulse; gold.a = ta;
-            float ty = Mathf.Round(vh * 0.1f);
-            RetroGUI.SerifText(new Rect(0, ty, vw, 40), "THE HOLLOW FABLE", 32, gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            var line = UITheme.Gold; line.a = ta * 0.7f;
-            float lw = Mathf.Round(RetroGUI.SerifWidth("THE HOLLOW FABLE", 32, FontStyle.Bold) * 0.6f);
-            RetroGUI.Fill(new Rect(Mathf.Round((vw - lw) * 0.5f), ty + 41, lw, 1), line);
-            RetroGUI.Fill(new Rect(Mathf.Round(vw * 0.5f) - 2, ty + 39, 5, 5), line);
-            var ivory = new Color(0.93f, 0.89f, 0.8f, ta * 0.9f);
-            RetroGUI.SerifText(new Rect(0, ty + 46, vw, 16), Loc.T("Un mundo que olvidó cómo terminar"), 10, ivory, TextAnchor.MiddleCenter, FontStyle.Italic);
+            var gold = Color.Lerp(UIKit.Gold, UIKit.GoldHighlight, 0.35f) * pulse; gold.a = ta;
+            float ty = Mathf.Round(vh * 0.08f);
+            UIKit.Glyph(new Rect(cx - 20, ty, 40, 40), "emblema", new Color(1f, 1f, 1f, ta));
+            var line = UIKit.GoldDark; line.a = ta * 0.8f;
+            RetroGUI.Fill(new Rect(cx - 78, ty + 52, 54, 1), line);
+            RetroGUI.Fill(new Rect(cx + 24, ty + 52, 54, 1), line);
+            RetroGUI.SerifText(new Rect(colX, ty + 44, colW, 16), "T H E", 9, gold, TextAnchor.MiddleCenter);
+            RetroGUI.SerifText(new Rect(colX - 40, ty + 58, colW + 80, 34), "HOLLOW FABLE", 26, gold, TextAnchor.MiddleCenter);
+            RetroGUI.Fill(new Rect(cx - 110, ty + 96, 220, 1), line);
+            UIKit.Diamond(cx, ty + 96, 6f, ta);
+            var ivory = UIKit.Secondary; ivory.a = ta * 0.9f;
+            RetroGUI.Text(new Rect(colX, ty + 100, colW, 14), Loc.T("Un mundo que olvidó cómo terminar"), 8, ivory, TextAnchor.MiddleCenter, FontStyle.Italic);
 
             float ma = Mathf.Clamp01((since - 1.4f) / 1.0f);
             if (_starting) ma = Mathf.Clamp01(1f - (Time.unscaledTime - _leavingAt) / 0.4f);
@@ -316,27 +322,27 @@ namespace HollowFable.UI
 
         void DrawMain(float vh, float a)
         {
-            float w = 168f, h = Items.Length * 17 + 20;
-            var r = new Rect(28f, Mathf.Round(vh - h - 22f), w, h);
-            UITheme.Panel(r, 0.94f * a);
+            // Filas centradas bajo el título, sin panel; la elegida lleva la franja con rombos.
+            float cx = Mathf.Round(RetroGUI.VW * 0.28f), w = 180f;
+            float y0 = Mathf.Round(vh * 0.08f) + 124f;
             for (int i = 0; i < Items.Length; i++)
             {
                 bool sel = i == _nav.Index;
                 bool dim = i == ItemContinue && !_hasSave;
-                float ry = r.y + 10 + i * 17;
+                var row = new Rect(cx - w * 0.5f, y0 + i * 19, w, 17);
                 if (sel)
                 {
-                    RetroGUI.Fill(new Rect(r.x + 8, ry, w - 16, 15), new Color(0.19f, 0.08f, 0.37f, 0.9f * a));
-                    var g = UITheme.Gold; g.a = a;
-                    RetroGUI.Fill(new Rect(r.x + 8, ry, 2, 15), g);
+                    RetroGUI.Fill(new Rect(row.x - 20, row.y, row.width + 40, row.height), new Color(UIKit.Focus.r, UIKit.Focus.g, UIKit.Focus.b, 0.5f * a));
+                    float tw = RetroGUI.TextWidth(Loc.T(Items[i]), 10);
+                    UIKit.Diamond(cx - tw * 0.5f - 12, row.center.y, 7f, a);
+                    UIKit.Diamond(cx + tw * 0.5f + 12, row.center.y, 7f, a);
                 }
-                var c = sel ? Color.white : ControlGlyphs.Bone * (dim ? 0.42f : 0.85f);
-                if (sel && dim) c = ControlGlyphs.Bone * 0.6f;
+                var c = sel ? UIKit.Gold : UIKit.Ink * (dim ? 0.5f : 1f);
+                if (sel && dim) c = UIKit.Secondary * 0.7f;
                 c.a = a;
-                RetroGUI.SerifText(new Rect(r.x + 16, ry, w - 24, 15), (sel ? "› " : "") + Loc.T(Items[i]), 10, c, TextAnchor.MiddleLeft,
-                                   sel ? FontStyle.Bold : FontStyle.Normal);
+                RetroGUI.Text(row, Loc.T(Items[i]), 10, c, TextAnchor.MiddleCenter);
             }
-            Footer(r, Loc.T("Elegir"), null);
+            Footer(new Rect(16f, vh - 30f, 100f, 1f), Loc.T("Elegir"), null);
         }
 
         void DrawLoad(float vh, float a)
@@ -374,7 +380,7 @@ namespace HollowFable.UI
         }
 
         /// <summary>Nombre del lugar de la partida guardada (santuario o escena).</summary>
-        static string PlaceName(SaveData d)
+        internal static string PlaceName(SaveData d)
         {
             var cat = FableCatalog.Current;
             if (cat != null && !string.IsNullOrEmpty(d.shrineId))
@@ -399,13 +405,13 @@ namespace HollowFable.UI
             if (accept != null)
             {
                 fx += ControlGlyphs.Draw(fx, fy, 20, ControlGlyphs.ForAction(InputRouter.Submit, scheme), _glyphLight, _glyphDark, sc) + 4;
-                RetroGUI.Text(new Rect(fx, fy, 70, 20), accept, 8, ControlGlyphs.Bone);
+                RetroGUI.Text(new Rect(fx, fy, 70, 20), accept, 8, UIKit.Ink);
                 fx += RetroGUI.TextWidth(accept, 8) + 14;
             }
             if (back != null)
             {
                 fx += ControlGlyphs.Draw(fx, fy, 20, ControlGlyphs.ForAction(InputRouter.Cancel, scheme), _glyphLight, _glyphDark, sc) + 4;
-                RetroGUI.Text(new Rect(fx, fy, 70, 20), back, 8, ControlGlyphs.Bone);
+                RetroGUI.Text(new Rect(fx, fy, 70, 20), back, 8, UIKit.Ink);
             }
         }
 
