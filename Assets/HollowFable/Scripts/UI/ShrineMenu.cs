@@ -243,7 +243,7 @@ namespace HollowFable.UI
         static float WeaponBase()
         {
             var p = PlayerController.Instance;
-            return p != null && p.weapon != null ? p.weapon.light.damage : 1f;
+            return p != null && p.weapon != null ? p.weapon.light.damage * Gear.GearService.WeaponFactor(Gear.GearService.Current) : 1f;
         }
 
         static string Num(float v) => Mathf.Approximately(v, Mathf.Round(v)) ? Mathf.RoundToInt(v).ToString() : v.ToString("0.0");
@@ -262,7 +262,9 @@ namespace HollowFable.UI
                 case PlayerAttribute.Strength:
                 {
                     var (b, n) = PlayerProgressionService.Preview(p, a, WeaponBase());
-                    return Loc.T("daño físico") + " " + Num(b) + " → " + Num(n);
+                    // V3.3 §07: al subir Fuerza se ve también la carga máxima (C = 30 + 1,5 × (F − 1)).
+                    float c = 30f + 1.5f * p.strengthRank;
+                    return Loc.T("daño físico") + " " + Num(b) + " → " + Num(n) + " · " + Loc.T("carga máx.") + " " + Num(c) + " → " + Num(c + 1.5f);
                 }
                 case PlayerAttribute.Endurance:
                 {

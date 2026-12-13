@@ -35,6 +35,8 @@ namespace HollowFable.Combat
         public Team team = Team.Enemy;
         public float maxHealth = 100f;
         public float maxPoise = 40f;
+        /// <summary>Factor del daño recibido (Piel de Hierro en el jugador).</summary>
+        public float damageTakenMultiplier = 1f;
         [Tooltip("Segundos sin recibir golpes antes de recuperar la poise.")]
         public float poiseRegenDelay = 2f;
         public float poiseRegenPerSecond = 30f;
@@ -107,7 +109,7 @@ namespace HollowFable.Combat
             }
 
             LastHitTime = Time.time;
-            Health = Mathf.Max(0f, Health - info.Amount);
+            Health = Mathf.Max(0f, Health - info.Amount * damageTakenMultiplier);
             Poise -= info.PoiseDamage;
 
             Damaged?.Invoke(info);

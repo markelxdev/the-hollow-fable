@@ -46,8 +46,6 @@ namespace HollowFable.Player
         [Tooltip("V3.3 §02: 15 de estamina.")]
         public float parryCost = 15f;
 
-        [Header("Curación")]
-        [Range(0f, 1f)] public float healFraction = 0.45f;
 
         const float BufferWindow = 0.5f;
 
@@ -66,8 +64,12 @@ namespace HollowFable.Player
         public MovementProfile Profile { get; private set; } = MovementProfile.Light;
 
         /// <summary>Nodo de habilidad comprado (los nodos se guardan como banderas «SK_…»).</summary>
-        public static bool HasSkill(string id) => GameSession.Instance != null && GameSession.Instance.HasFlag("SK_" + id);
+        public static bool HasSkill(string id) => SkillTree.Has(id);
 
+        /// <summary>Último parry logrado (Contraataque).</summary>
+        public float LastParryTime { get; private set; } = -100f;
+
+        float _basePoise, _baseStaminaRegen;
         BufferedAction _buffer;
         float _bufferTime;
         readonly TapHold _dodgeButton = new TapHold();
@@ -95,6 +97,19 @@ namespace HollowFable.Player
             GameSession.BeforeSave += StoreResources;
             PlayerProgressionService.Upgraded += OnUpgraded;
             GearService.Changed += RefreshDerived;
+            SkillTree.Bought += OnSkillBought;
+            _basePoise = Vitals.maxPoise;
+            _baseStaminaRegen = Stamina.regenPerSecond;
+        }
+
+        void OnSkillBought(string id) => ApplySkills();
+
+        /// <summary>Reaplica los nodos de habilidad sobre las bases (también tras quitarlos en la QA).</summary>
+        public void ApplySkills()
+        {
+            var p = PlayerProgressionService.Current;
+            if (p != null) Mana.SetMax(PlayerProgressionService.MaxMana(p));
+            RefreshDerived();
         }
 
         void OnDestroy()
@@ -102,6 +117,7 @@ namespace HollowFable.Player
             GameSession.BeforeSave -= StoreResources;
             PlayerProgressionService.Upgraded -= OnUpgraded;
             GearService.Changed -= RefreshDerived;
+            SkillTree.Bought -= OnSkillBought;
             // Al cambiar de escena los recursos actuales viajan en la partida (sin escribir a disco).
             if (GameSession.Instance != null) StoreResources(GameSession.Instance.Data);
             if (Instance == this) Instance = null;
@@ -147,6 +163,10 @@ namespace HollowFable.Player
             var g = GearService.Current;
             Hitbox.damageMultiplier = (p != null ? PlayerProgressionService.PhysicalMultiplier(p) : 1f) * GearService.WeaponFactor(g);
             Profile = MovementProfile.For(GearService.Tier(g, GearService.Strength));
+            // Nodos de Fortaleza: se aplican sobre las bases, una sola vez.
+            Vitals.maxPoise = _basePoise + SkillTree.PoiseBonus;
+            Vitals.damageTakenMultiplier = SkillTree.PhysicalTakenMultiplier;
+            Stamina.regenPerSecond = _baseStaminaRegen * SkillTree.StaminaRegenMultiplier;
         }
 
         void StoreResources(SaveData data)
@@ -196,6 +216,7 @@ namespace HollowFable.Player
             if (InputRouter.Parry.WasPressedThisFrame() && GameSession.Instance != null && GameSession.Instance.HasFlag("C_SHIELD")) Buffer(BufferedAction.Parry);
             if (InputRouter.Heal.WasPressedThisFrame()) Buffer(BufferedAction.Heal);
             if (InputRouter.Special.WasPressedThisFrame()) Buffer(BufferedAction.Special);
+            if (InputRouter.CycleConsumable.WasPressedThisFrame() && GameSession.Instance != null) CycleConsumable(GameSession.Instance);
             if (InputRouter.Jump.WasPressedThisFrame())
             {
                 // En el aire el salto lo consume JumpState (doble salto); en el suelo pasa por el búfer.
@@ -226,6 +247,21 @@ namespace HollowFable.Player
         public void RequestSpecial() => Buffer(BufferedAction.Special);
         /// <summary>✕ desde código (QA).</summary>
         public void RequestJump() => Buffer(BufferedAction.Jump);
+        /// <summary>□ desde código (QA).</summary>
+        public void RequestHeal() => Buffer(BufferedAction.Heal);
+
+        /// <summary>Cruceta abajo: alterna entre el frasco de Vida y la poción de Maná.</summary>
+        public static void CycleConsumable(GameSession s)
+        {
+            var d = s.Data;
+            d.selectedConsumable = d.selectedConsumable == 1 ? 0 : 1;
+            AudioService.Play(Sfx.UIMove);
+            HUDMessages.Show(ConsumableLabel(d), 1.6f);
+        }
+
+        public static string ConsumableLabel(SaveData d) => d.selectedConsumable == 1
+            ? Loc.F("Poción de maná {0}/{1}", d.manaFlasks, d.maxManaFlasks)
+            : Loc.F("Frasco de vida {0}/{1}", d.flasks, d.maxFlasks);
 
         static void ShowGearNotice(GearSave g, bool changed)
         {
@@ -303,6 +339,7 @@ namespace HollowFable.Player
 
         void OnParried(DamageInfo info)
         {
+            LastParryTime = Time.time;
             AudioService.Play(Sfx.Parry, transform.position);
             if (PlayerCamera.Instance != null) PlayerCamera.Instance.Shake(0.15f);
             HUDMessages.Flash(0.08f);

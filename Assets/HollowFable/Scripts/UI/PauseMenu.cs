@@ -7,14 +7,14 @@ using UnityEngine;
 namespace HollowFable.UI
 {
     /// <summary>
-    /// Pausa en partida (OPTIONS / Esc): Reanudar, Opciones y Volver al título. Detiene el tiempo
+    /// Pausa en partida (OPTIONS / Esc): Reanudar, Equipo, Habilidades, Opciones y Volver al título. Detiene el tiempo
     /// y bloquea el control del caballero mientras está abierta.
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour
     {
         static PauseMenu _instance;
-        static readonly string[] Labels = { "Reanudar", "Opciones", "Volver al título" };
-        const float MainW = 220f, MainH = 114f;
+        static readonly string[] Labels = { "Reanudar", "Equipo", "Habilidades", "Opciones", "Volver al título" };
+        const float MainW = 220f, MainH = 146f;
 
         readonly MenuNavigator _nav = new MenuNavigator();
         readonly OptionsPanel _options = new OptionsPanel();
@@ -94,7 +94,10 @@ namespace HollowFable.UI
             switch (_nav.Index)
             {
                 case 0: Close(); break;
-                case 1: _inOptions = true; _options.Reset(); break;
+                // Equipo y habilidades usan el panel de elección con el tiempo en marcha, como el resto de menús de mundo.
+                case 1: Close(); GearMenu.Open(); break;
+                case 2: Close(); SkillMenu.Open(); break;
+                case 3: _inOptions = true; _options.Reset(); break;
                 default:
                     Close();
                     InputRouter.SetGameplayEnabled(false);

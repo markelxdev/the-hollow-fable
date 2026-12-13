@@ -378,6 +378,41 @@ namespace HollowFable.Core
                    && MovementProfile.Heavy.dodgeCost == 25f && Mathf.Approximately(MovementProfile.Light.DoubleJumpHeight, 1.1625f),
                    "perfiles ligero / medio / pesado ordenados; doble salto al 75 %");
 
+            // Fase E: Fragmentos de Fábula y árbol (datos puros, sin escena).
+            var sd = SaveData.NewGame();
+            Expect(SkillTree.Nodes.Length == 12 && SkillTree.Blocker(sd, SkillTree.PasoLigero, true) != null, "doce nodos; sin FF no se compra");
+            Expect(SkillTree.GrantShards(sd, "FF_QA", 3) && !SkillTree.GrantShards(sd, "FF_QA", 3) && sd.fableShards == 3, "una recompensa de FF solo se entrega una vez");
+            Expect(!SkillTree.TryBuy(sd, SkillTree.CarreraFluida, true) && sd.fableShards == 3, "un nodo sin su previo no se compra ni cobra");
+            Expect(!SkillTree.TryBuy(sd, SkillTree.PasoLigero, false) && sd.fableShards == 3, "en combate o en el aire no se compra");
+            Expect(SkillTree.TryBuy(sd, SkillTree.PasoLigero, true) && sd.fableShards == 2 && SkillTree.Has(sd, SkillTree.PasoLigero)
+                   && !SkillTree.TryBuy(sd, SkillTree.PasoLigero, true) && sd.fableShards == 2, "comprar Paso Ligero: −1 FF, una sola vez");
+            sd.flags.Add(SkillTree.Flag(SkillTree.Reserva)); sd.flags.Add(SkillTree.Flag(SkillTree.Canalizacion)); sd.fableShards = 9;
+            Expect(!SkillTree.TryBuy(sd, SkillTree.LlamaII, true) && sd.gear.items.Count == 0, "Llama II requiere tener Llama Menor");
+            sd.gear.AddItem(GearCatalog.MinorFlame);
+            Expect(SkillTree.TryBuy(sd, SkillTree.LlamaII, true) && sd.fableShards == 6, "con Llama Menor, Llama II por 3 FF");
+
+            // Fase E: herrería atómica con materiales.
+            var sw = sd.gear.Weapon(sd.gear.right[0]);
+            sd.progression.echoes = 1000;
+            Expect(!Smithing.TryUpgrade(sd, sw) && sw.upgrade == 0 && sd.progression.echoes == 1000, "sin hierro no se forja ni se cobra");
+            Smithing.GrantMaterials(sd, "MAT_QA1", Smithing.Iron, 5);
+            Expect(!Smithing.GrantMaterials(sd, "MAT_QA1", Smithing.Iron, 5) && Smithing.Count(sd, Smithing.Iron) == 5, "los materiales de una recompensa no se repiten");
+            Expect(Smithing.TryUpgrade(sd, sw) && sw.upgrade == 1 && Smithing.Count(sd, Smithing.Iron) == 3 && sd.progression.echoes == 850, "+0 → +1: 2 hierros y 150 ecos");
+            Expect(!Smithing.TryUpgrade(sd, sw) && sw.upgrade == 1 && Smithing.Count(sd, Smithing.Iron) == 3 && sd.progression.echoes == 850, "+1 → +2 sin piedra: nada cambia");
+            Smithing.GrantMaterials(sd, "MAT_QA2", Smithing.Stone, 3);
+            Smithing.GrantMaterials(sd, "MAT_QA3", Smithing.Core, 1);
+            Expect(Smithing.TryUpgrade(sd, sw) && sw.upgrade == 2 && sd.progression.echoes == 550 && !Smithing.TryUpgrade(sd, sw) && sw.upgrade == 2,
+                   "+1 → +2: 3 hierros, 1 piedra y 300 ecos; +2 → +3 con 550 ecos no se paga");
+            sd.progression.echoes = 600;
+            Expect(Smithing.TryUpgrade(sd, sw) && sw.upgrade == 3 && sd.progression.echoes == 0 && Smithing.Count(sd, Smithing.Core) == 0
+                   && !Smithing.TryUpgrade(sd, sw) && sw.upgrade == 3, "+2 → +3: 2 piedras, 1 núcleo y 600 ecos; +3 es el máximo");
+            var swDef = GearCatalog.Def(sw.defId);
+            Expect(GearCatalog.F1(swDef) == 1 && swDef.weight == 5, "la mejora no cambia peso ni requisitos");
+            var rt = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(sd));
+            Expect(rt.fableShards == sd.fableShards && rt.rewards.Count == sd.rewards.Count && rt.materials.Count == sd.materials.Count
+                   && rt.gear.Weapon(sw.guid).upgrade == 3 && rt.flags.Contains(SkillTree.Flag(SkillTree.LlamaII)) && rt.maxManaFlasks == 1,
+                   "guardar y cargar conserva FF, nodos, materiales, recompensas, mejoras y pociones");
+
             // Fase C: pulsar / mantener ◯ con el umbral de 0,18 s, sin depender de los fotogramas.
             var th = new TapHold();
             th.Step(true, false, true, 10f);
@@ -900,6 +935,50 @@ namespace HollowFable.Core
                 yield return new WaitForSeconds(1.4f);
                 Expect(player.Machine.Current is LocomotionState, "tras el doble salto aterriza");
                 s.Data.flags.Remove("SK_" + JumpState.DoubleJumpSkill);
+
+                // Fase E en juego: consumibles con compromiso a 0,65 s.
+                s.RefillFlasks();
+                s.Data.selectedConsumable = 0;
+                player.Vitals.ResetVitals();
+                int f0 = s.Flasks;
+                player.RequestHeal();
+                yield return new WaitForSeconds(0.2f);
+                Expect(!(player.Machine.Current is HealState) && s.Flasks == f0, "□ con la vida llena: no bebe ni gasta");
+                player.Vitals.SetHealth(30f);
+                player.RequestHeal();
+                yield return new WaitForSeconds(0.3f);
+                Expect(player.Machine.Current is HealState && s.Flasks == f0, "beber: antes del compromiso no se gasta");
+                player.Machine.Change(new StaggerState(player, 0.2f));
+                yield return new WaitForSeconds(0.6f);
+                Expect(s.Flasks == f0 && Mathf.Approximately(player.Vitals.Health, 30f), "interrumpido antes de 0,65 s: ni cura ni gasta");
+                player.RequestHeal();
+                yield return new WaitForSeconds(1.3f);
+                Expect(s.Flasks == f0 - 1 && Mathf.Approximately(player.Vitals.Health, 75f), "frasco de vida: +45 HP y una carga");
+                PlayerController.CycleConsumable(s);
+                player.Mana.Set(5f);
+                player.RequestHeal();
+                yield return new WaitForSeconds(1.3f);
+                Expect(s.Data.selectedConsumable == 1 && s.Data.manaFlasks == 0 && Mathf.Approximately(player.Mana.Value, 35f), "↓ elige la poción de maná: +30 maná");
+                player.RequestHeal();
+                yield return new WaitForSeconds(0.2f);
+                Expect(!(player.Machine.Current is HealState) && s.Data.manaFlasks == 0, "sin pociones no se bebe");
+                PlayerController.CycleConsumable(s);
+                s.RefillFlasks();
+                Expect(s.Data.manaFlasks == 1 && s.Flasks == s.MaxFlasks, "descansar repone frascos y pociones");
+                player.Vitals.ResetVitals();
+                player.Mana.Refill();
+
+                // Fase E: los nodos se aplican una vez sobre las bases y se pueden retirar sin dejar rastro.
+                float mana0 = player.Mana.max, poise0 = player.Vitals.maxPoise;
+                s.Data.flags.Add(SkillTree.Flag(SkillTree.Reserva));
+                s.Data.flags.Add(SkillTree.Flag(SkillTree.Temple));
+                player.ApplySkills();
+                player.ApplySkills();
+                Expect(Mathf.Approximately(player.Mana.max, mana0 + 10f) && Mathf.Approximately(player.Vitals.maxPoise, poise0 + 10f), "Reserva +10 maná y Temple +10 postura, sin acumularse");
+                s.Data.flags.Remove(SkillTree.Flag(SkillTree.Reserva));
+                s.Data.flags.Remove(SkillTree.Flag(SkillTree.Temple));
+                player.ApplySkills();
+                player.Mana.Refill();
             }
 
             // Campana menor (C03) → reja hacia el corredor violeta.
@@ -962,6 +1041,7 @@ namespace HollowFable.Core
             Expect(!bossGate.blocker.activeSelf && riteGate.blocker.activeSelf, "vencer abre C07→C08; C08→C09 sigue cerrado hasta el rito");
             Expect(SaveService.TryLoad(out var afterBoss) && afterBoss.fables.Exists(f => f.id == "P00" && f.bossResolved && !f.resolutionCommitted)
                    && afterBoss.bosses.Contains("boss_sacristan"), "la derrota se guarda al momento, aparte de la reparación");
+            Expect(afterBoss.fableShards == 1 && afterBoss.rewards.Contains("FF_boss_sacristan"), "Sacristán: +1 Fragmento de Fábula, guardado");
             AI.EnemyBrain.ResetAll();
             Expect(!boss.gameObject.activeSelf || boss.GetComponent<Combat.Damageable>().IsDead, "el jefe no reaparece al descansar");
 
@@ -1133,6 +1213,7 @@ namespace HollowFable.Core
             if (forge != null)
             {
                 if (s.Echoes < forge.cost) s.AddEchoes(forge.cost);
+                Smithing.GrantMaterials(s.Data, "QA_FORJA", Smithing.Iron, 2);
                 int before = s.Echoes;
                 float mul = player.Hitbox.damageMultiplier;
                 Face(player, forge.transform.position + new Vector3(-1.8f, 0f, -0.6f), forge.transform.position);
@@ -1142,8 +1223,10 @@ namespace HollowFable.Core
                 Expect(s.HasFlag(Forge.WeaponPlusOne) && s.Echoes == before - forge.cost && Mathf.Approximately(player.Hitbox.damageMultiplier, mul * Forge.Bonus),
                        "forjar +1: −150 ecos y daño ×1,15 (mejora del arma derecha)");
                 forge.Interact(player);
-                Expect(ChoiceMenu.IsOpen && ChoiceMenu.Options.Length == 1, "la forja no da un segundo +1");
-                ChoiceMenu.Pick(-1);
+                Expect(ChoiceMenu.IsOpen && ChoiceMenu.Body.Contains("+2") && ChoiceMenu.Body.Contains("tienes 0"), "la forja ofrece +2 con su receta y lo que falta");
+                int echoesNow = s.Echoes;
+                ChoiceMenu.Pick(0);
+                Expect(s.Data.gear.Weapon(s.Data.gear.RightEntry).upgrade == 1 && s.Echoes == echoesNow, "sin materiales, +2 no se forja ni cobra");
             }
 
             var nym = Find<Merchant>(m => m.displayName == "Nym");
@@ -1313,6 +1396,7 @@ namespace HollowFable.Core
             var st = FableProgressionService.State("P01");
             Expect(st.bossResolved && !st.resolutionCommitted && rite.ActiveAdds == 0 && !bossGate.blocker.activeSelf && ropeGate.blocker.activeSelf,
                    "Rey vencido: los convocados se retiran, se abre el paso a la cuerda; P01 aún sin reparar");
+            Expect(s.Data.rewards.Contains("FF_boss_pilgrim_king") && s.Data.fableShards >= 2, "Rey: +2 Fragmentos de Fábula");
             // 13.I: guardar y cargar entre el Rey y la cuerda.
             s.Save();
             s.LoadGame();

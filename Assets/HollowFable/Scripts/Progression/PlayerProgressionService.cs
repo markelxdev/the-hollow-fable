@@ -25,7 +25,7 @@ namespace HollowFable.Progression
 
         public static float MaxHealth(PlayerProgression p) => B.baseHealth + B.healthPerRank * p.lifeRank;
         public static float MaxStamina(PlayerProgression p) => B.baseStamina + B.staminaPerRank * p.enduranceRank;
-        public static float MaxMana(PlayerProgression p) => B.baseMana + B.manaPerRank * p.magicRank;
+        public static float MaxMana(PlayerProgression p) => B.baseMana + B.manaPerRank * p.magicRank + SkillTree.ManaBonus;
         public static float PhysicalMultiplier(PlayerProgression p) => 1f + Mathf.Min(B.physicalCap, B.physicalPerPoint * p.strengthRank);
         public static float SpellPower(PlayerProgression p) => 1f + B.spellPowerPerRank * p.magicRank;
 

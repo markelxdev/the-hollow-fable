@@ -78,12 +78,13 @@ namespace HollowFable.Player
                 case BufferedAction.Heal:
                     if (!allowHeal) return false;
                     P.ClearBuffer();
-                    if (GameSession.Instance != null && GameSession.Instance.Flasks > 0)
+                    string why = HealState.Blocker(P);
+                    if (why == null)
                     {
                         P.Machine.Change(new HealState(P));
                         return true;
                     }
-                    HUDMessages.Show("No quedan frascos.");
+                    HUDMessages.Show(why);
                     return false;
             }
             return false;
@@ -98,6 +99,7 @@ namespace HollowFable.Player
             var g = GearService.Current;
             var sp = SpecialResolver.Resolve(g, GearService.Strength);
             if (sp.kind == SpecialKind.None) return false;
+            sp.manaCost = Mathf.RoundToInt(sp.manaCost * Progression.SkillTree.SpecialCostMultiplier); // Canalización
             if (P.Mana.Value < sp.manaCost)
             {
                 HUDMessages.Show("No tienes maná suficiente.");
@@ -141,8 +143,8 @@ namespace HollowFable.Player
             Vector3 dir = P.MoveDirection();
             bool moving = dir.sqrMagnitude > 0.01f;
             var prof = P.Profile;
-            bool sprint = P.SprintHeld && moving && P.Stamina.Drain(P.sprintPerSecond);
-            float speed = dir.magnitude * (sprint ? prof.sprint : prof.walk);
+            bool sprint = P.SprintHeld && moving && P.Stamina.Drain(P.sprintPerSecond * Progression.SkillTree.SprintCostMultiplier);
+            float speed = dir.magnitude * (sprint ? prof.sprint : prof.walk) * Progression.SkillTree.SpeedMultiplier;
             P.Motor.Move(dir * speed);
 
             // Con objetivo fijado se camina de lado mirándolo (salvo al correr).
@@ -161,14 +163,31 @@ namespace HollowFable.Player
         readonly float _manaCost;
         bool _struck;
 
-        public AttackState(PlayerController p, bool heavy, int combo) : base(p)
+        public const float CounterWindow = 1.2f, CounterBonus = 1.5f, RemateBonus = 1.3f;
+
+        public AttackState(PlayerController p, bool heavy, int combo, float bonus = 1f) : base(p)
         {
             _heavy = heavy;
             _combo = combo;
             _a = p.weapon != null ? (heavy ? p.weapon.heavy : p.weapon.light) : new AttackData();
             // El tercer golpe seguido es el remate: más carga, más zancada y más daño.
             if (!heavy && combo % 3 == 2) _a = Finisher(_a);
+            // Contraataque (nodo): el primer ligero justo después de un parry pega más.
+            if (!heavy && combo == 0 && Progression.SkillTree.Has(Progression.SkillTree.Contraataque)
+                && UnityEngine.Time.time - p.LastParryTime <= CounterWindow) bonus *= CounterBonus;
+            if (!Mathf.Approximately(bonus, 1f)) _a = Scaled(_a, bonus);
+            Bonus = bonus;
         }
+
+        /// <summary>Multiplicador de técnica aplicado a este golpe (QA).</summary>
+        public float Bonus { get; private set; } = 1f;
+        public int Combo => _combo;
+
+        static AttackData Scaled(AttackData a, float k) => new AttackData
+        {
+            damage = a.damage * k, poiseDamage = a.poiseDamage * k, staminaCost = a.staminaCost, windup = a.windup, active = a.active,
+            recovery = a.recovery, cancelAt = a.cancelAt, reach = a.reach, radius = a.radius, lunge = a.lunge,
+        };
 
         /// <summary>Arte o sinergia: el maná se cobra al empezar la ventana activa (compromiso), no antes.</summary>
         public AttackState(PlayerController p, AttackData a, bool heavy, float manaCost) : base(p)
@@ -244,7 +263,18 @@ namespace HollowFable.Player
                     if (b == BufferedAction.Light && P.Stamina.CanAct)
                     {
                         P.ClearBuffer();
-                        P.Machine.Change(new AttackState(P, false, _combo + 1));
+                        // Sin Encadenamiento la cadena es de dos golpes: el tercero vuelve a empezar.
+                        int next = _combo + 1;
+                        if (next % 3 == 2 && !Progression.SkillTree.Has(Progression.SkillTree.Encadenamiento)) next = 0;
+                        P.Machine.Change(new AttackState(P, false, next));
+                        return;
+                    }
+                    // Remate (nodo): ligero, ligero y pesado.
+                    if (b == BufferedAction.Heavy && !_heavy && _combo % 3 == 1 && P.Stamina.CanAct
+                        && Progression.SkillTree.Has(Progression.SkillTree.Remate))
+                    {
+                        P.ClearBuffer();
+                        P.Machine.Change(new AttackState(P, true, 0, RemateBonus));
                         return;
                     }
                     if (b != BufferedAction.None && b != BufferedAction.Light && TryStartBuffered()) return;
@@ -406,7 +436,7 @@ namespace HollowFable.Player
                 _cast = true;
                 if (!P.Mana.TrySpend(_cost)) { P.Machine.Change(new LocomotionState(P)); return; }
                 var prog = Progression.PlayerProgressionService.Current;
-                float power = prog != null ? Progression.PlayerProgressionService.SpellPower(prog) : 1f;
+                float power = (prog != null ? Progression.PlayerProgressionService.SpellPower(prog) : 1f) * Progression.SkillTree.SpellPowerMultiplier;
                 Vector3 dir = P.LockTarget != null ? P.DirectionToLockTarget() : P.transform.forward;
                 SpellBolt.Fire(P.Vitals, P.transform.position + Vector3.up * 1.4f + P.transform.forward * 0.8f, dir, 30f * power);
             }
@@ -414,18 +444,39 @@ namespace HollowFable.Player
         }
     }
 
-    /// <summary>Curación comprometida: lenta, interrumpible, el frasco se gasta igualmente.</summary>
+    /// <summary>
+    /// Consumible elegido con la cruceta abajo (V3.3 §07): 1,1 s con compromiso a 0,65 s. La carga se gasta al
+    /// comprometer: si te interrumpen antes no se pierde; después no se devuelve.
+    /// </summary>
     public sealed class HealState : PlayerState
     {
         const float Duration = 1.1f;
-        const float ApplyAt = 0.6f;
+        public const float ApplyAt = 0.65f;
+        public const float HealthAmount = 45f, ManaAmount = 30f;
+        readonly bool _mana;
         bool _applied;
 
-        public HealState(PlayerController p) : base(p) { }
-
-        public override void Enter()
+        public HealState(PlayerController p) : base(p)
         {
-            if (GameSession.Instance != null) GameSession.Instance.TryConsumeFlask();
+            _mana = GameSession.Instance != null && GameSession.Instance.Data.selectedConsumable == 1;
+        }
+
+        /// <summary>Motivo para no empezar (sin cargas o recurso lleno), o null.</summary>
+        public static string Blocker(PlayerController p)
+        {
+            var s = GameSession.Instance;
+            if (s == null) return "";
+            if (s.Data.selectedConsumable == 1)
+            {
+                if (s.Data.manaFlasks <= 0) return "No quedan pociones de maná.";
+                if (p.Mana.Value >= p.Mana.max) return "El maná ya está lleno.";
+            }
+            else
+            {
+                if (s.Flasks <= 0) return "No quedan frascos.";
+                if (p.Vitals.Health >= p.Vitals.maxHealth) return "La vida ya está llena.";
+            }
+            return null;
         }
 
         public override void Tick(float dt)
@@ -439,7 +490,10 @@ namespace HollowFable.Player
             if (!_applied && Time >= ApplyAt)
             {
                 _applied = true;
-                P.Vitals.Heal(P.Vitals.maxHealth * P.healFraction);
+                var s = GameSession.Instance;
+                if (s == null || !(_mana ? s.TryConsumeManaFlask() : s.TryConsumeFlask())) { P.Machine.Change(new LocomotionState(P)); return; }
+                if (_mana) P.Mana.Set(P.Mana.Value + ManaAmount);
+                else P.Vitals.Heal(HealthAmount);
                 AudioService.Play(Sfx.Heal, P.transform.position);
                 VfxService.Heal(P.transform.position, 2.12f);
             }

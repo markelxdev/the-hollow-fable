@@ -386,6 +386,93 @@ Maza del campanero || Bell-ringer's mace
 Espadón de vigilia || Vigil greatsword
 Mandoble gigante rudimentario || Crude giant greatsword
 Mandoble de la campana || Bell greatsword
-Escudo de la cripta || Crypt shield
 Llama Menor || Lesser Flame
 No llevas arma en la mano derecha. || You have no weapon in your right hand.
+{0} {1} (tienes {2}) || {0} {1} (you have {2})
+{0} → +{1} (daño +15 %). {2} || {0} → +{1} (damage +15%). {2}
++{0} Fragmento de Fábula || +{0} Fable Shard
+Se guarda aunque caigas. || Kept even if you fall.
+Arma +{0} || Weapon +{0}
+Forjar +{0} || Forge +{0}
+No se pudo forjar. || The forging failed.
+Este arma ya está a +3. || This weapon is already +3.
+Faltan materiales: {0} {1}/{2}. || Missing materials: {0} {1}/{2}.
+Necesitas {0} ecos (tienes {1}). || You need {0} echoes (you have {1}).
+Necesitas {0} FF (tienes {1}). || You need {0} FS (you have {1}).
+Hierro funerario || Funeral iron
+Piedra resonante || Resonant stone
+Núcleo de campana || Bell core
+carga {0} || load {0}
+ligera || light
+media || medium
+pesada || heavy
+nada || nothing
+Equipo || Gear
+Habilidades || Skills
+Frasco de vida {0}/{1} || Life flask {0}/{1}
+Poción de maná {0}/{1} || Mana potion {0}/{1}
+La vida ya está llena. || Your health is already full.
+El maná ya está lleno. || Your mana is already full.
+No quedan pociones de maná. || No mana potions left.
+Requiere {0}. || Requires {0}.
+Requiere Llama Menor. || Requires Lesser Flame.
+Ya aprendida. || Already learned.
+Nodo desconocido. || Unknown node.
+Solo fuera de combate y en suelo firme. || Only out of combat and on solid ground.
+Fragmentos de Fábula: {0} || Fable Shards: {0}
+Cuesta {0} FF (tienes {1}). || Costs {0} FS (you have {1}).
+aprendida || learned
+{0} FF || {0} FS
+Aprender || Learn
+Movilidad || Mobility
+Técnica || Technique
+Arcana || Arcana
+Fortaleza || Fortitude
+Paso Ligero || Light Step
+Carrera Fluida || Fluid Stride
+Doble Salto || Double Jump
+Encadenamiento || Chaining
+Contraataque || Counterattack
+Remate || Finisher
+Reserva || Reserve
+Canalización || Channeling
+Llama II || Flame II
+Temple || Temper
+Piel de Hierro || Iron Skin
+Segundo Aliento || Second Wind
++5 % de velocidad || +5% speed
+−10 % de gasto al correr || −10% sprint cost
+un impulso en el aire || one boost in the air
+tercer golpe ligero || third light attack
+golpe ligero reforzado tras un parry || stronger light attack after a parry
+ligero, ligero, pesado: remate reforzado || light, light, heavy: stronger finisher
++10 de maná || +10 mana
+−10 % de coste de artes y hechizos || −10% cost of arts and spells
++15 % de potencia; requiere Llama Menor || +15% power; requires Lesser Flame
++10 de postura || +10 poise
+−5 % de daño físico recibido || −5% physical damage taken
++10 % de recuperación de estamina || +10% stamina recovery
+Derecha {0}: {1} || Right {0}: {1}
+Izquierda {0}: {1} || Left {0}: {1}
+Agarre: {0} || Grip: {0}
+una mano || one hand
+sin asignar || unassigned
+Mano derecha || Right hand
+Mano izquierda || Left hand
+Fuerza {0} · carga {1} / {2} ({3} %) · {4} || Strength {0} · load {1} / {2} ({3}%) · {4}
+L2: {0} || L2: {0}
+{0} ({1} maná) || {0} ({1} mana)
+ · {0} · peso {1} · F2 {2} / F1 {3} ||  · {0} · weight {1} · S2 {2} / S1 {3}
+ · peso {0} ||  · weight {0}
+carga máx. || max load
+Daga || Dagger
+Espada corta || Short sword
+Espada fina || Thin sword
+Espada larga de una mano || One-handed longsword
+Lanza || Spear
+Hacha o maza de una mano || One-handed axe or mace
+Espadón || Greatsword
+Arma colosal || Colossal weapon
+Tajo del Umbral || Threshold Cleave
+Paso Hendido || Cleft Step
+Corte Cruzado || Cross Cut

@@ -75,8 +75,18 @@ namespace HollowFable.Core
             return true;
         }
 
+        public bool TryConsumeManaFlask()
+        {
+            if (Data.manaFlasks <= 0) return false;
+            Data.manaFlasks--;
+            FlasksChanged?.Invoke(Data.flasks);
+            return true;
+        }
+
+        /// <summary>Repone las cargas de Vida y de Maná.</summary>
         public void RefillFlasks()
         {
+            Data.manaFlasks = Data.maxManaFlasks;
             Data.flasks = Data.maxFlasks;
             FlasksChanged?.Invoke(Data.flasks);
         }
