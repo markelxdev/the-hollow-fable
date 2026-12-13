@@ -487,3 +487,7 @@ Un trozo de página que no arde. Guardado entre escamas mudadas. || A scrap of p
 El equipo guardado pasa a dos manos: no cumple el requisito a una. || Saved gear switched to two hands: it does not meet the one-handed requirement.
 El equipo guardado no era válido: se ha equipado otra configuración. || Saved gear was not valid: another setup has been equipped.
 El equipo guardado no era válido: las armas siguen en el inventario. || Saved gear was not valid: the weapons remain in your inventory.
+Con el arma a dos manos, la izquierda está guardada. || With your weapon in both hands, the left hand is stowed.
+Ninguna otra entrada de la mano derecha se puede usar ahora. || No other right-hand entry can be used right now.
+Ninguna otra entrada de la mano izquierda se puede usar ahora. || No other left-hand entry can be used right now.
+Ranura inexistente. || That slot does not exist.
