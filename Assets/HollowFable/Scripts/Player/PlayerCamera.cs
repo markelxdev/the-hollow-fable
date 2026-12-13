@@ -18,7 +18,7 @@ namespace HollowFable.Player
 
         public Transform target;
         public float distance = 5.1f;
-        public float height = 1.8f; // el Desnombrado mide 2,12 m
+        public float height = 1.45f; // el Desnombrado mide 1,70 m
         public float mouseSensitivity = 0.12f;
         public float stickDegreesPerSecond = 170f;
         public float minPitch = -30f;
