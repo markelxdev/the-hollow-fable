@@ -476,3 +476,14 @@ Arma colosal || Colossal weapon
 Tajo del Umbral || Threshold Cleave
 Paso Hendido || Cleft Step
 Corte Cruzado || Cross Cut
+Hoja fina y recta. Pide más Fuerza de la que tienes: guárdalo en una ranura hasta poder empuñarlo. || A thin, straight blade. It asks for more Strength than you have: keep it in a slot until you can wield it.
+Clavos de ataúd fundidos en tosco. El yunque del Atrio sabe qué hacer con ellos. || Coffin nails, roughly smelted. The anvil in the Atrium knows what to do with them.
+Una brasa que no quema la mano que la sostiene. Con un arma en la derecha, L2 la lanza. || An ember that does not burn the hand that holds it. With a weapon in your right hand, L2 casts it.
+Hoja de oficio funerario. A dos manos, L2 ejecuta su arte: Paso Hendido. || A blade of funeral office. In two hands, L2 performs its art: Cleft Step.
+Más hierro que espada. Hace falta mucha Fuerza para alzarlo; la piedra que lo calzaba aún vibra. || More iron than sword. It takes great Strength to lift; the stone that wedged it still hums.
+El corazón de bronce de una campana rajada. Sigue sonando por dentro. || The bronze heart of a cracked bell. It still rings inside.
+Fragmento de Fábula || Fable Shard
+Un trozo de página que no arde. Guardado entre escamas mudadas. || A scrap of page that will not burn. Kept among shed scales.
+El equipo guardado pasa a dos manos: no cumple el requisito a una. || Saved gear switched to two hands: it does not meet the one-handed requirement.
+El equipo guardado no era válido: se ha equipado otra configuración. || Saved gear was not valid: another setup has been equipped.
+El equipo guardado no era válido: las armas siguen en el inventario. || Saved gear was not valid: the weapons remain in your inventory.

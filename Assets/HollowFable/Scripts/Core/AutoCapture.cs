@@ -413,6 +413,37 @@ namespace HollowFable.Core
                    && rt.gear.Weapon(sw.guid).upgrade == 3 && rt.flags.Contains(SkillTree.Flag(SkillTree.LlamaII)) && rt.maxManaFlasks == 1,
                    "guardar y cargar conserva FF, nodos, materiales, recompensas, mejoras y pociones");
 
+            // Fase F: equipo ilegal al cargar (requisitos recalculados, inventario y ranuras intactos).
+            var rp = new GearSave();
+            string rc = rp.AddWeapon("MANDOBLE_RUDIMENTARIO"), rs = rp.AddWeapon(GearCatalog.StarterSword);
+            rp.right[0] = rc; rp.right[1] = rs; rp.left[0] = GearSave.Empty;
+            Expect(GearService.Repair(rp, 30) && rp.twoHand && rp.rightIndex == 0 && rp.right[0] == rc, "colosal a una mano con F30: pasa a dos manos con aviso");
+            rp.twoHand = false;
+            Expect(GearService.Repair(rp, 1) && GearService.Evaluate(rp, 1).IsValid && rp.right[0] == rc && rp.weapons.Count == 2 && rp.RightEntry == rs,
+                   "colosal con F1: se equipa otra ranura válida y el colosal sigue en su ranura e inventario");
+            var rq = new GearSave();
+            string rq1 = rq.AddWeapon("MANDOBLE_CAMPANA");
+            for (int i = 0; i < 3; i++) rq.right[i] = rq1;
+            Expect(GearService.Repair(rq, 1) && GearService.Evaluate(rq, 1).IsValid && rq.weapons.Count == 1, "si nada vale: manos vacías y el arma conservada");
+
+            // Fase F: migrar una partida V3.2 (v5) sin perder nada y con los hallazgos ya conseguidos.
+            string path = SaveService.FilePath;
+            byte[] keep = File.Exists(path) ? File.ReadAllBytes(path) : null;
+            string legacy = ("{'version':5,'sceneName':'Atrium','shrineId':'SANT_H_00','progression':{'level':4,'lifeRank':1,'strengthRank':2,"
+                + "'enduranceRank':0,'magicRank':0,'echoes':777,'hpCurrent':-1,'staminaCurrent':-1,'manaCurrent':-1},'hubUnlocked':true,"
+                + "'bosses':['boss_sacristan'],'maxFlasks':4,'flasks':2,'flags':['C_SHIELD','C_ELITE_DEFEATED','WEAPON_+1']}").Replace('\'', '"');
+            File.WriteAllText(path, legacy);
+            bool migrated = SaveService.TryLoad(out var mg);
+            Expect(migrated && mg.version == SaveData.CurrentVersion && mg.progression.echoes == 777 && mg.progression.strengthRank == 2 && mg.progression.level == 4
+                   && mg.maxFlasks == 4 && mg.flags.Count == 3 && mg.bosses.Count == 1 && mg.hubUnlocked,
+                   "v5 → actual: conserva Ecos, nivel, atributos, frascos, flags y jefes");
+            Expect(migrated && mg.gear.items.Contains(GearCatalog.Shield) && mg.gear.Weapon(mg.gear.RightEntry).upgrade == 1 && mg.manaFlasks == 1
+                   && mg.fableShards == 2 && Smithing.Count(mg, Smithing.Iron) == 2 && GearService.Evaluate(mg.gear, 3).IsValid,
+                   "v5 → actual: espada inicial +1, escudo, poción de maná, FF del élite y del Sacristán, hierro y equipo válido");
+            Expect(migrated && File.Exists(path + ".v5.bak"), "la migración deja copia de la partida antigua");
+            foreach (var f in System.IO.Directory.GetFiles(Path.GetDirectoryName(path), Path.GetFileName(path) + ".v*.bak")) File.Delete(f);
+            if (keep != null) File.WriteAllBytes(path, keep); else File.Delete(path);
+
             // Fase C: pulsar / mantener ◯ con el umbral de 0,18 s, sin depender de los fotogramas.
             var th = new TapHold();
             th.Step(true, false, true, 10f);
@@ -1022,7 +1053,27 @@ namespace HollowFable.Core
                 AI.EnemyBrain.ResetAll();
                 Expect(s.HasFlag("C_ELITE_DEFEATED") && (!elite.gameObject.activeSelf || elite.GetComponent<Combat.Damageable>().IsDead),
                        "élite vencido: C_ELITE_DEFEATED guardado y no reaparece al descansar");
+                Expect(s.Data.fableShards == 1 && Smithing.Count(s.Data, Smithing.Iron) == 2 && s.Data.rewards.Contains("C_ELITE_DEFEATED"),
+                       "hallazgo P00 (élite de C05): +1 Fragmento y 2 hierros");
             }
+
+            // Fase F: hallazgos de P00 (arma de ejemplo, hierro, hechizo y daga para el arte).
+            var gp = s.Data.gear;
+            int w0 = gp.weapons.Count;
+            foreach (var id in new[] { "F_P00_RAPIER", "F_P00_IRON", "F_P00_FLAME", "F_P00_DAGGER" })
+            {
+                var r = Find<Relic>(x => x.relicId == id);
+                Expect(r != null && r.gameObject.activeSelf, "hallazgo " + id + " en P00");
+                if (r != null) r.Interact(player);
+            }
+            Expect(gp.weapons.Count == w0 + 2 && gp.items.Contains(GearCatalog.MinorFlame) && gp.left.Contains(GearCatalog.MinorFlame)
+                   && Smithing.Count(s.Data, Smithing.Iron) == 5, "P00 entrega estoque, daga, Llama Menor en una ranura izquierda y 5 hierros en total");
+            var rapier = gp.weapons.Find(w => w.defId == "ESTOQUE_GASTADO");
+            Expect(rapier != null && GearService.AssignSlot(gp, GearService.Strength, true, 1, rapier.guid) && !GearService.AssignSlot(gp, GearService.Strength, true, 0, rapier.guid)
+                   && GearService.Notice.Contains("10"), "el estoque se guarda en una ranura y muestra su requisito (Fuerza 10) sin obligar a cumplirlo");
+            gp.right[1] = GearSave.Unassigned;
+            int wBefore = gp.weapons.Count;
+            Expect(Finds.Grant(s.Data, "F_P00_FLAME") == null && gp.weapons.Count == wBefore, "un hallazgo no se entrega dos veces");
 
             // Sacristán Ciego (C07): la derrota abre C07→C08, no el rito.
             var bossGate = Find<FlagGate>(g => g.gateId == "C_BOSS_DEFEATED");
@@ -1041,7 +1092,7 @@ namespace HollowFable.Core
             Expect(!bossGate.blocker.activeSelf && riteGate.blocker.activeSelf, "vencer abre C07→C08; C08→C09 sigue cerrado hasta el rito");
             Expect(SaveService.TryLoad(out var afterBoss) && afterBoss.fables.Exists(f => f.id == "P00" && f.bossResolved && !f.resolutionCommitted)
                    && afterBoss.bosses.Contains("boss_sacristan"), "la derrota se guarda al momento, aparte de la reparación");
-            Expect(afterBoss.fableShards == 1 && afterBoss.rewards.Contains("FF_boss_sacristan"), "Sacristán: +1 Fragmento de Fábula, guardado");
+            Expect(afterBoss.fableShards == 2 && afterBoss.rewards.Contains("FF_boss_sacristan"), "Sacristán: +1 Fragmento de Fábula, guardado");
             AI.EnemyBrain.ResetAll();
             Expect(!boss.gameObject.activeSelf || boss.GetComponent<Combat.Damageable>().IsDead, "el jefe no reaparece al descansar");
 
@@ -1261,6 +1312,18 @@ namespace HollowFable.Core
                 ChoiceMenu.Pick(3);
                 Expect(!ChoiceMenu.IsOpen, "despedirse de Osric");
             }
+
+            // Fase F: hallazgos de P01 (cofre de V04, colosal y piedra de la torre, núcleo y nido de la serpiente).
+            int ff0 = s.Data.fableShards;
+            foreach (var id in new[] { "V_CHEST_V04", "F_P01_COLOSSAL", "F_P01_CORE", "F_P01_NEST" })
+            {
+                var r = Find<Relic>(x => x.relicId == id);
+                Expect(r != null, "hallazgo " + id + " en P01");
+                if (r != null) r.Interact(player);
+            }
+            Expect(s.Data.fableShards == ff0 + 2 && Smithing.Count(s.Data, Smithing.Stone) == 3 && Smithing.Count(s.Data, Smithing.Core) == 1
+                   && s.Data.gear.weapons.Exists(w => w.defId == "MANDOBLE_RUDIMENTARIO"),
+                   "P01 entrega 2 FF (cofre y nido), 3 piedras, el núcleo y un colosal bloqueado");
 
             var token = Find<Relic>(r => r.relicId == "V_TOKEN_PICKED");
             var villager = Find<DialogueNPC>(n => n.displayName == "Aldeana");
