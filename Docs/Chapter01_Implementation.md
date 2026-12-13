@@ -278,3 +278,15 @@ El capítulo I queda construido hasta P01. Según la especificación, no se desa
 Las fases de la V3.3 (equipo, controles, carga, salto, consumibles, herrero) se documentan en
 `Docs/V3.3_Auditoria.md`. Fase C: mapa de controles nuevo (◯ esquiva/sprint, ✕ salto, L1 parry, L2 especial,
 cruceta de equipo), parry con tiempos de la especificación y L2 con hechizo, arte o sinergia.
+
+## Construcción maestra de P00 y modelos 3D CAP01 / CAP02 / CAP05
+
+- **Modelos 3D exportados con esqueleto desde Blender (`ArtSource/export_mobs.py`)**:
+  - `CAP01_Peregrino` (`cap01_peregrino.hfskin.json`, 4 368 triángulos, 1,90 m) sustituye a `Enemigo_Hueco`.
+  - `CAP02_Polilla` (`cap02_polilla.hfskin.json`, 2 820 triángulos, `FuneralMoth.cs`) añade fauna neutral ambiental.
+  - `CAP05_TumbaErrante` (`cap05_tumba.hfskin.json`, 5 500 triángulos, 2,60 m) sustituye a `Enemigo_HuecoDesfigurado` (élite único de `C05` y enemigo mayor de `C06`).
+- **Arquitectura maestra de `P00 — La Capilla del Silencio` (`SilentChapel.unity`)**:
+  - Generada íntegramente desde `Docs/Chapter01/THE_HOLLOW_FABLE_P00_Arquitectura_Layout_v1.json` (`HF_P00_ARCH_1`, `120 × 216 m`) mediante `HollowFableBuilder.ChapelArch.cs`, `HollowFableBuilder.ChapelContent.cs` y `RetroAssetKit.Chapel.cs`.
+  - 13 estancias (`C00..C09` y `C-S1..C-S3`), 13 enlaces (`L00..L12`), 5 transiciones (`R00`, `R01`, `E04` y `E05` de 15 peldaños con rampa física continua, y `R08`), 78 `wallRuns`, arcos de 6 facetas, bóvedas de cañón de 8 paños, claustro abierto `C02` con árbol-raíz monumental y lámina de agua `CloisterWater`, 3 arcos transversales en `C06`, 116 objetos diegéticos, 5 cierres animados (`FlagGate` suave de 1,5 s y `BossFogGate` en `Z = 142`), 17 anclas + los 4 hallazgos V3.3 (`BuildFindsP00`), 6 spawns seguros y 12 actores (`CAP01–CAP06`, `WalkingWick` y `B01` Sacristán Ciego de `4,2 m` con `RitualDecoyBowl`).
+  - Estándar visual N64 / CGI 1996–2001 liso (`URP/Simple Lit`, texturas `RGBA32 Uncompressed` `Bilinear`/`Trilinear`, UVs en metros reales y presupuesto estricto verificado `≤ 4` luces puntuales URP solapadas por malla).
+- **Comprobación**: auditoría estática `Logs/p00_master_audit.txt` (`errores_auditoria: 0`), recorrido fotográfico `-hfChapelShots` en dos rondas de autocrítica visual y `sh tools/regenerar.sh --qa` con **0 errores y 248 QA OK** (~165 FPS).

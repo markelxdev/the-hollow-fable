@@ -134,19 +134,30 @@ namespace HollowFable.EditorTools
             Lever(world, "C_SHORTCUT_LEVER", "C_GATE_SHORTCUT", "La reja de la escalera baja hacia el Claustro. Atajo abierto.");
 
             var enemies = Node("Enemigos", world, Vector3.zero).transform;
-            // CAP01 peregrino aislado (C02) y CAP03 acólitos del osario (C03). Placeholders con el rig del Hueco.
+            // CAP01 peregrino aislado (C02) y CAP03 acólitos del osario (C03).
             Enemy(enemies, _pHollow, "CAP01_Peregrino", new Vector3(68, 0, 60), 200f);
             Enemy(enemies, _pHollow, "CAP03_Acolito", new Vector3(54, 0, 96), 160f);
             Enemy(enemies, _pHollow, "CAP03_Acolito", new Vector3(67, 0, 94), 200f);
             // CAP06 corista y peregrino en el corredor (C06).
             Enemy(enemies, _pBrute, "CAP06_Corista", new Vector3(57, 0, 119), 180f);
             Enemy(enemies, _pHollow, "CAP01_Peregrino", new Vector3(64, 0, 113), 180f);
-            // CAP05 élite opcional en el nicho (C05): único, no reaparece.
+            // CAP05 élite opcional en el nicho (C05): Tumba Errante, único, no reaparece.
             var elite = Enemy(enemies, _pBrute, "CAP05_SepulcroDeParpados", new Vector3(96, 0, 93), 270f);
-            elite.transform.localScale = Vector3.one * 1.25f;
+            elite.transform.localScale = Vector3.one * 1.05f;
             elite.GetComponent<Damageable>().maxHealth *= 2.2f;
             elite.GetComponent<EnemyBrain>().echoReward = 350;
             elite.AddComponent<UniqueEnemy>().flagId = "C_ELITE_DEFEATED";
+
+            // CAP02 Polillas Funerarias (fauna ambiental neutral en C02 Claustro y C05 Nicho).
+            var fauna = Node("Fauna", world, Vector3.zero).transform;
+            var moth1 = Place(_pMoth, fauna, new Vector3(47, 0, 52), 45f);
+            moth1.name = "CAP02_PolillaClaustro";
+            var moth2 = Place(_pMoth, fauna, new Vector3(55, 0, 55), 140f);
+            moth2.name = "CAP02_PolillaPatio";
+            moth2.GetComponent<FuneralMoth>().hoverHeight = 2.0f;
+            var moth3 = Place(_pMoth, fauna, new Vector3(90, 0, 86), 310f);
+            moth3.name = "CAP02_PolillaNicho";
+            moth3.GetComponent<FuneralMoth>().orbitRadius = 1.0f;
 
             // C07: Sacristán Ciego entre cuatro columnas.
             var arena = Node("Catedral", world, new Vector3(60, 0, 161)).transform;

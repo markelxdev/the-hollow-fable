@@ -1,0 +1,5925 @@
+{
+  "schema": "HF_P00_ARCH_1",
+  "units": "m",
+  "axis": "Unity X east, Y up, Z north; yaw 0 north; local SW origin",
+  "extentXZ": [
+    0,
+    0,
+    120,
+    216
+  ],
+  "status": "proposed detailed game architecture; no construction certification or Unity runtime tests",
+  "rooms": [
+    {
+      "id": "C00",
+      "title": "Cripta del despertar",
+      "center": [
+        60,
+        -4,
+        15
+      ],
+      "sizeXZ": [
+        22,
+        22
+      ],
+      "role": "spawn",
+      "notes": "Sarcófago (60,-4,12); aparición (60,-4,15).",
+      "yaw": 0,
+      "bounds": [
+        49.0,
+        4.0,
+        71.0,
+        26.0
+      ],
+      "floorY": -4,
+      "clearHeight": 5.5,
+      "springHeight": 3.8,
+      "wallThickness": 0.65,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 4,
+      "openings": [
+        {
+          "link": "L00",
+          "side": "N",
+          "centerXZ": [
+            60,
+            26
+          ],
+          "width": 5,
+          "height": 4,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "SARC_C00",
+        "GRAVE_STONE",
+        "PRACTICE_WOOD",
+        "C00_CANDLE1",
+        "C00_CANDLE2"
+      ],
+      "surfaceOverrides": [
+        "R00"
+      ],
+      "design": {
+        "architecture": "Piedra húmeda, losa grande y bóveda baja",
+        "lightAudio": "Azul profundo en arco N; 2 velas ámbar; silencio/goteo",
+        "play": "No enemigos. Sarcófago detrás del spawn; salida N única."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ]
+    },
+    {
+      "id": "C01",
+      "title": "Umbral de las raíces",
+      "center": [
+        60,
+        -3,
+        34
+      ],
+      "sizeXZ": [
+        14,
+        10
+      ],
+      "role": "main",
+      "notes": "Escudo al este; primer tutorial.",
+      "yaw": 0,
+      "bounds": [
+        53.0,
+        29.0,
+        67.0,
+        39.0
+      ],
+      "floorY": -3,
+      "clearHeight": 5,
+      "springHeight": 3.6,
+      "wallThickness": 0.65,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 4,
+      "openings": [
+        {
+          "link": "L00",
+          "side": "S",
+          "centerXZ": [
+            60,
+            29
+          ],
+          "width": 5,
+          "height": 4,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        },
+        {
+          "link": "L01",
+          "side": "N",
+          "centerXZ": [
+            60,
+            39
+          ],
+          "width": 5,
+          "height": 4,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "SHIELD_CORPSE",
+        "ROOT_L",
+        "ROOT_R"
+      ],
+      "surfaceOverrides": [
+        "R01"
+      ],
+      "design": {
+        "architecture": "Piedra y raíces facetadas a ambos lados",
+        "lightAudio": "Azul en salida; primera madera arrastrada",
+        "play": "Cadáver inerte, escudo; rampas R00/R01. Sin salto obligatorio."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ]
+    },
+    {
+      "id": "C02",
+      "title": "Claustro inundado",
+      "center": [
+        60,
+        0,
+        56
+      ],
+      "sizeXZ": [
+        40,
+        28
+      ],
+      "role": "main",
+      "notes": "Agua decorativa somera; peregrino aislado.",
+      "yaw": 0,
+      "bounds": [
+        40.0,
+        42.0,
+        80.0,
+        70.0
+      ],
+      "floorY": 0,
+      "clearHeight": 4.5,
+      "springHeight": 3.1,
+      "wallThickness": 0.7,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "open_cloister_with_side_galleries",
+      "vaultSegments": 8,
+      "referencePage": 5,
+      "openings": [
+        {
+          "link": "L01",
+          "side": "S",
+          "centerXZ": [
+            60,
+            42
+          ],
+          "width": 5,
+          "height": 4,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        },
+        {
+          "link": "L02",
+          "side": "W",
+          "centerXZ": [
+            40,
+            56
+          ],
+          "width": 5,
+          "height": 3.8,
+          "shape": "faceted_arch",
+          "jambHeight": 3.0999999999999996
+        },
+        {
+          "link": "L03",
+          "side": "N",
+          "centerXZ": [
+            60,
+            70
+          ],
+          "width": 5,
+          "height": 4.2,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "WATER_BASIN",
+        "ARC_W1",
+        "ARC_W2",
+        "ARC_W3",
+        "ARC_W4",
+        "ARC_E1",
+        "ARC_E2",
+        "ARC_E3",
+        "ARC_E4",
+        "ROOT_OVERHEAD",
+        "EPITAPH",
+        "MOTH_CANDLE",
+        "PICKUP_C02"
+      ],
+      "surfaceOverrides": [
+        "R01"
+      ],
+      "design": {
+        "architecture": "Patio con dos arcadas, agua plana y raíces",
+        "lightAudio": "Azul frío, velas, aleteo, goteo",
+        "play": "Agua decorativa sin ralentizar; paso seco y orante neutral."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ],
+      "specialGeometry": {
+        "waterBounds": [
+          53,
+          48,
+          67,
+          66
+        ],
+        "visualDepth": 0.15,
+        "walkableY": 0,
+        "dryStrips": [
+          13,
+          13
+        ],
+        "sideArcades": {
+          "pierWidth": 0.9,
+          "pierCentersX": [
+            47,
+            73
+          ],
+          "pierCentersZ": [
+            46,
+            51,
+            61,
+            66
+          ],
+          "archHeadY": 4.5
+        },
+        "openRoofXZ": [
+          49,
+          43,
+          71,
+          69
+        ]
+      }
+    },
+    {
+      "id": "C-S1",
+      "title": "S1 • Claustro",
+      "center": [
+        26,
+        0,
+        56
+      ],
+      "sizeXZ": [
+        14,
+        14
+      ],
+      "role": "sanctuary",
+      "notes": "Primer descanso; acceso al atajo.",
+      "yaw": 0,
+      "bounds": [
+        19.0,
+        49.0,
+        33.0,
+        63.0
+      ],
+      "floorY": 0,
+      "clearHeight": 5,
+      "springHeight": 3.6,
+      "wallThickness": 0.65,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 6,
+      "openings": [
+        {
+          "link": "L02",
+          "side": "E",
+          "centerXZ": [
+            33,
+            56
+          ],
+          "width": 5,
+          "height": 3.8,
+          "shape": "faceted_arch",
+          "jambHeight": 3.0999999999999996
+        },
+        {
+          "link": "L05",
+          "side": "N",
+          "centerXZ": [
+            26,
+            63
+          ],
+          "width": 5,
+          "height": 4,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "SANT_C_01_BASE",
+        "SANT_C_01_FLAME",
+        "SANT_C_01_CANDLE1",
+        "SANT_C_01_CANDLE2",
+        "SANT_C_01_CANDLE3",
+        "SANT_C_01_CANDLE4"
+      ],
+      "surfaceOverrides": [],
+      "design": {
+        "architecture": "Cámara baja, plataforma ritual y reja N",
+        "lightAudio": "Ámbar, cuatro notas de órgano",
+        "play": "Acceso real al E desde C02; atajo al N cerrado inicialmente."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ]
+    },
+    {
+      "id": "C03",
+      "title": "Osario",
+      "center": [
+        60,
+        0,
+        91
+      ],
+      "sizeXZ": [
+        36,
+        26
+      ],
+      "role": "main",
+      "notes": "Campana menor y reja; acólitos.",
+      "yaw": 0,
+      "bounds": [
+        42.0,
+        78.0,
+        78.0,
+        104.0
+      ],
+      "floorY": 0,
+      "clearHeight": 6.5,
+      "springHeight": 4.5,
+      "wallThickness": 0.75,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 7,
+      "openings": [
+        {
+          "link": "L03",
+          "side": "S",
+          "centerXZ": [
+            60,
+            78
+          ],
+          "width": 5,
+          "height": 4.2,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        },
+        {
+          "link": "L04",
+          "side": "W",
+          "centerXZ": [
+            42,
+            91
+          ],
+          "width": 5,
+          "height": 3.8,
+          "shape": "faceted_arch",
+          "jambHeight": 3.0999999999999996
+        },
+        {
+          "link": "L06",
+          "side": "E",
+          "centerXZ": [
+            78,
+            91
+          ],
+          "width": 5,
+          "height": 4,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        },
+        {
+          "link": "L07",
+          "side": "N",
+          "centerXZ": [
+            60,
+            104
+          ],
+          "width": 5,
+          "height": 4.2,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "OSS_PIER1",
+        "OSS_PIER2",
+        "OSS_PIER3",
+        "OSS_PIER4",
+        "BELL_MINOR_FRAME",
+        "BELL_MINOR",
+        "LECTERN",
+        "NICHE_W_80.8_0.65",
+        "NICHE_W_80.8_2.2",
+        "NICHE_W_83.5_0.65",
+        "NICHE_W_83.5_2.2",
+        "NICHE_W_87.0_0.65",
+        "NICHE_W_87.0_2.2",
+        "NICHE_W_94.8_0.65",
+        "NICHE_W_94.8_2.2",
+        "NICHE_W_98.4_0.65",
+        "NICHE_W_98.4_2.2",
+        "NICHE_W_101.2_0.65",
+        "NICHE_W_101.2_2.2",
+        "NICHE_E_80.8_0.65",
+        "NICHE_E_80.8_2.2",
+        "NICHE_E_83.5_0.65",
+        "NICHE_E_83.5_2.2",
+        "NICHE_E_87.0_0.65",
+        "NICHE_E_87.0_2.2",
+        "NICHE_E_94.8_0.65",
+        "NICHE_E_94.8_2.2",
+        "NICHE_E_98.4_0.65",
+        "NICHE_E_98.4_2.2",
+        "NICHE_E_101.2_0.65",
+        "NICHE_E_101.2_2.2"
+      ],
+      "surfaceOverrides": [],
+      "design": {
+        "architecture": "Nichos a dos alturas, 4 pilares, campana",
+        "lightAudio": "Gris azul, bronce y cera; eco de cadena",
+        "play": "Zona de duelo central 12×16; acceso C04 oeste, C05 este."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ],
+      "specialGeometry": {
+        "duelBounds": [
+          54,
+          83,
+          66,
+          99
+        ],
+        "niches": "two levels, 12 per wall; avoid W/E door span z88.5..93.5"
+      }
+    },
+    {
+      "id": "C04",
+      "title": "Sacristía",
+      "center": [
+        26,
+        3,
+        91
+      ],
+      "sizeXZ": [
+        14,
+        14
+      ],
+      "role": "shortcut",
+      "notes": "Escalera descendente hasta S1.",
+      "yaw": 0,
+      "bounds": [
+        19.0,
+        84.0,
+        33.0,
+        98.0
+      ],
+      "floorY": 3,
+      "clearHeight": 4.5,
+      "springHeight": 3.4,
+      "wallThickness": 0.65,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 8,
+      "openings": [
+        {
+          "link": "L04",
+          "side": "E",
+          "centerXZ": [
+            33,
+            91
+          ],
+          "width": 5,
+          "height": 3.8,
+          "shape": "faceted_arch",
+          "jambHeight": 3.0999999999999996
+        },
+        {
+          "link": "L05",
+          "side": "S",
+          "centerXZ": [
+            26,
+            84
+          ],
+          "width": 5,
+          "height": 4,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "LEVER_PLINTH",
+        "TABLE",
+        "SHELF"
+      ],
+      "surfaceOverrides": [],
+      "design": {
+        "architecture": "Sacristía de servicio, madera y palanca",
+        "lightAudio": "Ámbar tenue, azul desde escalera",
+        "play": "Y+3; retorno físico por E05; reja al pie."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ]
+    },
+    {
+      "id": "C05",
+      "title": "Nicho de los párpados",
+      "center": [
+        94,
+        0,
+        91
+      ],
+      "sizeXZ": [
+        18,
+        18
+      ],
+      "role": "optional",
+      "notes": "Élite CAP05; salida por el mismo lado.",
+      "yaw": 0,
+      "bounds": [
+        85.0,
+        82.0,
+        103.0,
+        100.0
+      ],
+      "floorY": 0,
+      "clearHeight": 5.5,
+      "springHeight": 3.8,
+      "wallThickness": 0.7,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 9,
+      "openings": [
+        {
+          "link": "L06",
+          "side": "W",
+          "centerXZ": [
+            85,
+            91
+          ],
+          "width": 5,
+          "height": 4,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "ELITE_PEDESTAL",
+        "OPTIONAL_REWARD",
+        "C05_CANDLE1",
+        "C05_CANDLE2",
+        "C05_CANDLE3"
+      ],
+      "surfaceOverrides": [],
+      "design": {
+        "architecture": "Cámara desnuda gris violeta, pedestal E",
+        "lightAudio": "Luz oblicua, raspado mineral",
+        "play": "CAP05 sarcófago con patas, no animal. Salida O libre."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ],
+      "specialGeometry": {
+        "duelCircleXZ": [
+          93,
+          91
+        ],
+        "diameter": 12,
+        "westExitAlwaysClear": true
+      }
+    },
+    {
+      "id": "C06",
+      "title": "Corredor violeta",
+      "center": [
+        60,
+        0,
+        116
+      ],
+      "sizeXZ": [
+        22,
+        14
+      ],
+      "role": "main",
+      "notes": "Corista y peregrino; puerta funeraria.",
+      "yaw": 0,
+      "bounds": [
+        49.0,
+        109.0,
+        71.0,
+        123.0
+      ],
+      "floorY": 0,
+      "clearHeight": 7,
+      "springHeight": 4.6,
+      "wallThickness": 0.75,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 10,
+      "openings": [
+        {
+          "link": "L07",
+          "side": "S",
+          "centerXZ": [
+            60,
+            109
+          ],
+          "width": 5,
+          "height": 4.2,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        },
+        {
+          "link": "L08",
+          "side": "N",
+          "centerXZ": [
+            60,
+            123
+          ],
+          "width": 5,
+          "height": 4.2,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "VIO_ARCH1W",
+        "VIO_ARCH1E",
+        "VIO_ARCH2W",
+        "VIO_ARCH2E",
+        "VIO_ARCH3W",
+        "VIO_ARCH3E",
+        "VIO_WINDOW1",
+        "VIO_WINDOW2",
+        "DOOR_RELIEF"
+      ],
+      "surfaceOverrides": [],
+      "design": {
+        "architecture": "Tres arcos transversales, vidrieras O",
+        "lightAudio": "Violeta ritual; canto desafinado",
+        "play": "Reja funcional al S; arco N abierto, relieve decorativo."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ]
+    },
+    {
+      "id": "C-S2",
+      "title": "S2 • Antesala",
+      "center": [
+        60,
+        0,
+        134
+      ],
+      "sizeXZ": [
+        16,
+        12
+      ],
+      "role": "sanctuary",
+      "notes": "Reintento del Sacristán.",
+      "yaw": 0,
+      "bounds": [
+        52.0,
+        128.0,
+        68.0,
+        140.0
+      ],
+      "floorY": 0,
+      "clearHeight": 5.5,
+      "springHeight": 3.8,
+      "wallThickness": 0.65,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 11,
+      "openings": [
+        {
+          "link": "L08",
+          "side": "S",
+          "centerXZ": [
+            60,
+            128
+          ],
+          "width": 5,
+          "height": 4.2,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        },
+        {
+          "link": "L09",
+          "side": "N",
+          "centerXZ": [
+            60,
+            140
+          ],
+          "width": 7,
+          "height": 4.8,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "SANT_C_02_BASE",
+        "SANT_C_02_FLAME",
+        "SANT_C_02_CANDLE1",
+        "SANT_C_02_CANDLE2",
+        "SANT_C_02_CANDLE3",
+        "SANT_C_02_CANDLE4"
+      ],
+      "surfaceOverrides": [],
+      "design": {
+        "architecture": "Cámara vacía, santuario lateral, niebla N",
+        "lightAudio": "Ámbar y violeta separados; respiración",
+        "play": "Ancla SANT_C_02 canónica; base visual desplazada a O."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ]
+    },
+    {
+      "id": "C07",
+      "title": "Catedral violeta",
+      "center": [
+        60,
+        0,
+        161
+      ],
+      "sizeXZ": [
+        42,
+        38
+      ],
+      "role": "boss",
+      "notes": "Sacristán Ciego; cuatro columnas.",
+      "yaw": 0,
+      "bounds": [
+        39.0,
+        142.0,
+        81.0,
+        180.0
+      ],
+      "floorY": 0,
+      "clearHeight": 14,
+      "springHeight": 9,
+      "wallThickness": 1.0,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 12,
+      "openings": [
+        {
+          "link": "L09",
+          "side": "S",
+          "centerXZ": [
+            60,
+            142
+          ],
+          "width": 7,
+          "height": 4.8,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        },
+        {
+          "link": "L10",
+          "side": "N",
+          "centerXZ": [
+            60,
+            180
+          ],
+          "width": 7,
+          "height": 4.8,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "NAVE_PIER1",
+        "NAVE_PIER2",
+        "NAVE_PIER3",
+        "NAVE_PIER4",
+        "NAVE_WINDOW_W1",
+        "NAVE_WINDOW_W2",
+        "NAVE_WINDOW_W3",
+        "NAVE_WINDOW_E1",
+        "NAVE_WINDOW_E2",
+        "NAVE_WINDOW_E3",
+        "BOWL_1",
+        "BOWL_2"
+      ],
+      "surfaceOverrides": [],
+      "design": {
+        "architecture": "Nave alta, cuatro pilares, 6 vitrales",
+        "lightAudio": "Violeta y bronce; coro espaciado",
+        "play": "Perímetro libre ≥5 m. B01 4,2 m; cuencos laterales."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ],
+      "specialGeometry": {
+        "perimeterClearMin": 5,
+        "naveWidthBetweenInnerPierFaces": 22.5,
+        "bossEntry": [
+          60,
+          0,
+          145
+        ],
+        "bossStart": [
+          60,
+          0,
+          169
+        ],
+        "bossLockOnY": [
+          2.4,
+          3.8
+        ]
+      }
+    },
+    {
+      "id": "C08",
+      "title": "Altar funerario",
+      "center": [
+        60,
+        1,
+        187
+      ],
+      "sizeXZ": [
+        24,
+        12
+      ],
+      "role": "repair",
+      "notes": "Campana de conclusión y pasaje.",
+      "yaw": 0,
+      "bounds": [
+        48.0,
+        181.0,
+        72.0,
+        193.0
+      ],
+      "floorY": 1,
+      "clearHeight": 6,
+      "springHeight": 4.2,
+      "wallThickness": 0.75,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 13,
+      "openings": [
+        {
+          "link": "L10",
+          "side": "S",
+          "centerXZ": [
+            60,
+            181
+          ],
+          "width": 7,
+          "height": 4.8,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        },
+        {
+          "link": "L11",
+          "side": "E",
+          "centerXZ": [
+            72,
+            187
+          ],
+          "width": 5,
+          "height": 3.8,
+          "shape": "faceted_arch",
+          "jambHeight": 3.0999999999999996
+        },
+        {
+          "link": "L12",
+          "side": "N",
+          "centerXZ": [
+            60,
+            193
+          ],
+          "width": 5,
+          "height": 4.2,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "ALTAR_PLINTH_W",
+        "ALTAR_PLINTH_E",
+        "FINAL_BELL_FRAME",
+        "FINAL_BELL_MESH",
+        "ALTAR_CANDLE1",
+        "ALTAR_CANDLE2",
+        "ALTAR_CANDLE3",
+        "ALTAR_CANDLE4",
+        "FRESCO_1",
+        "FRESCO_2"
+      ],
+      "surfaceOverrides": [
+        "R08"
+      ],
+      "design": {
+        "architecture": "Estrado lateral, campana en eje, fresco partido",
+        "lightAudio": "Oro envejecido; 2 s silencio tras rito",
+        "play": "R08 salva +1 m. Campana antes del acceso C09."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ]
+    },
+    {
+      "id": "C-S3",
+      "title": "S3 • Sacristía final",
+      "center": [
+        94,
+        1,
+        187
+      ],
+      "sizeXZ": [
+        14,
+        12
+      ],
+      "role": "sanctuary",
+      "notes": "Solo tras derrota; no completa P00.",
+      "yaw": 0,
+      "bounds": [
+        87.0,
+        181.0,
+        101.0,
+        193.0
+      ],
+      "floorY": 1,
+      "clearHeight": 4.5,
+      "springHeight": 3.4,
+      "wallThickness": 0.65,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 14,
+      "openings": [
+        {
+          "link": "L11",
+          "side": "W",
+          "centerXZ": [
+            87,
+            187
+          ],
+          "width": 5,
+          "height": 3.8,
+          "shape": "faceted_arch",
+          "jambHeight": 3.0999999999999996
+        }
+      ],
+      "objects": [
+        "SANT_C_03_BASE",
+        "SANT_C_03_FLAME",
+        "SANT_C_03_CANDLE1",
+        "SANT_C_03_CANDLE2",
+        "SANT_C_03_CANDLE3",
+        "SANT_C_03_CANDLE4",
+        "FINAL_SHELF",
+        "FINAL_BENCH",
+        "FINAL_BANNER"
+      ],
+      "surfaceOverrides": [],
+      "design": {
+        "architecture": "Estantes, banco y estandarte violeta",
+        "lightAudio": "Ámbar, órgano muy tenue",
+        "play": "Refugio opcional posterior al jefe; no completa P00."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ]
+    },
+    {
+      "id": "C09",
+      "title": "Marco de salida",
+      "center": [
+        60,
+        1,
+        205
+      ],
+      "sizeXZ": [
+        18,
+        12
+      ],
+      "role": "portal",
+      "notes": "Cruce al Atrio; confirmación de P00.",
+      "yaw": 0,
+      "bounds": [
+        51.0,
+        199.0,
+        69.0,
+        211.0
+      ],
+      "floorY": 1,
+      "clearHeight": 6,
+      "springHeight": 4.2,
+      "wallThickness": 0.75,
+      "floorSlabThickness": 0.35,
+      "roofThickness": 0.45,
+      "roofType": "faceted_barrel_vault_along_Z",
+      "vaultSegments": 8,
+      "referencePage": 15,
+      "openings": [
+        {
+          "link": "L12",
+          "side": "S",
+          "centerXZ": [
+            60,
+            199
+          ],
+          "width": 5,
+          "height": 4.2,
+          "shape": "faceted_arch",
+          "jambHeight": 3.2
+        }
+      ],
+      "objects": [
+        "FRAME_MESH",
+        "FRAME_PAINT",
+        "FRAME_CANDLE1",
+        "FRAME_CANDLE2"
+      ],
+      "surfaceOverrides": [],
+      "design": {
+        "architecture": "Sala desnuda, marco dorado en muro N",
+        "lightAudio": "Óleo cálido contra azul grisáceo",
+        "play": "Interacción explícita, no TP automático; retorno yaw180."
+      },
+      "fogRangeMeters": [
+        22,
+        55
+      ],
+      "materialIds": [
+        "STONE_WET",
+        "STONE_FLOOR",
+        "IRON_DARK",
+        "BRONZE_OLD",
+        "WOOD_DULL",
+        "CLOTH_VIOLET"
+      ],
+      "specialGeometry": {
+        "interactionAnchor": [
+          60,
+          1,
+          209
+        ],
+        "interactionDistance": [
+          1.8,
+          2.0
+        ],
+        "return": [
+          60,
+          1,
+          201
+        ]
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "L00",
+      "a": "C00",
+      "b": "C01",
+      "startXZ": [
+        60,
+        26
+      ],
+      "endXZ": [
+        60,
+        29
+      ],
+      "bounds": [
+        57.5,
+        26,
+        62.5,
+        29
+      ],
+      "length": 3.0,
+      "clearWidth": 5,
+      "clearHeight": 4,
+      "wallThickness": 0.65,
+      "gate": null,
+      "kind": "main",
+      "floorYStart": -4,
+      "floorYEnd": -3,
+      "floorProfileAlongAxis": [
+        [
+          26,
+          -3.6
+        ],
+        [
+          29,
+          -3
+        ]
+      ],
+      "axis": "Z"
+    },
+    {
+      "id": "L01",
+      "a": "C01",
+      "b": "C02",
+      "startXZ": [
+        60,
+        39
+      ],
+      "endXZ": [
+        60,
+        42
+      ],
+      "bounds": [
+        57.5,
+        39,
+        62.5,
+        42
+      ],
+      "length": 3.0,
+      "clearWidth": 5,
+      "clearHeight": 4,
+      "wallThickness": 0.65,
+      "gate": null,
+      "kind": "main",
+      "floorYStart": -3,
+      "floorYEnd": 0,
+      "floorProfileAlongAxis": [
+        [
+          39,
+          -2.25
+        ],
+        [
+          42,
+          -1.5
+        ]
+      ],
+      "axis": "Z"
+    },
+    {
+      "id": "L02",
+      "a": "C02",
+      "b": "C-S1",
+      "startXZ": [
+        40,
+        56
+      ],
+      "endXZ": [
+        33,
+        56
+      ],
+      "bounds": [
+        33,
+        53.5,
+        40,
+        58.5
+      ],
+      "length": 7.0,
+      "clearWidth": 5,
+      "clearHeight": 3.8,
+      "wallThickness": 0.65,
+      "gate": null,
+      "kind": "branch",
+      "floorYStart": 0,
+      "floorYEnd": 0,
+      "floorProfileAlongAxis": [
+        [
+          40,
+          0
+        ],
+        [
+          33,
+          0
+        ]
+      ],
+      "axis": "X"
+    },
+    {
+      "id": "L03",
+      "a": "C02",
+      "b": "C03",
+      "startXZ": [
+        60,
+        70
+      ],
+      "endXZ": [
+        60,
+        78
+      ],
+      "bounds": [
+        57.5,
+        70,
+        62.5,
+        78
+      ],
+      "length": 8.0,
+      "clearWidth": 5,
+      "clearHeight": 4.2,
+      "wallThickness": 0.65,
+      "gate": null,
+      "kind": "main",
+      "floorYStart": 0,
+      "floorYEnd": 0,
+      "floorProfileAlongAxis": [
+        [
+          70,
+          0
+        ],
+        [
+          78,
+          0
+        ]
+      ],
+      "axis": "Z"
+    },
+    {
+      "id": "L04",
+      "a": "C03",
+      "b": "C04",
+      "startXZ": [
+        42,
+        91
+      ],
+      "endXZ": [
+        33,
+        91
+      ],
+      "bounds": [
+        33,
+        88.5,
+        42,
+        93.5
+      ],
+      "length": 9.0,
+      "clearWidth": 5,
+      "clearHeight": 3.8,
+      "wallThickness": 0.65,
+      "gate": null,
+      "kind": "shortcut",
+      "floorYStart": 0,
+      "floorYEnd": 3,
+      "floorProfileAlongAxis": [
+        [
+          42,
+          0
+        ],
+        [
+          40.5,
+          0
+        ],
+        [
+          34.5,
+          3
+        ],
+        [
+          33,
+          3
+        ]
+      ],
+      "axis": "X"
+    },
+    {
+      "id": "L05",
+      "a": "C04",
+      "b": "C-S1",
+      "startXZ": [
+        26,
+        84
+      ],
+      "endXZ": [
+        26,
+        63
+      ],
+      "bounds": [
+        23.5,
+        63,
+        28.5,
+        84
+      ],
+      "length": 21.0,
+      "clearWidth": 5,
+      "clearHeight": 4,
+      "wallThickness": 0.65,
+      "gate": "C_GATE_SHORTCUT",
+      "kind": "shortcut",
+      "floorYStart": 3,
+      "floorYEnd": 0,
+      "floorProfileAlongAxis": [
+        [
+          84,
+          3
+        ],
+        [
+          80,
+          3
+        ],
+        [
+          74,
+          0
+        ],
+        [
+          63,
+          0
+        ]
+      ],
+      "axis": "Z"
+    },
+    {
+      "id": "L06",
+      "a": "C03",
+      "b": "C05",
+      "startXZ": [
+        78,
+        91
+      ],
+      "endXZ": [
+        85,
+        91
+      ],
+      "bounds": [
+        78,
+        88.5,
+        85,
+        93.5
+      ],
+      "length": 7.0,
+      "clearWidth": 5,
+      "clearHeight": 4,
+      "wallThickness": 0.65,
+      "gate": null,
+      "kind": "optional",
+      "floorYStart": 0,
+      "floorYEnd": 0,
+      "floorProfileAlongAxis": [
+        [
+          78,
+          0
+        ],
+        [
+          85,
+          0
+        ]
+      ],
+      "axis": "X"
+    },
+    {
+      "id": "L07",
+      "a": "C03",
+      "b": "C06",
+      "startXZ": [
+        60,
+        104
+      ],
+      "endXZ": [
+        60,
+        109
+      ],
+      "bounds": [
+        57.5,
+        104,
+        62.5,
+        109
+      ],
+      "length": 5.0,
+      "clearWidth": 5,
+      "clearHeight": 4.2,
+      "wallThickness": 0.65,
+      "gate": "C_GATE_BELL",
+      "kind": "main",
+      "floorYStart": 0,
+      "floorYEnd": 0,
+      "floorProfileAlongAxis": [
+        [
+          104,
+          0
+        ],
+        [
+          109,
+          0
+        ]
+      ],
+      "axis": "Z"
+    },
+    {
+      "id": "L08",
+      "a": "C06",
+      "b": "C-S2",
+      "startXZ": [
+        60,
+        123
+      ],
+      "endXZ": [
+        60,
+        128
+      ],
+      "bounds": [
+        57.5,
+        123,
+        62.5,
+        128
+      ],
+      "length": 5.0,
+      "clearWidth": 5,
+      "clearHeight": 4.2,
+      "wallThickness": 0.65,
+      "gate": null,
+      "kind": "main",
+      "floorYStart": 0,
+      "floorYEnd": 0,
+      "floorProfileAlongAxis": [
+        [
+          123,
+          0
+        ],
+        [
+          128,
+          0
+        ]
+      ],
+      "axis": "Z"
+    },
+    {
+      "id": "L09",
+      "a": "C-S2",
+      "b": "C07",
+      "startXZ": [
+        60,
+        140
+      ],
+      "endXZ": [
+        60,
+        142
+      ],
+      "bounds": [
+        56.5,
+        140,
+        63.5,
+        142
+      ],
+      "length": 2.0,
+      "clearWidth": 7,
+      "clearHeight": 4.8,
+      "wallThickness": 0.65,
+      "gate": "C_BOSS_FOG",
+      "kind": "main",
+      "floorYStart": 0,
+      "floorYEnd": 0,
+      "floorProfileAlongAxis": [
+        [
+          140,
+          0
+        ],
+        [
+          142,
+          0
+        ]
+      ],
+      "axis": "Z"
+    },
+    {
+      "id": "L10",
+      "a": "C07",
+      "b": "C08",
+      "startXZ": [
+        60,
+        180
+      ],
+      "endXZ": [
+        60,
+        181
+      ],
+      "bounds": [
+        56.5,
+        180,
+        63.5,
+        181
+      ],
+      "length": 1.0,
+      "clearWidth": 7,
+      "clearHeight": 4.8,
+      "wallThickness": 0.65,
+      "gate": "C_BOSS_DEFEATED",
+      "kind": "main",
+      "floorYStart": 0,
+      "floorYEnd": 1,
+      "floorProfileAlongAxis": [
+        [
+          180,
+          0
+        ],
+        [
+          181,
+          0.2
+        ]
+      ],
+      "axis": "Z"
+    },
+    {
+      "id": "L11",
+      "a": "C08",
+      "b": "C-S3",
+      "startXZ": [
+        72,
+        187
+      ],
+      "endXZ": [
+        87,
+        187
+      ],
+      "bounds": [
+        72,
+        184.5,
+        87,
+        189.5
+      ],
+      "length": 15.0,
+      "clearWidth": 5,
+      "clearHeight": 3.8,
+      "wallThickness": 0.65,
+      "gate": null,
+      "kind": "branch",
+      "floorYStart": 1,
+      "floorYEnd": 1,
+      "floorProfileAlongAxis": [
+        [
+          72,
+          1
+        ],
+        [
+          87,
+          1
+        ]
+      ],
+      "axis": "X"
+    },
+    {
+      "id": "L12",
+      "a": "C08",
+      "b": "C09",
+      "startXZ": [
+        60,
+        193
+      ],
+      "endXZ": [
+        60,
+        199
+      ],
+      "bounds": [
+        57.5,
+        193,
+        62.5,
+        199
+      ],
+      "length": 6.0,
+      "clearWidth": 5,
+      "clearHeight": 4.2,
+      "wallThickness": 0.65,
+      "gate": "C_RITE_DONE",
+      "kind": "main",
+      "floorYStart": 1,
+      "floorYEnd": 1,
+      "floorProfileAlongAxis": [
+        [
+          193,
+          1
+        ],
+        [
+          199,
+          1
+        ]
+      ],
+      "axis": "Z"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "R00",
+      "link": "L00",
+      "kind": "ramp",
+      "start": [
+        60,
+        -4,
+        24
+      ],
+      "end": [
+        60,
+        -3,
+        29
+      ],
+      "width": 5,
+      "rails": true,
+      "bounds": [
+        57.5,
+        24,
+        62.5,
+        29
+      ],
+      "run": 5.0,
+      "rise": 1,
+      "slopeDegrees": 11.31,
+      "railHeight": 1.2,
+      "railThickness": 0.15,
+      "collider": "continuous_sloped_surface",
+      "landingRule": "Keep clear; outside flight use exact adjacent endpoint height."
+    },
+    {
+      "id": "R01",
+      "link": "L01",
+      "kind": "ramp",
+      "start": [
+        60,
+        -3,
+        36
+      ],
+      "end": [
+        60,
+        0,
+        48
+      ],
+      "width": 5,
+      "rails": true,
+      "bounds": [
+        57.5,
+        36,
+        62.5,
+        48
+      ],
+      "run": 12.0,
+      "rise": 3,
+      "slopeDegrees": 14.04,
+      "railHeight": 1.2,
+      "railThickness": 0.15,
+      "collider": "continuous_sloped_surface",
+      "landingRule": "Keep clear; outside flight use exact adjacent endpoint height."
+    },
+    {
+      "id": "E04",
+      "link": "L04",
+      "kind": "stairs",
+      "start": [
+        40.5,
+        0,
+        91
+      ],
+      "end": [
+        34.5,
+        3,
+        91
+      ],
+      "width": 5,
+      "risers": 15,
+      "riser": 0.2,
+      "tread": 0.4,
+      "rails": true,
+      "bounds": [
+        34.5,
+        88.5,
+        40.5,
+        93.5
+      ],
+      "run": 6.0,
+      "rise": 3,
+      "slopeDegrees": 26.57,
+      "railHeight": 1.2,
+      "railThickness": 0.15,
+      "collider": "continuous_sloped_surface",
+      "landingRule": "Keep clear; outside flight use exact adjacent endpoint height."
+    },
+    {
+      "id": "E05",
+      "link": "L05",
+      "kind": "stairs",
+      "start": [
+        26,
+        3,
+        80
+      ],
+      "end": [
+        26,
+        0,
+        74
+      ],
+      "width": 5,
+      "risers": 15,
+      "riser": 0.2,
+      "tread": 0.4,
+      "rails": true,
+      "bounds": [
+        23.5,
+        74,
+        28.5,
+        80
+      ],
+      "run": 6.0,
+      "rise": -3,
+      "slopeDegrees": 26.57,
+      "railHeight": 1.2,
+      "railThickness": 0.15,
+      "collider": "continuous_sloped_surface",
+      "landingRule": "Keep clear; outside flight use exact adjacent endpoint height."
+    },
+    {
+      "id": "R08",
+      "link": "L10",
+      "kind": "ramp",
+      "start": [
+        60,
+        0,
+        180
+      ],
+      "end": [
+        60,
+        1,
+        185
+      ],
+      "width": 7,
+      "rails": true,
+      "bounds": [
+        56.5,
+        180,
+        63.5,
+        185
+      ],
+      "run": 5.0,
+      "rise": 1,
+      "slopeDegrees": 11.31,
+      "railHeight": 1.2,
+      "railThickness": 0.15,
+      "collider": "continuous_sloped_surface",
+      "landingRule": "Keep clear; outside flight use exact adjacent endpoint height."
+    }
+  ],
+  "gates": [
+    {
+      "id": "C_GATE_SHORTCUT",
+      "link": "L05",
+      "position": [
+        26,
+        0,
+        63
+      ],
+      "axis": "X",
+      "width": 5,
+      "height": 3.8,
+      "depth": 0.18,
+      "kind": "iron_portcullis",
+      "initial": "closed",
+      "condition": "C_SHORTCUT_LEVER",
+      "barWidth": 0.12,
+      "barPitch": 0.45,
+      "openTravel": 3.9499999999999997,
+      "openTime": 1.5,
+      "storagePocketHeight": 4.1,
+      "storagePocketDepth": 0.4,
+      "storagePocket": "above opening in non-walkable masonry; no exposed gap"
+    },
+    {
+      "id": "C_GATE_BELL",
+      "link": "L07",
+      "position": [
+        60,
+        0,
+        104
+      ],
+      "axis": "X",
+      "width": 5,
+      "height": 4.2,
+      "depth": 0.18,
+      "kind": "iron_portcullis",
+      "initial": "closed",
+      "condition": "C_BELL",
+      "barWidth": 0.12,
+      "barPitch": 0.45,
+      "openTravel": 4.3500000000000005,
+      "openTime": 1.5,
+      "storagePocketHeight": 4.5,
+      "storagePocketDepth": 0.4,
+      "storagePocket": "above opening in non-walkable masonry; no exposed gap"
+    },
+    {
+      "id": "C_BOSS_FOG",
+      "link": "L09",
+      "position": [
+        60,
+        0,
+        142
+      ],
+      "axis": "X",
+      "width": 7,
+      "height": 4.8,
+      "depth": 0.1,
+      "kind": "fog_trigger",
+      "initial": "entry_allowed",
+      "condition": "cross_south_to_north; lock_retreat_while_active; remove_after_boss"
+    },
+    {
+      "id": "C_BOSS_DEFEATED",
+      "link": "L10",
+      "position": [
+        60,
+        0,
+        180
+      ],
+      "axis": "X",
+      "width": 7,
+      "height": 4.8,
+      "depth": 0.35,
+      "kind": "stone_door",
+      "initial": "closed",
+      "condition": "B01 defeated",
+      "leafCount": 2,
+      "leafWidth": 3.5,
+      "leafTravel": 3.6,
+      "openTime": 1.5,
+      "storagePocket": "lateral into solid masonry; no exposed gap"
+    },
+    {
+      "id": "C_RITE_DONE",
+      "link": "L12",
+      "position": [
+        60,
+        1,
+        193
+      ],
+      "axis": "X",
+      "width": 5,
+      "height": 4.2,
+      "depth": 0.35,
+      "kind": "stone_door",
+      "initial": "closed",
+      "condition": "C_FINAL_BELL committed",
+      "leafCount": 2,
+      "leafWidth": 2.5,
+      "leafTravel": 2.6,
+      "openTime": 1.5,
+      "storagePocket": "lateral into solid masonry; no exposed gap"
+    }
+  ],
+  "wallRuns": [
+    {
+      "zone": "C00",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 49.0,
+      "fromM": 4.0,
+      "toM": 26.0,
+      "thickness": 0.65,
+      "baseY": -4,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C00",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 71.0,
+      "fromM": 4.0,
+      "toM": 26.0,
+      "thickness": 0.65,
+      "baseY": -4,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C00",
+      "side": "S",
+      "axis": "X",
+      "fixed": 4.0,
+      "fromM": 49.0,
+      "toM": 71.0,
+      "thickness": 0.65,
+      "baseY": -4,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C00",
+      "side": "N",
+      "axis": "X",
+      "fixed": 26.0,
+      "fromM": 49.0,
+      "toM": 57.5,
+      "thickness": 0.65,
+      "baseY": -4,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C00",
+      "side": "N",
+      "axis": "X",
+      "fixed": 26.0,
+      "fromM": 62.5,
+      "toM": 71.0,
+      "thickness": 0.65,
+      "baseY": -4,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C01",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 53.0,
+      "fromM": 29.0,
+      "toM": 39.0,
+      "thickness": 0.65,
+      "baseY": -3,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C01",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 67.0,
+      "fromM": 29.0,
+      "toM": 39.0,
+      "thickness": 0.65,
+      "baseY": -3,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C01",
+      "side": "S",
+      "axis": "X",
+      "fixed": 29.0,
+      "fromM": 53.0,
+      "toM": 57.5,
+      "thickness": 0.65,
+      "baseY": -3,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C01",
+      "side": "S",
+      "axis": "X",
+      "fixed": 29.0,
+      "fromM": 62.5,
+      "toM": 67.0,
+      "thickness": 0.65,
+      "baseY": -3,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C01",
+      "side": "N",
+      "axis": "X",
+      "fixed": 39.0,
+      "fromM": 53.0,
+      "toM": 57.5,
+      "thickness": 0.65,
+      "baseY": -3,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C01",
+      "side": "N",
+      "axis": "X",
+      "fixed": 39.0,
+      "fromM": 62.5,
+      "toM": 67.0,
+      "thickness": 0.65,
+      "baseY": -3,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C02",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 40.0,
+      "fromM": 42.0,
+      "toM": 53.5,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C02",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 40.0,
+      "fromM": 58.5,
+      "toM": 70.0,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C02",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 80.0,
+      "fromM": 42.0,
+      "toM": 70.0,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C02",
+      "side": "S",
+      "axis": "X",
+      "fixed": 42.0,
+      "fromM": 40.0,
+      "toM": 57.5,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C02",
+      "side": "S",
+      "axis": "X",
+      "fixed": 42.0,
+      "fromM": 62.5,
+      "toM": 80.0,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C02",
+      "side": "N",
+      "axis": "X",
+      "fixed": 70.0,
+      "fromM": 40.0,
+      "toM": 57.5,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C02",
+      "side": "N",
+      "axis": "X",
+      "fixed": 70.0,
+      "fromM": 62.5,
+      "toM": 80.0,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S1",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 19.0,
+      "fromM": 49.0,
+      "toM": 63.0,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S1",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 33.0,
+      "fromM": 49.0,
+      "toM": 53.5,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S1",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 33.0,
+      "fromM": 58.5,
+      "toM": 63.0,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S1",
+      "side": "S",
+      "axis": "X",
+      "fixed": 49.0,
+      "fromM": 19.0,
+      "toM": 33.0,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S1",
+      "side": "N",
+      "axis": "X",
+      "fixed": 63.0,
+      "fromM": 19.0,
+      "toM": 23.5,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S1",
+      "side": "N",
+      "axis": "X",
+      "fixed": 63.0,
+      "fromM": 28.5,
+      "toM": 33.0,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C03",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 42.0,
+      "fromM": 78.0,
+      "toM": 88.5,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 6.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C03",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 42.0,
+      "fromM": 93.5,
+      "toM": 104.0,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 6.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C03",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 78.0,
+      "fromM": 78.0,
+      "toM": 88.5,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 6.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C03",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 78.0,
+      "fromM": 93.5,
+      "toM": 104.0,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 6.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C03",
+      "side": "S",
+      "axis": "X",
+      "fixed": 78.0,
+      "fromM": 42.0,
+      "toM": 57.5,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 6.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C03",
+      "side": "S",
+      "axis": "X",
+      "fixed": 78.0,
+      "fromM": 62.5,
+      "toM": 78.0,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 6.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C03",
+      "side": "N",
+      "axis": "X",
+      "fixed": 104.0,
+      "fromM": 42.0,
+      "toM": 57.5,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 6.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C03",
+      "side": "N",
+      "axis": "X",
+      "fixed": 104.0,
+      "fromM": 62.5,
+      "toM": 78.0,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 6.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C04",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 19.0,
+      "fromM": 84.0,
+      "toM": 98.0,
+      "thickness": 0.65,
+      "baseY": 3,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C04",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 33.0,
+      "fromM": 84.0,
+      "toM": 88.5,
+      "thickness": 0.65,
+      "baseY": 3,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C04",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 33.0,
+      "fromM": 93.5,
+      "toM": 98.0,
+      "thickness": 0.65,
+      "baseY": 3,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C04",
+      "side": "S",
+      "axis": "X",
+      "fixed": 84.0,
+      "fromM": 19.0,
+      "toM": 23.5,
+      "thickness": 0.65,
+      "baseY": 3,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C04",
+      "side": "S",
+      "axis": "X",
+      "fixed": 84.0,
+      "fromM": 28.5,
+      "toM": 33.0,
+      "thickness": 0.65,
+      "baseY": 3,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C04",
+      "side": "N",
+      "axis": "X",
+      "fixed": 98.0,
+      "fromM": 19.0,
+      "toM": 33.0,
+      "thickness": 0.65,
+      "baseY": 3,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C05",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 85.0,
+      "fromM": 82.0,
+      "toM": 88.5,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C05",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 85.0,
+      "fromM": 93.5,
+      "toM": 100.0,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C05",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 103.0,
+      "fromM": 82.0,
+      "toM": 100.0,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C05",
+      "side": "S",
+      "axis": "X",
+      "fixed": 82.0,
+      "fromM": 85.0,
+      "toM": 103.0,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C05",
+      "side": "N",
+      "axis": "X",
+      "fixed": 100.0,
+      "fromM": 85.0,
+      "toM": 103.0,
+      "thickness": 0.7,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C06",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 49.0,
+      "fromM": 109.0,
+      "toM": 123.0,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 7,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C06",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 71.0,
+      "fromM": 109.0,
+      "toM": 123.0,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 7,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C06",
+      "side": "S",
+      "axis": "X",
+      "fixed": 109.0,
+      "fromM": 49.0,
+      "toM": 57.5,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 7,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C06",
+      "side": "S",
+      "axis": "X",
+      "fixed": 109.0,
+      "fromM": 62.5,
+      "toM": 71.0,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 7,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C06",
+      "side": "N",
+      "axis": "X",
+      "fixed": 123.0,
+      "fromM": 49.0,
+      "toM": 57.5,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 7,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C06",
+      "side": "N",
+      "axis": "X",
+      "fixed": 123.0,
+      "fromM": 62.5,
+      "toM": 71.0,
+      "thickness": 0.75,
+      "baseY": 0,
+      "height": 7,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S2",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 52.0,
+      "fromM": 128.0,
+      "toM": 140.0,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S2",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 68.0,
+      "fromM": 128.0,
+      "toM": 140.0,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S2",
+      "side": "S",
+      "axis": "X",
+      "fixed": 128.0,
+      "fromM": 52.0,
+      "toM": 57.5,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S2",
+      "side": "S",
+      "axis": "X",
+      "fixed": 128.0,
+      "fromM": 62.5,
+      "toM": 68.0,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S2",
+      "side": "N",
+      "axis": "X",
+      "fixed": 140.0,
+      "fromM": 52.0,
+      "toM": 56.5,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S2",
+      "side": "N",
+      "axis": "X",
+      "fixed": 140.0,
+      "fromM": 63.5,
+      "toM": 68.0,
+      "thickness": 0.65,
+      "baseY": 0,
+      "height": 5.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C07",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 39.0,
+      "fromM": 142.0,
+      "toM": 180.0,
+      "thickness": 1.0,
+      "baseY": 0,
+      "height": 14,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C07",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 81.0,
+      "fromM": 142.0,
+      "toM": 180.0,
+      "thickness": 1.0,
+      "baseY": 0,
+      "height": 14,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C07",
+      "side": "S",
+      "axis": "X",
+      "fixed": 142.0,
+      "fromM": 39.0,
+      "toM": 56.5,
+      "thickness": 1.0,
+      "baseY": 0,
+      "height": 14,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C07",
+      "side": "S",
+      "axis": "X",
+      "fixed": 142.0,
+      "fromM": 63.5,
+      "toM": 81.0,
+      "thickness": 1.0,
+      "baseY": 0,
+      "height": 14,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C07",
+      "side": "N",
+      "axis": "X",
+      "fixed": 180.0,
+      "fromM": 39.0,
+      "toM": 56.5,
+      "thickness": 1.0,
+      "baseY": 0,
+      "height": 14,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C07",
+      "side": "N",
+      "axis": "X",
+      "fixed": 180.0,
+      "fromM": 63.5,
+      "toM": 81.0,
+      "thickness": 1.0,
+      "baseY": 0,
+      "height": 14,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C08",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 48.0,
+      "fromM": 181.0,
+      "toM": 193.0,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C08",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 72.0,
+      "fromM": 181.0,
+      "toM": 184.5,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C08",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 72.0,
+      "fromM": 189.5,
+      "toM": 193.0,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C08",
+      "side": "S",
+      "axis": "X",
+      "fixed": 181.0,
+      "fromM": 48.0,
+      "toM": 56.5,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C08",
+      "side": "S",
+      "axis": "X",
+      "fixed": 181.0,
+      "fromM": 63.5,
+      "toM": 72.0,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C08",
+      "side": "N",
+      "axis": "X",
+      "fixed": 193.0,
+      "fromM": 48.0,
+      "toM": 57.5,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C08",
+      "side": "N",
+      "axis": "X",
+      "fixed": 193.0,
+      "fromM": 62.5,
+      "toM": 72.0,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S3",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 87.0,
+      "fromM": 181.0,
+      "toM": 184.5,
+      "thickness": 0.65,
+      "baseY": 1,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S3",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 87.0,
+      "fromM": 189.5,
+      "toM": 193.0,
+      "thickness": 0.65,
+      "baseY": 1,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S3",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 101.0,
+      "fromM": 181.0,
+      "toM": 193.0,
+      "thickness": 0.65,
+      "baseY": 1,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S3",
+      "side": "S",
+      "axis": "X",
+      "fixed": 181.0,
+      "fromM": 87.0,
+      "toM": 101.0,
+      "thickness": 0.65,
+      "baseY": 1,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C-S3",
+      "side": "N",
+      "axis": "X",
+      "fixed": 193.0,
+      "fromM": 87.0,
+      "toM": 101.0,
+      "thickness": 0.65,
+      "baseY": 1,
+      "height": 4.5,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C09",
+      "side": "W",
+      "axis": "Z",
+      "fixed": 51.0,
+      "fromM": 199.0,
+      "toM": 211.0,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C09",
+      "side": "E",
+      "axis": "Z",
+      "fixed": 69.0,
+      "fromM": 199.0,
+      "toM": 211.0,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C09",
+      "side": "S",
+      "axis": "X",
+      "fixed": 199.0,
+      "fromM": 51.0,
+      "toM": 57.5,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C09",
+      "side": "S",
+      "axis": "X",
+      "fixed": 199.0,
+      "fromM": 62.5,
+      "toM": 69.0,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    },
+    {
+      "zone": "C09",
+      "side": "N",
+      "axis": "X",
+      "fixed": 211.0,
+      "fromM": 51.0,
+      "toM": 69.0,
+      "thickness": 0.75,
+      "baseY": 1,
+      "height": 6,
+      "face": "inner; extrude outward"
+    }
+  ],
+  "objects": [
+    {
+      "id": "SARC_C00",
+      "zone": "C00",
+      "kind": "sarcophagus",
+      "position": [
+        60,
+        -4,
+        12
+      ],
+      "size": [
+        1.65,
+        1.15,
+        3.1
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "GRAVE_STONE",
+      "zone": "C00",
+      "kind": "tablet",
+      "position": [
+        56,
+        -4,
+        18
+      ],
+      "size": [
+        1.1,
+        1.25,
+        0.4
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "PRACTICE_WOOD",
+      "zone": "C00",
+      "kind": "broken_wood",
+      "position": [
+        66,
+        -4,
+        19
+      ],
+      "size": [
+        1.5,
+        0.85,
+        0.7
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "C00_CANDLE1",
+      "zone": "C00",
+      "kind": "candle",
+      "position": [
+        57.7,
+        -4,
+        12
+      ],
+      "size": [
+        0.2,
+        0.55,
+        0.2
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "C00_CANDLE2",
+      "zone": "C00",
+      "kind": "candle",
+      "position": [
+        62.3,
+        -4,
+        12
+      ],
+      "size": [
+        0.2,
+        0.55,
+        0.2
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SHIELD_CORPSE",
+      "zone": "C01",
+      "kind": "inert_corpse",
+      "position": [
+        65,
+        -3,
+        34
+      ],
+      "size": [
+        1.1,
+        0.35,
+        2.1
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ROOT_L",
+      "zone": "C01",
+      "kind": "faceted_root",
+      "position": [
+        54,
+        -3,
+        37
+      ],
+      "size": [
+        1.0,
+        4.0,
+        2.6
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ROOT_R",
+      "zone": "C01",
+      "kind": "faceted_root",
+      "position": [
+        66,
+        -3,
+        37
+      ],
+      "size": [
+        1.0,
+        4.0,
+        2.6
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "WATER_BASIN",
+      "zone": "C02",
+      "kind": "shallow_water",
+      "position": [
+        60,
+        -0.15,
+        57
+      ],
+      "size": [
+        14,
+        0.15,
+        18
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "visualSurfaceY": 0.015,
+      "collisionSurfaceY": 0,
+      "uvFlow": "static_before_rite; 0.015m/s after"
+    },
+    {
+      "id": "ARC_W1",
+      "zone": "C02",
+      "kind": "arcade_pier",
+      "position": [
+        47,
+        0,
+        46
+      ],
+      "size": [
+        0.9,
+        4.5,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ARC_W2",
+      "zone": "C02",
+      "kind": "arcade_pier",
+      "position": [
+        47,
+        0,
+        51
+      ],
+      "size": [
+        0.9,
+        4.5,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ARC_W3",
+      "zone": "C02",
+      "kind": "arcade_pier",
+      "position": [
+        47,
+        0,
+        61
+      ],
+      "size": [
+        0.9,
+        4.5,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ARC_W4",
+      "zone": "C02",
+      "kind": "arcade_pier",
+      "position": [
+        47,
+        0,
+        66
+      ],
+      "size": [
+        0.9,
+        4.5,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ARC_E1",
+      "zone": "C02",
+      "kind": "arcade_pier",
+      "position": [
+        73,
+        0,
+        46
+      ],
+      "size": [
+        0.9,
+        4.5,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ARC_E2",
+      "zone": "C02",
+      "kind": "arcade_pier",
+      "position": [
+        73,
+        0,
+        51
+      ],
+      "size": [
+        0.9,
+        4.5,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ARC_E3",
+      "zone": "C02",
+      "kind": "arcade_pier",
+      "position": [
+        73,
+        0,
+        61
+      ],
+      "size": [
+        0.9,
+        4.5,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ARC_E4",
+      "zone": "C02",
+      "kind": "arcade_pier",
+      "position": [
+        73,
+        0,
+        66
+      ],
+      "size": [
+        0.9,
+        4.5,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ROOT_OVERHEAD",
+      "zone": "C02",
+      "kind": "faceted_root",
+      "position": [
+        60,
+        4.7,
+        64
+      ],
+      "size": [
+        7,
+        3,
+        5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "clearance": 4.7
+    },
+    {
+      "id": "EPITAPH",
+      "zone": "C02",
+      "kind": "tablet",
+      "position": [
+        75,
+        0,
+        64
+      ],
+      "size": [
+        1.1,
+        1.2,
+        0.45
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "MOTH_CANDLE",
+      "zone": "C02",
+      "kind": "candle",
+      "position": [
+        47,
+        0,
+        52
+      ],
+      "size": [
+        0.3,
+        0.55,
+        0.3
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "PICKUP_C02",
+      "zone": "C02",
+      "kind": "pickup_visual",
+      "position": [
+        46,
+        0,
+        59
+      ],
+      "size": [
+        0.3,
+        0.25,
+        0.3
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_01_BASE",
+      "zone": "C-S1",
+      "kind": "sanctuary_plinth",
+      "position": [
+        26,
+        0,
+        56
+      ],
+      "size": [
+        2.4,
+        0.35,
+        2.4
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "SANT_C_01_FLAME",
+      "zone": "C-S1",
+      "kind": "amber_monolith",
+      "position": [
+        26,
+        0.35,
+        56
+      ],
+      "size": [
+        0.9,
+        2.4,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_01_CANDLE1",
+      "zone": "C-S1",
+      "kind": "candle",
+      "position": [
+        24.5,
+        0,
+        54.7
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_01_CANDLE2",
+      "zone": "C-S1",
+      "kind": "candle",
+      "position": [
+        27.5,
+        0,
+        54.7
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_01_CANDLE3",
+      "zone": "C-S1",
+      "kind": "candle",
+      "position": [
+        24.5,
+        0,
+        57.3
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_01_CANDLE4",
+      "zone": "C-S1",
+      "kind": "candle",
+      "position": [
+        27.5,
+        0,
+        57.3
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_02_BASE",
+      "zone": "C-S2",
+      "kind": "sanctuary_plinth",
+      "position": [
+        56.8,
+        0,
+        134
+      ],
+      "size": [
+        2.4,
+        0.35,
+        2.4
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "SANT_C_02_FLAME",
+      "zone": "C-S2",
+      "kind": "amber_monolith",
+      "position": [
+        56.8,
+        0.35,
+        134
+      ],
+      "size": [
+        0.9,
+        2.4,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_02_CANDLE1",
+      "zone": "C-S2",
+      "kind": "candle",
+      "position": [
+        55.3,
+        0,
+        132.7
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_02_CANDLE2",
+      "zone": "C-S2",
+      "kind": "candle",
+      "position": [
+        58.3,
+        0,
+        132.7
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_02_CANDLE3",
+      "zone": "C-S2",
+      "kind": "candle",
+      "position": [
+        55.3,
+        0,
+        135.3
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_02_CANDLE4",
+      "zone": "C-S2",
+      "kind": "candle",
+      "position": [
+        58.3,
+        0,
+        135.3
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_03_BASE",
+      "zone": "C-S3",
+      "kind": "sanctuary_plinth",
+      "position": [
+        94,
+        1,
+        187
+      ],
+      "size": [
+        2.4,
+        0.35,
+        2.4
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "SANT_C_03_FLAME",
+      "zone": "C-S3",
+      "kind": "amber_monolith",
+      "position": [
+        94,
+        1.35,
+        187
+      ],
+      "size": [
+        0.9,
+        2.4,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_03_CANDLE1",
+      "zone": "C-S3",
+      "kind": "candle",
+      "position": [
+        92.5,
+        1,
+        185.7
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_03_CANDLE2",
+      "zone": "C-S3",
+      "kind": "candle",
+      "position": [
+        95.5,
+        1,
+        185.7
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_03_CANDLE3",
+      "zone": "C-S3",
+      "kind": "candle",
+      "position": [
+        92.5,
+        1,
+        188.3
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "SANT_C_03_CANDLE4",
+      "zone": "C-S3",
+      "kind": "candle",
+      "position": [
+        95.5,
+        1,
+        188.3
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "OSS_PIER1",
+      "zone": "C03",
+      "kind": "pier",
+      "position": [
+        48,
+        0,
+        86
+      ],
+      "size": [
+        1.2,
+        6.5,
+        1.2
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "OSS_PIER2",
+      "zone": "C03",
+      "kind": "pier",
+      "position": [
+        72,
+        0,
+        86
+      ],
+      "size": [
+        1.2,
+        6.5,
+        1.2
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "OSS_PIER3",
+      "zone": "C03",
+      "kind": "pier",
+      "position": [
+        48,
+        0,
+        98
+      ],
+      "size": [
+        1.2,
+        6.5,
+        1.2
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "OSS_PIER4",
+      "zone": "C03",
+      "kind": "pier",
+      "position": [
+        72,
+        0,
+        98
+      ],
+      "size": [
+        1.2,
+        6.5,
+        1.2
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "BELL_MINOR_FRAME",
+      "zone": "C03",
+      "kind": "bell_support",
+      "position": [
+        50,
+        0,
+        86
+      ],
+      "size": [
+        1.7,
+        3.8,
+        1.3
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "BELL_MINOR",
+      "zone": "C03",
+      "kind": "bronze_bell",
+      "position": [
+        50,
+        2.1,
+        86
+      ],
+      "size": [
+        1.25,
+        1.3,
+        1.25
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "LECTERN",
+      "zone": "C03",
+      "kind": "lectern",
+      "position": [
+        72,
+        0,
+        100
+      ],
+      "size": [
+        1.0,
+        1.2,
+        0.65
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "NICHE_W_80.8_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        0.65,
+        80.8
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_80.8_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        2.2,
+        80.8
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_83.5_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        0.65,
+        83.5
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_83.5_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        2.2,
+        83.5
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_87.0_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        0.65,
+        87.0
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_87.0_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        2.2,
+        87.0
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_94.8_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        0.65,
+        94.8
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_94.8_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        2.2,
+        94.8
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_98.4_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        0.65,
+        98.4
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_98.4_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        2.2,
+        98.4
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_101.2_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        0.65,
+        101.2
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_W_101.2_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        42.12,
+        2.2,
+        101.2
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_80.8_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        0.65,
+        80.8
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_80.8_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        2.2,
+        80.8
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_83.5_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        0.65,
+        83.5
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_83.5_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        2.2,
+        83.5
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_87.0_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        0.65,
+        87.0
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_87.0_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        2.2,
+        87.0
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_94.8_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        0.65,
+        94.8
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_94.8_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        2.2,
+        94.8
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_98.4_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        0.65,
+        98.4
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_98.4_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        2.2,
+        98.4
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_101.2_0.65",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        0.65,
+        101.2
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "NICHE_E_101.2_2.2",
+      "zone": "C03",
+      "kind": "wall_niche",
+      "position": [
+        77.88,
+        2.2,
+        101.2
+      ],
+      "size": [
+        0.24,
+        1.2,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "wallRecessDepth": 0.35
+    },
+    {
+      "id": "LEVER_PLINTH",
+      "zone": "C04",
+      "kind": "lever",
+      "position": [
+        26,
+        3,
+        87
+      ],
+      "size": [
+        1.25,
+        1.65,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "TABLE",
+      "zone": "C04",
+      "kind": "wood_table",
+      "position": [
+        21.1,
+        3,
+        94
+      ],
+      "size": [
+        1.0,
+        0.95,
+        3.2
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "SHELF",
+      "zone": "C04",
+      "kind": "wall_shelf",
+      "position": [
+        29,
+        3,
+        97
+      ],
+      "size": [
+        3,
+        2.4,
+        0.45
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ELITE_PEDESTAL",
+      "zone": "C05",
+      "kind": "stone_plinth",
+      "position": [
+        101,
+        0,
+        91
+      ],
+      "size": [
+        2.6,
+        0.35,
+        4.2
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "OPTIONAL_REWARD",
+      "zone": "C05",
+      "kind": "reward_marker",
+      "position": [
+        101,
+        0,
+        95
+      ],
+      "size": [
+        0.35,
+        0.25,
+        0.35
+      ],
+      "yaw": 0,
+      "blocking": false,
+      "visualOnlyUntil": "C_ELITE_DEFEATED",
+      "rewardRule": "visible glint or tease only; real grant once after defeat"
+    },
+    {
+      "id": "C05_CANDLE1",
+      "zone": "C05",
+      "kind": "candle",
+      "position": [
+        87,
+        0,
+        84.5
+      ],
+      "size": [
+        0.2,
+        0.5,
+        0.2
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "C05_CANDLE2",
+      "zone": "C05",
+      "kind": "candle",
+      "position": [
+        101,
+        0,
+        84.5
+      ],
+      "size": [
+        0.2,
+        0.5,
+        0.2
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "C05_CANDLE3",
+      "zone": "C05",
+      "kind": "candle",
+      "position": [
+        101,
+        0,
+        97.5
+      ],
+      "size": [
+        0.2,
+        0.5,
+        0.2
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "VIO_ARCH1W",
+      "zone": "C06",
+      "kind": "pier",
+      "position": [
+        53.7,
+        0,
+        111
+      ],
+      "size": [
+        0.9,
+        4.6,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "VIO_ARCH1E",
+      "zone": "C06",
+      "kind": "pier",
+      "position": [
+        66.3,
+        0,
+        111
+      ],
+      "size": [
+        0.9,
+        4.6,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "VIO_ARCH2W",
+      "zone": "C06",
+      "kind": "pier",
+      "position": [
+        53.7,
+        0,
+        116
+      ],
+      "size": [
+        0.9,
+        4.6,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "VIO_ARCH2E",
+      "zone": "C06",
+      "kind": "pier",
+      "position": [
+        66.3,
+        0,
+        116
+      ],
+      "size": [
+        0.9,
+        4.6,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "VIO_ARCH3W",
+      "zone": "C06",
+      "kind": "pier",
+      "position": [
+        53.7,
+        0,
+        121
+      ],
+      "size": [
+        0.9,
+        4.6,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "VIO_ARCH3E",
+      "zone": "C06",
+      "kind": "pier",
+      "position": [
+        66.3,
+        0,
+        121
+      ],
+      "size": [
+        0.9,
+        4.6,
+        0.9
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "VIO_WINDOW1",
+      "zone": "C06",
+      "kind": "stained_glass",
+      "position": [
+        49.12,
+        2,
+        112
+      ],
+      "size": [
+        0.15,
+        4.0,
+        2.8
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "VIO_WINDOW2",
+      "zone": "C06",
+      "kind": "stained_glass",
+      "position": [
+        49.12,
+        2,
+        120
+      ],
+      "size": [
+        0.15,
+        4.0,
+        2.8
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "DOOR_RELIEF",
+      "zone": "C06",
+      "kind": "wall_relief",
+      "position": [
+        64.6,
+        0,
+        122.75
+      ],
+      "size": [
+        2.1,
+        2.8,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "NAVE_PIER1",
+      "zone": "C07",
+      "kind": "pier",
+      "position": [
+        48,
+        0,
+        153
+      ],
+      "size": [
+        1.5,
+        9,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "NAVE_PIER2",
+      "zone": "C07",
+      "kind": "pier",
+      "position": [
+        72,
+        0,
+        153
+      ],
+      "size": [
+        1.5,
+        9,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "NAVE_PIER3",
+      "zone": "C07",
+      "kind": "pier",
+      "position": [
+        48,
+        0,
+        170
+      ],
+      "size": [
+        1.5,
+        9,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "NAVE_PIER4",
+      "zone": "C07",
+      "kind": "pier",
+      "position": [
+        72,
+        0,
+        170
+      ],
+      "size": [
+        1.5,
+        9,
+        1.5
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "NAVE_WINDOW_W1",
+      "zone": "C07",
+      "kind": "stained_glass",
+      "position": [
+        39.12,
+        4,
+        148
+      ],
+      "size": [
+        0.15,
+        6,
+        3.6
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "NAVE_WINDOW_W2",
+      "zone": "C07",
+      "kind": "stained_glass",
+      "position": [
+        39.12,
+        4,
+        161
+      ],
+      "size": [
+        0.15,
+        6,
+        3.6
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "NAVE_WINDOW_W3",
+      "zone": "C07",
+      "kind": "stained_glass",
+      "position": [
+        39.12,
+        4,
+        174
+      ],
+      "size": [
+        0.15,
+        6,
+        3.6
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "NAVE_WINDOW_E1",
+      "zone": "C07",
+      "kind": "stained_glass",
+      "position": [
+        80.88,
+        4,
+        148
+      ],
+      "size": [
+        0.15,
+        6,
+        3.6
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "NAVE_WINDOW_E2",
+      "zone": "C07",
+      "kind": "stained_glass",
+      "position": [
+        80.88,
+        4,
+        161
+      ],
+      "size": [
+        0.15,
+        6,
+        3.6
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "NAVE_WINDOW_E3",
+      "zone": "C07",
+      "kind": "stained_glass",
+      "position": [
+        80.88,
+        4,
+        174
+      ],
+      "size": [
+        0.15,
+        6,
+        3.6
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "BOWL_1",
+      "zone": "C07",
+      "kind": "ritual_bowl",
+      "position": [
+        52,
+        0,
+        164
+      ],
+      "size": [
+        1.0,
+        0.8,
+        1.0
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "BOWL_2",
+      "zone": "C07",
+      "kind": "ritual_bowl",
+      "position": [
+        68,
+        0,
+        164
+      ],
+      "size": [
+        1.0,
+        0.8,
+        1.0
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ALTAR_PLINTH_W",
+      "zone": "C08",
+      "kind": "stone_plinth",
+      "position": [
+        54,
+        1,
+        190
+      ],
+      "size": [
+        4,
+        0.4,
+        2.2
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "ALTAR_PLINTH_E",
+      "zone": "C08",
+      "kind": "stone_plinth",
+      "position": [
+        66,
+        1,
+        190
+      ],
+      "size": [
+        4,
+        0.4,
+        2.2
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "FINAL_BELL_FRAME",
+      "zone": "C08",
+      "kind": "bell_support",
+      "position": [
+        60,
+        1,
+        190
+      ],
+      "size": [
+        1.6,
+        3.2,
+        1.2
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "FINAL_BELL_MESH",
+      "zone": "C08",
+      "kind": "bronze_bell",
+      "position": [
+        60,
+        2.65,
+        190
+      ],
+      "size": [
+        1.1,
+        1.0,
+        1.1
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "ALTAR_CANDLE1",
+      "zone": "C08",
+      "kind": "candle",
+      "position": [
+        51.5,
+        1,
+        190
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "ALTAR_CANDLE2",
+      "zone": "C08",
+      "kind": "candle",
+      "position": [
+        55.5,
+        1.4,
+        190
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "ALTAR_CANDLE3",
+      "zone": "C08",
+      "kind": "candle",
+      "position": [
+        64.5,
+        1.4,
+        190
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "ALTAR_CANDLE4",
+      "zone": "C08",
+      "kind": "candle",
+      "position": [
+        68.5,
+        1,
+        190
+      ],
+      "size": [
+        0.18,
+        0.45,
+        0.18
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "FRESCO_1",
+      "zone": "C08",
+      "kind": "fresco",
+      "position": [
+        53,
+        1.3,
+        192.85
+      ],
+      "size": [
+        7,
+        4.8,
+        0.12
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "FRESCO_2",
+      "zone": "C08",
+      "kind": "fresco",
+      "position": [
+        67,
+        1.3,
+        192.85
+      ],
+      "size": [
+        7,
+        4.8,
+        0.12
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "FINAL_SHELF",
+      "zone": "C-S3",
+      "kind": "wall_shelf",
+      "position": [
+        98,
+        1,
+        191.9
+      ],
+      "size": [
+        4.5,
+        2.6,
+        0.6
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "FINAL_BENCH",
+      "zone": "C-S3",
+      "kind": "bench",
+      "position": [
+        98.8,
+        1,
+        184
+      ],
+      "size": [
+        1,
+        0.55,
+        2.4
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "FINAL_BANNER",
+      "zone": "C-S3",
+      "kind": "banner",
+      "position": [
+        94,
+        2.4,
+        192.85
+      ],
+      "size": [
+        2.5,
+        3.3,
+        0.08
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "FRAME_MESH",
+      "zone": "C09",
+      "kind": "painting_frame",
+      "position": [
+        60,
+        1.35,
+        210.7
+      ],
+      "size": [
+        4.5,
+        5.0,
+        0.45
+      ],
+      "yaw": 0,
+      "blocking": true
+    },
+    {
+      "id": "FRAME_PAINT",
+      "zone": "C09",
+      "kind": "painting",
+      "position": [
+        60,
+        1.65,
+        210.43
+      ],
+      "size": [
+        3.9,
+        4.4,
+        0.05
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "FRAME_CANDLE1",
+      "zone": "C09",
+      "kind": "candle",
+      "position": [
+        56.5,
+        1,
+        208.3
+      ],
+      "size": [
+        0.22,
+        0.65,
+        0.22
+      ],
+      "yaw": 0,
+      "blocking": false
+    },
+    {
+      "id": "FRAME_CANDLE2",
+      "zone": "C09",
+      "kind": "candle",
+      "position": [
+        63.5,
+        1,
+        208.3
+      ],
+      "size": [
+        0.22,
+        0.65,
+        0.22
+      ],
+      "yaw": 0,
+      "blocking": false
+    }
+  ],
+  "anchors": [
+    {
+      "region": "P00",
+      "zone": "C00",
+      "id": "C_GRAVE",
+      "kind": "log",
+      "position": [
+        56,
+        -4,
+        18
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C01",
+      "id": "C_SHIELD",
+      "kind": "pickup",
+      "position": [
+        65,
+        -3,
+        34
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C02",
+      "id": "P00-L01",
+      "kind": "log",
+      "position": [
+        75,
+        0,
+        64
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C-S1",
+      "id": "SANT_C_01",
+      "kind": "sanctuary",
+      "position": [
+        26,
+        0,
+        56
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C03",
+      "id": "C_BELL",
+      "kind": "bell",
+      "position": [
+        50,
+        0,
+        86
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C03",
+      "id": "P00-L02",
+      "kind": "log",
+      "position": [
+        72,
+        0,
+        100
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C04",
+      "id": "C_SHORTCUT_LEVER",
+      "kind": "lever",
+      "position": [
+        26,
+        3,
+        87
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C-S2",
+      "id": "SANT_C_02",
+      "kind": "sanctuary",
+      "position": [
+        60,
+        0,
+        134
+      ],
+      "visualTarget": [
+        56.8,
+        0,
+        134
+      ],
+      "interaction": "use physical plinth proximity, max 2m to edge; keep logical anchor unchanged"
+    },
+    {
+      "region": "P00",
+      "zone": "C07",
+      "id": "C_BOSS_FOG",
+      "kind": "trigger",
+      "position": [
+        60,
+        0,
+        142
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C08",
+      "id": "C_FINAL_BELL",
+      "kind": "repair",
+      "position": [
+        60,
+        1,
+        190
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C-S3",
+      "id": "SANT_C_03",
+      "kind": "sanctuary",
+      "position": [
+        94,
+        1,
+        187
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C09",
+      "id": "C_PORTAL",
+      "kind": "portal",
+      "position": [
+        60,
+        1,
+        209
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C00",
+      "id": "PRACTICE_TRIGGER",
+      "kind": "tutorial",
+      "position": [
+        66,
+        -4,
+        19
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C02",
+      "id": "C02_CONSUMABLE",
+      "kind": "pickup",
+      "position": [
+        46,
+        0,
+        59
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C06",
+      "id": "C_DOOR",
+      "kind": "inscription",
+      "position": [
+        64.6,
+        0,
+        122
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C07",
+      "id": "BOWL_1_INTERACT",
+      "kind": "decoy",
+      "position": [
+        52,
+        0,
+        164
+      ]
+    },
+    {
+      "region": "P00",
+      "zone": "C07",
+      "id": "BOWL_2_INTERACT",
+      "kind": "decoy",
+      "position": [
+        68,
+        0,
+        164
+      ]
+    }
+  ],
+  "spawns": [
+    {
+      "region": "P00",
+      "id": "START_C00",
+      "position": [
+        60,
+        -4,
+        15
+      ],
+      "yaw": 0
+    },
+    {
+      "region": "P00",
+      "id": "SANT_C_01",
+      "position": [
+        30,
+        0,
+        56
+      ],
+      "yaw": 90
+    },
+    {
+      "region": "P00",
+      "id": "SANT_C_02",
+      "position": [
+        60,
+        0,
+        137
+      ],
+      "yaw": 0
+    },
+    {
+      "region": "P00",
+      "id": "SANT_C_03",
+      "position": [
+        90,
+        1,
+        187
+      ],
+      "yaw": 270
+    },
+    {
+      "region": "P00",
+      "id": "B01_ENTRY",
+      "position": [
+        60,
+        0,
+        145
+      ],
+      "yaw": 0
+    },
+    {
+      "region": "P00",
+      "id": "RETURN_C09",
+      "position": [
+        60,
+        1,
+        201
+      ],
+      "yaw": 180
+    }
+  ],
+  "actors": [
+    {
+      "id": "PIL_01",
+      "zone": "C02",
+      "species": "CAP01",
+      "position": [
+        68,
+        0,
+        59
+      ],
+      "yaw": 180,
+      "role": "hostile",
+      "patrolXZ": [
+        [
+          68,
+          59
+        ],
+        [
+          68,
+          63
+        ],
+        [
+          68,
+          59
+        ]
+      ]
+    },
+    {
+      "id": "PIL_ORANT",
+      "zone": "C02",
+      "species": "CAP01",
+      "position": [
+        53,
+        0,
+        61
+      ],
+      "yaw": 90,
+      "role": "neutral_orant"
+    },
+    {
+      "id": "MOTH_01",
+      "zone": "C02",
+      "species": "CAP02",
+      "position": [
+        47,
+        0,
+        52
+      ],
+      "yaw": 0,
+      "role": "neutral"
+    },
+    {
+      "id": "ACO_01",
+      "zone": "C03",
+      "species": "CAP03",
+      "position": [
+        69,
+        0,
+        90
+      ],
+      "yaw": 180,
+      "role": "hostile"
+    },
+    {
+      "id": "PIL_02",
+      "zone": "C03",
+      "species": "CAP01",
+      "position": [
+        52,
+        0,
+        96
+      ],
+      "yaw": 180,
+      "role": "hostile",
+      "patrolXZ": [
+        [
+          52,
+          96
+        ],
+        [
+          52,
+          92
+        ],
+        [
+          52,
+          96
+        ]
+      ]
+    },
+    {
+      "id": "WICK_01",
+      "zone": "C03",
+      "species": "CAP04",
+      "position": [
+        46,
+        0,
+        95
+      ],
+      "yaw": 0,
+      "role": "ambient"
+    },
+    {
+      "id": "WICK_02",
+      "zone": "C03",
+      "species": "CAP04",
+      "position": [
+        53,
+        0,
+        100
+      ],
+      "yaw": 0,
+      "role": "ambient"
+    },
+    {
+      "id": "WICK_03",
+      "zone": "C03",
+      "species": "CAP04",
+      "position": [
+        73,
+        0,
+        84
+      ],
+      "yaw": 0,
+      "role": "ambient"
+    },
+    {
+      "id": "SEP_01",
+      "zone": "C05",
+      "species": "CAP05",
+      "position": [
+        98,
+        0,
+        91
+      ],
+      "yaw": 270,
+      "role": "unique_optional"
+    },
+    {
+      "id": "CHOR_01",
+      "zone": "C06",
+      "species": "CAP06",
+      "position": [
+        66,
+        0,
+        118
+      ],
+      "yaw": 0,
+      "role": "hostile"
+    },
+    {
+      "id": "PIL_03",
+      "zone": "C06",
+      "species": "CAP01",
+      "position": [
+        55,
+        0,
+        114
+      ],
+      "yaw": 180,
+      "role": "hostile"
+    },
+    {
+      "id": "B01",
+      "zone": "C07",
+      "species": "B01",
+      "position": [
+        60,
+        0,
+        169
+      ],
+      "yaw": 180,
+      "role": "boss"
+    }
+  ],
+  "lights": [
+    {
+      "id": "C00_AMBIENT",
+      "zone": "C00",
+      "position": [
+        60,
+        0,
+        15
+      ],
+      "color": "#28365C",
+      "range": 15.4,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C01_AMBIENT",
+      "zone": "C01",
+      "position": [
+        60,
+        1,
+        34
+      ],
+      "color": "#28365C",
+      "range": 9.8,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C02_AMBIENT",
+      "zone": "C02",
+      "position": [
+        60,
+        3.5,
+        56
+      ],
+      "color": "#28365C",
+      "range": 22,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C-S1_AMBIENT",
+      "zone": "C-S1",
+      "position": [
+        26,
+        4,
+        56
+      ],
+      "color": "#BA9355",
+      "range": 9.8,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C03_AMBIENT",
+      "zone": "C03",
+      "position": [
+        60,
+        4,
+        91
+      ],
+      "color": "#28365C",
+      "range": 22,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C04_AMBIENT",
+      "zone": "C04",
+      "position": [
+        26,
+        6.5,
+        91
+      ],
+      "color": "#28365C",
+      "range": 9.8,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C05_AMBIENT",
+      "zone": "C05",
+      "position": [
+        94,
+        4,
+        91
+      ],
+      "color": "#28365C",
+      "range": 12.6,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C06_AMBIENT",
+      "zone": "C06",
+      "position": [
+        60,
+        4,
+        116
+      ],
+      "color": "#30145E",
+      "range": 15.4,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.65
+    },
+    {
+      "id": "C-S2_AMBIENT",
+      "zone": "C-S2",
+      "position": [
+        60,
+        4,
+        134
+      ],
+      "color": "#BA9355",
+      "range": 11.2,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C07_AMBIENT",
+      "zone": "C07",
+      "position": [
+        60,
+        4,
+        161
+      ],
+      "color": "#30145E",
+      "range": 22,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.65
+    },
+    {
+      "id": "C08_AMBIENT",
+      "zone": "C08",
+      "position": [
+        60,
+        5,
+        187
+      ],
+      "color": "#BA9355",
+      "range": 16.8,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C-S3_AMBIENT",
+      "zone": "C-S3",
+      "position": [
+        94,
+        4.5,
+        187
+      ],
+      "color": "#BA9355",
+      "range": 9.8,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C09_AMBIENT",
+      "zone": "C09",
+      "position": [
+        60,
+        5,
+        205
+      ],
+      "color": "#BA9355",
+      "range": 12.6,
+      "mode": "baked_vertex_or_equivalent",
+      "intensityRelative": 0.45
+    },
+    {
+      "id": "C00_CANDLE1_LIGHT",
+      "zone": "C00",
+      "position": [
+        57.7,
+        -3.45,
+        12
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "C00_CANDLE2_LIGHT",
+      "zone": "C00",
+      "position": [
+        62.3,
+        -3.45,
+        12
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "MOTH_CANDLE_LIGHT",
+      "zone": "C02",
+      "position": [
+        47,
+        0.55,
+        52
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_01_FLAME_LIGHT",
+      "zone": "C-S1",
+      "position": [
+        26,
+        2.75,
+        56
+      ],
+      "color": "#BA9355",
+      "range": 8,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 1
+    },
+    {
+      "id": "SANT_C_01_CANDLE1_LIGHT",
+      "zone": "C-S1",
+      "position": [
+        24.5,
+        0.45,
+        54.7
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_01_CANDLE2_LIGHT",
+      "zone": "C-S1",
+      "position": [
+        27.5,
+        0.45,
+        54.7
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_01_CANDLE3_LIGHT",
+      "zone": "C-S1",
+      "position": [
+        24.5,
+        0.45,
+        57.3
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_01_CANDLE4_LIGHT",
+      "zone": "C-S1",
+      "position": [
+        27.5,
+        0.45,
+        57.3
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_02_FLAME_LIGHT",
+      "zone": "C-S2",
+      "position": [
+        56.8,
+        2.75,
+        134
+      ],
+      "color": "#BA9355",
+      "range": 8,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 1
+    },
+    {
+      "id": "SANT_C_02_CANDLE1_LIGHT",
+      "zone": "C-S2",
+      "position": [
+        55.3,
+        0.45,
+        132.7
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_02_CANDLE2_LIGHT",
+      "zone": "C-S2",
+      "position": [
+        58.3,
+        0.45,
+        132.7
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_02_CANDLE3_LIGHT",
+      "zone": "C-S2",
+      "position": [
+        55.3,
+        0.45,
+        135.3
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_02_CANDLE4_LIGHT",
+      "zone": "C-S2",
+      "position": [
+        58.3,
+        0.45,
+        135.3
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_03_FLAME_LIGHT",
+      "zone": "C-S3",
+      "position": [
+        94,
+        3.75,
+        187
+      ],
+      "color": "#BA9355",
+      "range": 8,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 1
+    },
+    {
+      "id": "SANT_C_03_CANDLE1_LIGHT",
+      "zone": "C-S3",
+      "position": [
+        92.5,
+        1.45,
+        185.7
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_03_CANDLE2_LIGHT",
+      "zone": "C-S3",
+      "position": [
+        95.5,
+        1.45,
+        185.7
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_03_CANDLE3_LIGHT",
+      "zone": "C-S3",
+      "position": [
+        92.5,
+        1.45,
+        188.3
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "SANT_C_03_CANDLE4_LIGHT",
+      "zone": "C-S3",
+      "position": [
+        95.5,
+        1.45,
+        188.3
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "C05_CANDLE1_LIGHT",
+      "zone": "C05",
+      "position": [
+        87,
+        0.5,
+        84.5
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "C05_CANDLE2_LIGHT",
+      "zone": "C05",
+      "position": [
+        101,
+        0.5,
+        84.5
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "C05_CANDLE3_LIGHT",
+      "zone": "C05",
+      "position": [
+        101,
+        0.5,
+        97.5
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "ALTAR_CANDLE1_LIGHT",
+      "zone": "C08",
+      "position": [
+        51.5,
+        1.45,
+        190
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "ALTAR_CANDLE2_LIGHT",
+      "zone": "C08",
+      "position": [
+        55.5,
+        1.8499999999999999,
+        190
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "ALTAR_CANDLE3_LIGHT",
+      "zone": "C08",
+      "position": [
+        64.5,
+        1.8499999999999999,
+        190
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "ALTAR_CANDLE4_LIGHT",
+      "zone": "C08",
+      "position": [
+        68.5,
+        1.45,
+        190
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "FRAME_CANDLE1_LIGHT",
+      "zone": "C09",
+      "position": [
+        56.5,
+        1.65,
+        208.3
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    },
+    {
+      "id": "FRAME_CANDLE2_LIGHT",
+      "zone": "C09",
+      "position": [
+        63.5,
+        1.65,
+        208.3
+      ],
+      "color": "#BA9355",
+      "range": 3.5,
+      "mode": "baked_or_shared_local",
+      "intensityRelative": 0.6
+    }
+  ],
+  "changes": [
+    "Room clear interior dimensions and centers retained from original layout. Wall thickness and vault heights fixed as proposed construction values within Word ranges.",
+    "C-S1 is west of C02; its entrance faces east, correcting the Word's ambiguous 'hueco occidental'.",
+    "R00/R01/R08 extend into rooms to resolve level changes without abrupt steps. Room nominal Y retained away from override. Rail on both sides where adjacent floor differs; no holes or collision overlap.",
+    "C06 south gate is functional C_GATE_BELL. North relief/arch is not a second progression lock; reference image grille is decorative or raised, never blocks passage.",
+    "C-S2 original sanctuary interaction anchor kept at (60,0,134); visible plinth moved to (56.8,0,134) so axis and safe spawn stay clear; reach volume includes plinth and anchor.",
+    "C08 altar split to preserve central ramp, bell approach and exit; fresco split around north gate. C09 frame geometry flush to north wall; anchor remains (60,1,209).",
+    "C05 visual reference is atmospheric, canonical CAP05 is mineral sarcophagus with legs and lid. No Verdugo/extra room.",
+    "No new portals between rooms. One continuous level. All new measurements/prop coordinates are proposed, not runtime validated."
+  ],
+  "materials": {
+    "STONE_WET": "#464B46",
+    "STONE_FLOOR": "#55534F",
+    "SHADOW": "#15131C",
+    "FOG_BLUE": "#28365C",
+    "RITUAL_VIOLET": "#30145E",
+    "REFUGE_AMBER": "#BA9355",
+    "VISOR": "#B7DDF5",
+    "BRONZE_OLD": "#766447",
+    "WOOD_DULL": "#514438",
+    "IRON_DARK": "#24242B",
+    "CLOTH_VIOLET": "#493252"
+  },
+  "buildRules": {
+    "floor": "Rectangles are clear interior bounds, not external walls. Union adjacent walkable polygons; subtract transition rectangles from both rooms and links; build explicit overrides, never overlapping floor meshes. Link profile axis coordinate values are world coordinates.",
+    "walls": "WallRuns show inner face, extrude outward by thickness; split at openings and add lintel above opening; build connector sides only, butt/union corner masonry; no end caps across openings. Exterior terrain is non-walkable solid geometry.",
+    "vault": "8 facets over X span, vertical sidewalls to spring, ridge at clearHeight; C02 open center with gallery roof; lintel height measured from local floor at threshold; roofs follow ramp ceiling clearance.",
+    "stairs": "15 rises x 0.20 m and 15 treads x 0.40 m; visual stepped shell, continuous sloped collider and rails; endpoints join exact adjacent levels.",
+    "nav": "No new routes. Validate using actual player rig, camera, heaviest permitted build and optional double jump."
+  }
+}

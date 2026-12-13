@@ -36,10 +36,10 @@ namespace HollowFable.EditorTools
 
         static RetroAssetKit K;
         static WeaponData _sword, _claw, _bruteClaw;
-        static GameObject _pKnight, _pHollow, _pBrute, _pShrine, _pStatue, _pRelic, _pGate, _pRift, _pArch, _pRemnant, _pBrazier, _pStall;
-        static SkinnedModel _knightModel, _goblinModel;
+        static GameObject _pKnight, _pHollow, _pBrute, _pMoth, _pShrine, _pStatue, _pRelic, _pGate, _pRift, _pArch, _pRemnant, _pBrazier, _pStall;
+        static SkinnedModel _knightModel, _goblinModel, _cap01Model, _cap02Model, _cap05Model;
         static SkinnedModel.Instance _knightInst;
-        static Material _mKnight, _mKnightCape, _mGoblin;
+        static Material _mKnight, _mKnightCape, _mGoblin, _mCap01, _mCap02, _mCap05;
 
         [MenuItem("Hollow Fable/Construir prototipo", priority = 0)]
         public static void BuildAllMenu()
@@ -335,14 +335,39 @@ namespace HollowFable.EditorTools
             // El Desnombrado viene riggeado a mano (ArtSource/desnombrado_rig.blend → export_desnombrado.py).
             _knightModel = SkinnedModel.Load(Path.Combine(proj, "ArtSource/desnombrado.hfskin.json"), "Caballero", meshDir);
             _goblinModel = SkinnedModel.Load(Path.Combine(proj, "ArtSource/duende.hfskin.json"), "Duende", meshDir);
+            _cap01Model = SkinnedModel.Load(Path.Combine(proj, "ArtSource/cap01_peregrino.hfskin.json"), "CAP01_Peregrino", meshDir);
+            _cap02Model = SkinnedModel.Load(Path.Combine(proj, "ArtSource/cap02_polilla.hfskin.json"), "CAP02_Polilla", meshDir);
+            _cap05Model = SkinnedModel.Load(Path.Combine(proj, "ArtSource/cap05_tumba.hfskin.json"), "CAP05_TumbaErrante", meshDir);
+            EnsureSourceTexture(proj, "T_CAP01_Peregrino.png");
+            EnsureSourceTexture(proj, "T_CAP02_Polilla.png");
+            EnsureSourceTexture(proj, "T_CAP05_Tumba.png");
             // La rendija en V del yelmo va pintada en el atlas: su máscara es el mapa de emisión.
             _mKnight = K.TexturedMaterial("Caballero", Root + "/Art/Textures/T_Caballero.png", 1.45f, 0.45f,
                                           Root + "/Art/Textures/T_Caballero_Emision.png", new Color(0.8f, 0.92f, 1f));
             // El manto es una lámina de una cara: se pinta por las dos.
             _mKnightCape = K.TexturedMaterial("CaballeroCapa", Root + "/Art/Textures/T_CaballeroCapa.png", 1.45f, 0.15f, cullOff: true);
             _mGoblin = K.TexturedMaterial("Duende", Root + "/Art/Textures/T_Duende.png", 1.1f, 0.2f);
+            _mCap01 = K.TexturedMaterial("CAP01_Peregrino", Root + "/Art/Textures/T_CAP01_Peregrino.png", 1.25f, 0.14f);
+            _mCap02 = K.TexturedMaterial("CAP02_Polilla", Root + "/Art/Textures/T_CAP02_Polilla.png", 1.3f, 0.18f, cullOff: true);
+            _mCap05 = K.TexturedMaterial("CAP05_TumbaErrante", Root + "/Art/Textures/T_CAP05_Tumba.png", 1.25f, 0.22f);
             if (_knightModel == null || _mKnight == null) Debug.LogWarning("[HollowFable] Sin modelo del caballero: se usa el procedural.");
             if (_goblinModel == null || _mGoblin == null) Debug.LogWarning("[HollowFable] Sin modelo del duende: la caseta no tendrá mercader.");
+            if (_cap01Model == null || _mCap01 == null) Debug.LogWarning("[HollowFable] Sin modelo CAP01_Peregrino: se usa el Hueco procedural.");
+            if (_cap02Model == null || _mCap02 == null) Debug.LogWarning("[HollowFable] Sin modelo CAP02_Polilla: la polilla usará geometría procedural.");
+            if (_cap05Model == null || _mCap05 == null) Debug.LogWarning("[HollowFable] Sin modelo CAP05_TumbaErrante: se usa el Hueco desfigurado procedural.");
+        }
+
+        static void EnsureSourceTexture(string projRoot, string fileName)
+        {
+            string dstDir = Path.Combine(projRoot, "Assets/HollowFable/Art/Textures");
+            string dst = Path.Combine(dstDir, fileName);
+            string src = Path.Combine(projRoot, "ArtSource", fileName);
+            if (!File.Exists(dst) && File.Exists(src))
+            {
+                Directory.CreateDirectory(dstDir);
+                File.Copy(src, dst, overwrite: true);
+                AssetDatabase.ImportAsset(Root + "/Art/Textures/" + fileName, ImportAssetOptions.ForceSynchronousImport);
+            }
         }
 
         static void BuildPrefabs()
@@ -351,6 +376,7 @@ namespace HollowFable.EditorTools
             _pKnight = SavePrefab(BuildKnight(), "Jugador_Caballero");
             _pHollow = SavePrefab(BuildHollow(false), "Enemigo_Hueco");
             _pBrute = SavePrefab(BuildHollow(true), "Enemigo_HuecoDesfigurado");
+            _pMoth = SavePrefab(BuildFuneralMoth(), "Fauna_PolillaFuneraria");
             _pShrine = SavePrefab(BuildShrine(), "Santuario");
             _pStatue = SavePrefab(BuildStatue(), "EstatuaVigilante");
             _pRelic = SavePrefab(BuildRelic(), "Reliquia");
@@ -541,55 +567,100 @@ namespace HollowFable.EditorTools
 
         static GameObject BuildHollow(bool brute)
         {
+            var skinModel = brute ? _cap05Model : _cap01Model;
+            var skinMat = brute ? _mCap05 : _mCap01;
+            bool hasSkin = skinModel != null && skinMat != null;
+
             float s = brute ? 1.4f : 1f;
             var root = new GameObject(brute ? "HuecoDesfigurado" : "Hueco");
             var cc = root.AddComponent<CharacterController>();
-            cc.height = 1.75f * s; cc.radius = 0.33f * s; cc.center = new Vector3(0, 0.875f * s, 0); cc.stepOffset = 0.3f;
-
-            var body = Node("Body", root.transform, new Vector3(0, 0.92f * s, 0));
-            body.transform.localScale = Vector3.one * s;
-            var torso = Node("Torso", body.transform, new Vector3(0, 0.02f, 0));
-            Part("Costillar", torso.transform, K.Prism(5, 0.22f, 0.3f, 0.6f, 2f), "Hollow", Vector3.zero);
-            Part("Harapos", torso.transform, B(0.5f, 0.46f, 0.4f), "ClothRag", new Vector3(0, 0.1f, 0));
-            for (int i = 0; i < (brute ? 5 : 3); i++)
-                Part("Pua" + i, torso.transform, K.Prism(4, 0.05f, 0f, brute ? 0.35f : 0.2f, 2f), "Bone",
-                     new Vector3(0, 0.2f + i * 0.12f, -0.2f), new Vector3(-60, 0, 0));
-
-            var head = Node("Head", torso.transform, new Vector3(0, 0.62f, 0.06f));
-            Part("Craneo", head.transform, B(0.28f, 0.3f, 0.3f), "Bone", new Vector3(0, 0.15f, 0.02f));
-            Part("Mandibula", head.transform, B(0.22f, 0.08f, 0.22f), "Bone", new Vector3(0, 0.0f, 0.06f), new Vector3(12, 0, 0));
-            Part("OjoL", head.transform, B(0.05f, 0.04f, 0.03f), "Eyes", new Vector3(-0.07f, 0.18f, 0.175f));
-            Part("OjoR", head.transform, B(0.05f, 0.04f, 0.03f), "Eyes", new Vector3(0.07f, 0.18f, 0.175f));
-            if (brute)
+            if (hasSkin)
             {
-                Part("CuernoL", head.transform, K.Prism(4, 0.06f, 0f, 0.4f, 2f), "Bone", new Vector3(-0.12f, 0.28f, 0), new Vector3(0, 0, 30));
-                Part("CuernoR", head.transform, K.Prism(4, 0.06f, 0f, 0.4f, 2f), "Bone", new Vector3(0.12f, 0.28f, 0), new Vector3(0, 0, -30));
+                float h = brute ? 2.5f : 1.88f;
+                cc.height = h; cc.radius = brute ? 0.52f : 0.36f; cc.center = new Vector3(0, h * 0.5f, 0); cc.stepOffset = 0.35f;
+            }
+            else
+            {
+                cc.height = 1.75f * s; cc.radius = 0.33f * s; cc.center = new Vector3(0, 0.875f * s, 0); cc.stepOffset = 0.3f;
             }
 
-            Transform Arm(string n, float x)
+            CharacterRig rig;
+            if (hasSkin)
             {
-                var arm = Node(n, torso.transform, new Vector3(x, 0.5f, 0));
-                Part("Brazo", arm.transform, B(0.12f, 0.75f, 0.12f), "Hollow", new Vector3(0, -0.37f, 0));
-                Part("Garra", arm.transform, K.Prism(4, 0.07f, 0f, 0.32f, 2f), "Bone", new Vector3(0, -0.74f, 0.02f), new Vector3(160, 0, 0));
-                return arm.transform;
-            }
-            var armL = Arm("ArmL", -0.33f);
-            var armR = Arm("ArmR", 0.33f);
+                float targetHeight = brute ? 2.6f : 1.9f;
+                var scale = Node("Escala", root.transform, Vector3.zero).transform;
+                scale.localScale = Vector3.one * (targetHeight / Mathf.Max(0.1f, skinModel.Height));
+                var inst = skinModel.Spawn(scale, skinMat, brute ? "CAP05_TumbaErrante" : "CAP01_Peregrino");
 
-            Transform Leg(string n, float x)
+                rig = root.AddComponent<CharacterRig>();
+                rig.body = inst["Hips"];
+                rig.torso = inst["Spine"];
+                rig.chest = inst["Chest"];
+                rig.neck = inst["Neck"];
+                rig.head = inst["Head"];
+                rig.armL = inst["UpperArm.L"];
+                rig.armR = inst["UpperArm.R"];
+                rig.forearmL = inst["Forearm.L"];
+                rig.forearmR = inst["Forearm.R"];
+                rig.legL = inst["Thigh.L"];
+                rig.legR = inst["Thigh.R"];
+                rig.shinL = inst["Shin.L"];
+                rig.shinR = inst["Shin.R"];
+                rig.footL = inst["Foot.L"];
+                rig.footR = inst["Foot.R"];
+                // Los modelos ya vienen encorvados en pose de reposo: solo se añade un gesto leve.
+                rig.hunch = brute ? 4f : 6f;
+                rig.strideDegrees = brute ? 22f : 26f;
+                rig.kneeDegrees = brute ? 38f : 48f;
+                rig.elbowDegrees = 10f;
+            }
+            else
             {
-                var leg = Node(n, body.transform, new Vector3(x, -0.05f, 0));
-                Part("Pierna", leg.transform, B(0.14f, 0.86f, 0.15f), "Hollow", new Vector3(0, -0.43f, 0));
-                return leg.transform;
-            }
-            var legL = Leg("LegL", -0.13f);
-            var legR = Leg("LegR", 0.13f);
+                var body = Node("Body", root.transform, new Vector3(0, 0.92f * s, 0));
+                body.transform.localScale = Vector3.one * s;
+                var torso = Node("Torso", body.transform, new Vector3(0, 0.02f, 0));
+                Part("Costillar", torso.transform, K.Prism(5, 0.22f, 0.3f, 0.6f, 2f), "Hollow", Vector3.zero);
+                Part("Harapos", torso.transform, B(0.5f, 0.46f, 0.4f), "ClothRag", new Vector3(0, 0.1f, 0));
+                for (int i = 0; i < (brute ? 5 : 3); i++)
+                    Part("Pua" + i, torso.transform, K.Prism(4, 0.05f, 0f, brute ? 0.35f : 0.2f, 2f), "Bone",
+                         new Vector3(0, 0.2f + i * 0.12f, -0.2f), new Vector3(-60, 0, 0));
 
-            var rig = root.AddComponent<CharacterRig>();
-            rig.body = body.transform; rig.torso = torso.transform; rig.head = head.transform;
-            rig.armL = armL; rig.armR = armR; rig.legL = legL; rig.legR = legR;
-            rig.hunch = brute ? 24f : 18f;
-            rig.strideDegrees = 26f;
+                var head = Node("Head", torso.transform, new Vector3(0, 0.62f, 0.06f));
+                Part("Craneo", head.transform, B(0.28f, 0.3f, 0.3f), "Bone", new Vector3(0, 0.15f, 0.02f));
+                Part("Mandibula", head.transform, B(0.22f, 0.08f, 0.22f), "Bone", new Vector3(0, 0.0f, 0.06f), new Vector3(12, 0, 0));
+                Part("OjoL", head.transform, B(0.05f, 0.04f, 0.03f), "Eyes", new Vector3(-0.07f, 0.18f, 0.175f));
+                Part("OjoR", head.transform, B(0.05f, 0.04f, 0.03f), "Eyes", new Vector3(0.07f, 0.18f, 0.175f));
+                if (brute)
+                {
+                    Part("CuernoL", head.transform, K.Prism(4, 0.06f, 0f, 0.4f, 2f), "Bone", new Vector3(-0.12f, 0.28f, 0), new Vector3(0, 0, 30));
+                    Part("CuernoR", head.transform, K.Prism(4, 0.06f, 0f, 0.4f, 2f), "Bone", new Vector3(0.12f, 0.28f, 0), new Vector3(0, 0, -30));
+                }
+
+                Transform Arm(string n, float x)
+                {
+                    var arm = Node(n, torso.transform, new Vector3(x, 0.5f, 0));
+                    Part("Brazo", arm.transform, B(0.12f, 0.75f, 0.12f), "Hollow", new Vector3(0, -0.37f, 0));
+                    Part("Garra", arm.transform, K.Prism(4, 0.07f, 0f, 0.32f, 2f), "Bone", new Vector3(0, -0.74f, 0.02f), new Vector3(160, 0, 0));
+                    return arm.transform;
+                }
+                var armL = Arm("ArmL", -0.33f);
+                var armR = Arm("ArmR", 0.33f);
+
+                Transform Leg(string n, float x)
+                {
+                    var leg = Node(n, body.transform, new Vector3(x, -0.05f, 0));
+                    Part("Pierna", leg.transform, B(0.14f, 0.86f, 0.15f), "Hollow", new Vector3(0, -0.43f, 0));
+                    return leg.transform;
+                }
+                var legL = Leg("LegL", -0.13f);
+                var legR = Leg("LegR", 0.13f);
+
+                rig = root.AddComponent<CharacterRig>();
+                rig.body = body.transform; rig.torso = torso.transform; rig.head = head.transform;
+                rig.armL = armL; rig.armR = armR; rig.legL = legL; rig.legR = legR;
+                rig.hunch = brute ? 24f : 18f;
+                rig.strideDegrees = 26f;
+            }
 
             var brain = root.AddComponent<EnemyBrain>();
             brain.weapon = brute ? _bruteClaw : _claw;
@@ -603,13 +674,48 @@ namespace HollowFable.EditorTools
             dmg.team = Team.Enemy;
             dmg.maxHealth = brute ? 170 : 70;
             dmg.maxPoise = brute ? 70 : 25;
-            dmg.centerHeight = 1.1f * s;
-            root.GetComponent<Hitbox>().height = 1.1f * s;
+            dmg.centerHeight = hasSkin ? (brute ? 1.45f : 1.1f) : 1.1f * s;
+            root.GetComponent<Hitbox>().height = hasSkin ? (brute ? 1.45f : 1.1f) : 1.1f * s;
             var per = root.GetComponent<Perception>();
-            per.eyeHeight = 1.5f * s;
+            per.eyeHeight = hasSkin ? (brute ? 2.1f : 1.55f) : 1.5f * s;
             per.sightRange = brute ? 13f : 11f;
             root.AddComponent<BlobShadow>().material = K.BlobShadow;
-            root.GetComponent<BlobShadow>().radius = 0.5f * s;
+            root.GetComponent<BlobShadow>().radius = hasSkin ? (brute ? 0.85f : 0.52f) : 0.5f * s;
+            return root;
+        }
+
+        /// <summary>CAP02 — Polilla Funeraria (fauna ambiental neutral, envergadura 1,4 m).</summary>
+        static GameObject BuildFuneralMoth()
+        {
+            var root = new GameObject("PolillaFuneraria");
+            var moth = root.AddComponent<FuneralMoth>();
+            if (_cap02Model != null && _mCap02 != null)
+            {
+                var inst = _cap02Model.Spawn(root.transform, _mCap02, "CAP02_Polilla");
+                moth.thorax = inst["Thorax"];
+                moth.wingL = inst["Wing.L"];
+                moth.wingtipL = inst["Wingtip.L"];
+                moth.wingR = inst["Wing.R"];
+                moth.wingtipR = inst["Wingtip.R"];
+                moth.abdomen = inst["Abdomen"];
+                moth.tail = inst["Tail"];
+                moth.antennaL = inst["Antenna.L"];
+                moth.antennaR = inst["Antenna.R"];
+            }
+            else
+            {
+                Part("Cuerpo", root.transform, B(0.16f, 0.14f, 0.5f), "ClothViolet", Vector3.zero);
+                moth.wingL = Part("AlaL", root.transform, B(0.65f, 0.02f, 0.45f), "Bone", new Vector3(-0.35f, 0.02f, 0f)).transform;
+                moth.wingR = Part("AlaR", root.transform, B(0.65f, 0.02f, 0.45f), "Bone", new Vector3(0.35f, 0.02f, 0f)).transform;
+            }
+            // Halo espectral muy sutil (polvo azul de las alas).
+            var glow = Node("Polvo", root.transform, new Vector3(0f, -0.05f, 0f));
+            glow.transform.localScale = Vector3.one * 0.75f;
+            glow.AddComponent<MeshFilter>().sharedMesh = K.GlowQuad();
+            var mr = glow.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = K.M("GlowSpectral");
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
             return root;
         }
 
