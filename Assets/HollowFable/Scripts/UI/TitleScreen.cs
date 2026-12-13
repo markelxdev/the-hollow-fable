@@ -324,17 +324,11 @@ namespace HollowFable.UI
                 bool sel = i == _nav.Index;
                 bool dim = i == ItemContinue && !_hasSave;
                 float ry = r.y + 10 + i * 17;
-                if (sel)
-                {
-                    RetroGUI.Fill(new Rect(r.x + 8, ry, w - 16, 15), new Color(0.19f, 0.08f, 0.37f, 0.9f * a));
-                    var g = UITheme.Gold; g.a = a;
-                    RetroGUI.Fill(new Rect(r.x + 8, ry, 2, 15), g);
-                }
-                var c = sel ? Color.white : ControlGlyphs.Bone * (dim ? 0.42f : 0.85f);
-                if (sel && dim) c = ControlGlyphs.Bone * 0.6f;
+                UIKit.Row(new Rect(r.x + 10, ry, w - 20, 15), sel, a);
+                var c = sel ? UIKit.Ink : UIKit.Secondary * (dim ? 0.5f : 1f);
+                if (sel && dim) c = UIKit.Secondary * 0.7f;
                 c.a = a;
-                RetroGUI.SerifText(new Rect(r.x + 16, ry, w - 24, 15), (sel ? "› " : "") + Loc.T(Items[i]), 10, c, TextAnchor.MiddleLeft,
-                                   sel ? FontStyle.Bold : FontStyle.Normal);
+                RetroGUI.Text(new Rect(r.x + 18, ry, w - 26, 15), Loc.T(Items[i]), 10, c, TextAnchor.MiddleLeft);
             }
             Footer(r, Loc.T("Elegir"), null);
         }

@@ -8,7 +8,9 @@ using HollowFable.Input;
 namespace HollowFable.UI
 {
     /// <summary>
-    /// Panel de controles en pantalla (abajo a la izquierda). Muestra los glifos del
+    /// Guía de controles (kit de interfaz): oculta de inicio y centrada, se abre con la acción de ayuda; el HUD
+    /// recuerda arriba a la derecha cómo abrirla. Antes era una lista fija abajo a la izquierda.
+    /// Panel de controles en pantalla. Muestra los glifos del
     /// dispositivo activo: teclado y ratón, o mando con botones de PS4 (✕ ○ □ △, R1…).
     /// Cambia al instante al conectar/desconectar un mando o al usar otro dispositivo.
     ///
@@ -72,7 +74,12 @@ namespace HollowFable.UI
         }
 
         [Tooltip("Mostrar el panel al arrancar.")]
-        public bool visibleOnStart = true;
+        public bool visibleOnStart = false;
+
+        static ControlsHUD _instance;
+
+        /// <summary>La guía está en pantalla (el HUD oculta entonces su recordatorio).</summary>
+        public static bool Showing => _instance != null && _instance._visible && !TitleScreen.Active;
 
         bool _visible;
         bool _autoHide;
@@ -83,20 +90,19 @@ namespace HollowFable.UI
         float _stylesScale = -1f;
         readonly ControlGlyph[] _glyphs = new ControlGlyph[Rows.Length];
 
-        void Awake() => _visible = visibleOnStart;
+        void Awake()
+        {
+            _instance = this;
+            _visible = visibleOnStart;
+        }
 
         void OnEnable() => InputDeviceTracker.SchemeChanged += OnSchemeChanged;
         void OnDisable() => InputDeviceTracker.SchemeChanged -= OnSchemeChanged;
 
         void OnSchemeChanged(ControlScheme scheme)
         {
+            // Solo destaca la cabecera si la guía está abierta: ya no salta sola en mitad del juego.
             _schemeChangedAt = Time.unscaledTime;
-            if (!_visible)
-            {
-                _visible = true;
-                _autoHide = true;
-                _autoHideAt = Time.unscaledTime + AutoHideSeconds;
-            }
         }
 
         void Update()
@@ -149,11 +155,11 @@ namespace HollowFable.UI
             int panelH = Mathf.CeilToInt(Padding * 2 + HeaderHeight + _activeRows.Count * RowHeight + FooterHeight);
 
             float virtualH = Screen.height / s;
-            float px = Margin;
-            float py = Mathf.Floor(virtualH - Margin - panelH);
+            float px = Mathf.Floor((Screen.width / s - panelW) * 0.5f);
+            float py = Mathf.Floor((virtualH - panelH) * 0.45f);
 
             // --- Panel.
-            UITheme.PanelScreen(VRect(px, py, panelW, panelH, s), s, 0.92f);
+            UITheme.Panel(new Rect(px, py, panelW, panelH), 0.95f);
 
             // --- Cabecera (parpadea al cambiar de dispositivo).
             float flash = Mathf.Clamp01(1f - (Time.unscaledTime - _schemeChangedAt) / FlashSeconds);
@@ -209,6 +215,7 @@ namespace HollowFable.UI
         {
             var st = new GUIStyle(GUI.skin.label)
             {
+                font = UIKit.Body,
                 fontSize = Mathf.RoundToInt(size * s),
                 alignment = anchor,
                 fontStyle = fontStyle,

@@ -98,14 +98,10 @@ namespace HollowFable.UI
         /// <summary>Fila de menú con el estilo del tema (selección violeta ritual con filete dorado).</summary>
         public static void MenuRow(Rect panel, float ry, bool sel, string left, string right, bool dim = false)
         {
-            if (sel)
-            {
-                RetroGUI.Fill(new Rect(panel.x + 8, ry, panel.width - 16, 14), new Color(0.19f, 0.08f, 0.37f, 0.9f));
-                RetroGUI.Fill(new Rect(panel.x + 8, ry, 2, 14), UITheme.Gold);
-            }
-            var c = sel ? Color.white : ControlGlyphs.Bone * (dim ? 0.5f : 0.85f);
+            UIKit.Row(new Rect(panel.x + 10, ry, panel.width - 20, 14), sel);
+            var c = sel ? UIKit.Ink : UIKit.Secondary * (dim ? 0.55f : 1f);
             c.a = 1f;
-            RetroGUI.Text(new Rect(panel.x + 14, ry, panel.width - 24, 14), (sel ? "› " : "  ") + left, 8, c);
+            RetroGUI.Text(new Rect(panel.x + 16, ry, panel.width - 26, 14), left, 8, c);
             if (!string.IsNullOrEmpty(right))
             {
                 var rc = sel ? RetroPalette.AgedGold * 1.15f : RetroPalette.AgedGold * 0.85f;
