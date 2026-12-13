@@ -17,6 +17,7 @@ namespace HollowFable.EditorTools
         {
             Configure("Objetos", _ => 64);
             Configure("Glifos", n => n == "roseton" || n == "arco" ? 256 : n == "emblema" ? 64 : 32);
+            Configure("Arte", n => n == "Portada" ? 512 : 256); // retrato y portada, a resolución de época
             Configure("Piezas", n => n == "panel" ? 128 : n.StartsWith("ranura") ? 64 : n == "rombo" ? 32 : n == "eco_fondo" ? 128 : 256);
         }
 

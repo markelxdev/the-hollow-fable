@@ -35,8 +35,9 @@ namespace HollowFable.UI
             public ItemCategory category;
         }
 
-        bool _open;
+        bool _open, _fromPause;
         int _tab;
+        const int Cols = 6, Rows = 4;
         int _index;
         int _slotPickMode = -1; // >=0 cuando se elige en cuál de las 4 ranuras rápidas colocar un consumible
         float _inputAt;
@@ -66,11 +67,12 @@ namespace HollowFable.UI
             _instance = this;
         }
 
-        public static void Open(int initialTab = 0)
+        public static void Open(int initialTab = 0, bool fromPause = false)
         {
             var ui = EnsureInstance();
             if (GameSession.Instance == null) return;
             ui._open = true;
+            ui._fromPause = fromPause;
             ui._tab = Mathf.Clamp(initialTab, 0, TabNames.Length - 1);
             ui._index = 0;
             ui._slotPickMode = -1;
@@ -81,11 +83,14 @@ namespace HollowFable.UI
             Time.timeScale = 0f;
         }
 
-        public static void Close(bool resumeGameplay = true)
+        /// <summary>back = false: cambio de pestaña, el tiempo sigue parado. Si vino de la pausa, vuelve a ella.</summary>
+        public static void Close(bool resumeGameplay = true, bool back = true)
         {
             if (_instance == null || !_instance._open) return;
             _instance._open = false;
             _instance._slotPickMode = -1;
+            if (!back) return;
+            if (_instance._fromPause) { CharacterMenu.Leave(true); return; }
             HitStop.BaseScale = 1f;
             Time.timeScale = 1f;
             if (resumeGameplay) InputRouter.SetGameplayEnabled(true);
@@ -109,21 +114,25 @@ namespace HollowFable.UI
                 Close();
                 return;
             }
+            if (CharacterMenu.TickTabs(CharacterMenu.TabInventory, _fromPause)) return;
 
-            Vector2 nav = InputRouter.Navigate.ReadValue<Vector2>();
-            bool navTriggered = InputRouter.Navigate.WasPressedThisFrame();
-            if (navTriggered && Mathf.Abs(nav.x) > 0.5f)
+            // L2 / R2: categoría; la cruceta se mueve por la cuadrícula.
+            int page = InputRouter.PageNext.WasPressedThisFrame() ? 1 : InputRouter.PagePrev.WasPressedThisFrame() ? -1 : 0;
+            if (page != 0)
             {
-                _tab = (_tab + (nav.x > 0f ? 1 : TabNames.Length - 1)) % TabNames.Length;
+                _tab = (_tab + page + TabNames.Length) % TabNames.Length;
                 _index = 0;
                 RebuildEntries();
                 AudioService.Play(Sfx.UIMove);
                 _inputAt = Time.unscaledTime + 0.12f;
                 return;
             }
-            if (navTriggered && Mathf.Abs(nav.y) > 0.5f && _entries.Count > 0)
+            Vector2 nav = InputRouter.Navigate.ReadValue<Vector2>();
+            if (InputRouter.Navigate.WasPressedThisFrame() && _entries.Count > 0)
             {
-                _index = (_index + (nav.y < 0f ? 1 : _entries.Count - 1)) % _entries.Count;
+                int n = _entries.Count;
+                if (Mathf.Abs(nav.x) > 0.5f) _index = (_index + (nav.x > 0f ? 1 : n - 1)) % n;
+                else if (Mathf.Abs(nav.y) > 0.5f) _index = Mathf.Clamp(_index + (nav.y < 0f ? Cols : -Cols), 0, n - 1);
                 AudioService.Play(Sfx.UIMove);
                 _inputAt = Time.unscaledTime + 0.10f;
                 return;
@@ -135,8 +144,8 @@ namespace HollowFable.UI
                 if (e.category == ItemCategory.Weapon || e.category == ItemCategory.Shield)
                 {
                     AudioService.Play(Sfx.UISelect);
-                    Close(resumeGameplay: false);
-                    GearMenu.Open();
+                    Close(resumeGameplay: false, back: false);
+                    CharacterMenu.Open(CharacterMenu.TabEquip, _fromPause); // las manos se asignan en Equipo
                 }
                 else if (e.category == ItemCategory.Consumable)
                 {
@@ -346,7 +355,7 @@ namespace HollowFable.UI
             if (_index >= _entries.Count) _index = Mathf.Max(0, _entries.Count - 1);
         }
 
-        static string WeaponDescription(string defId, GearDefinition d)
+        public static string WeaponDescription(string defId, GearDefinition d)
         {
             switch (defId)
             {
@@ -379,140 +388,97 @@ namespace HollowFable.UI
             if (!_open || GameSession.Instance == null) return;
             GUI.depth = 3;
             EnsureGlyphStyles();
-
-            float vw = RetroGUI.VW, vh = RetroGUI.VH;
-            var veil = RetroPalette.AbyssBlack; veil.a = 0.68f;
-            RetroGUI.Fill(new Rect(0, 0, vw, vh), veil);
-
-            float x = Mathf.Round((vw - WinW) * 0.5f), y = Mathf.Round((vh - WinH) * 0.5f);
-            var panel = new Rect(x, y, WinW, WinH);
-            UITheme.Panel(panel);
-            UITheme.Title(new Rect(x, y + 6f, WinW, 14f), Loc.T("INVENTARIO"));
-
+            float ox = CharacterMenu.Backdrop();
+            CharacterMenu.DrawHeader(ox, CharacterMenu.TabInventory);
             var d = GameSession.Instance.Data;
-            var ev = GearService.Evaluate(d.gear, GearService.Strength);
-            string capStr = (ev.Capacity2 % 2 == 0) ? (ev.Capacity2 / 2).ToString() : (ev.Capacity2 * 0.5f).ToString("0.0");
-            string headStat = Loc.F("Fuerza {0} · Carga {1}/{2} ({3}) · FF {4}",
-                GearService.Strength, ev.Weight, capStr, GearMenu.TierName(ev.Tier), d.fableShards);
-            RetroGUI.Text(new Rect(x, y + 20f, WinW, 10f), headStat, 7, ControlGlyphs.Bone * 0.85f, TextAnchor.MiddleCenter);
 
-            // Barra de 5 pestañas
-            float tabW = (WinW - 24f) / TabNames.Length;
+            // Categorías con L2 / R2 (vista 03).
+            var body = new Rect(ox + 24, 55, 395, 261);
+            UITheme.Panel(body);
+            float sc = RetroGUI.Scale;
+            var scheme = InputDeviceTracker.Current;
+            ControlGlyphs.Draw(body.x + 12, body.y + 8, 16, ControlGlyphs.ForAction(InputRouter.PagePrev, scheme), _glyphLight, _glyphDark, sc);
+            float cw = (body.width - 80f) / TabNames.Length;
             for (int t = 0; t < TabNames.Length; t++)
             {
-                var tr = new Rect(x + 12f + t * tabW, y + 33f, tabW - 2f, 15f);
+                var tr = new Rect(body.x + 40 + t * cw, body.y + 8, cw, 16);
                 bool sel = t == _tab;
-                RetroGUI.Fill(tr, sel ? new Color(0.28f, 0.22f, 0.14f, 0.9f) : new Color(0.05f, 0.04f, 0.07f, 0.6f));
-                RetroGUI.Frame(tr, sel ? RetroPalette.AgedGold : UITheme.BarFrame);
-                RetroGUI.Text(tr, Loc.T(TabNames[t]), 7, sel ? RetroPalette.AgedGold : ControlGlyphs.Bone * 0.78f,
-                              TextAnchor.MiddleCenter, sel ? FontStyle.Bold : FontStyle.Normal);
+                RetroGUI.Text(tr, Loc.T(TabNames[t]), 7, sel ? UIKit.Gold : UIKit.Secondary, TextAnchor.MiddleCenter);
+                if (sel) RetroGUI.Fill(new Rect(tr.x + 6, tr.yMax, tr.width - 12, 1), UIKit.Gold);
             }
+            ControlGlyphs.Draw(body.xMax - 30, body.y + 8, 16, ControlGlyphs.ForAction(InputRouter.PageNext, scheme), _glyphLight, _glyphDark, sc);
 
-            // Columna izquierda: lista de objetos
-            var listRect = new Rect(x + 12f, y + 52f, 182f, 138f);
-            RetroGUI.Fill(listRect, new Color(0.03f, 0.025f, 0.045f, 0.65f));
-            RetroGUI.Frame(listRect, UITheme.BarFrame);
-
+            // Cuadrícula de 6 columnas; desplaza por filas si no cabe.
+            const float S = 56f, Gap = 5f;
+            float gx = body.x + Mathf.Round((body.width - (Cols * S + (Cols - 1) * Gap)) * 0.5f), gy = body.y + 32;
+            int firstRow = Mathf.Max(0, _index / Cols - (Rows - 1));
+            for (int k = 0; k < Cols * Rows; k++)
+            {
+                int i = firstRow * Cols + k;
+                var r = new Rect(gx + (k % Cols) * (S + Gap), gy + (k / Cols) * (S + Gap) - 8, S, S - 8);
+                if (i >= _entries.Count) { UIKit.Slot(r, UIKit.SlotState.Empty, 0.5f); continue; }
+                var e = _entries[i];
+                bool sel = i == _index;
+                UIKit.Slot(r, sel ? UIKit.SlotState.Focused : UIKit.SlotState.Normal);
+                if (!UIKit.ItemIcon(UIKit.Center(r, 36), e.id, e.locked ? 0.5f : 1f))
+                    GUI.DrawTexture(UIKit.Center(r, 28).ScaleRect(sc), GetIcon(e.iconStyle), ScaleMode.ScaleToFit);
+                if (!string.IsNullOrEmpty(e.badge))
+                    RetroGUI.Text(new Rect(r.x, r.yMax - 11, r.width - 3, 9), e.badge, 6, e.locked ? UIKit.Decrease : UIKit.Ink, TextAnchor.MiddleRight);
+                if (e.locked) UIKit.Glyph(new Rect(r.x + 3, r.y + 3, 8, 8), "lock", UIKit.Decrease);
+            }
             if (_entries.Count == 0)
-            {
-                RetroGUI.Text(new Rect(listRect.x + 8f, listRect.y + 56f, listRect.width - 16f, 24f),
-                    Loc.T("Ningún objeto en esta categoría."), 8, ControlGlyphs.Bone * 0.6f, TextAnchor.MiddleCenter);
-            }
-            else
-            {
-                int maxRows = 7;
-                int start = Mathf.Clamp(_index - maxRows / 2, 0, Mathf.Max(0, _entries.Count - maxRows));
-                int end = Mathf.Min(_entries.Count, start + maxRows);
-                for (int i = start; i < end; i++)
-                {
-                    int row = i - start;
-                    var rr = new Rect(listRect.x + 3f, listRect.y + 4f + row * 18.5f, listRect.width - 6f, 17f);
-                    bool sel = i == _index;
-                    if (sel) RetroGUI.Fill(rr, new Color(0.32f, 0.25f, 0.14f, 0.75f));
-                    var e = _entries[i];
-                    Color tc = e.locked ? new Color(0.92f, 0.48f, 0.44f, 1f) : (sel ? Color.white : ControlGlyphs.Bone);
-                    RetroGUI.Text(new Rect(rr.x + 5f, rr.y, rr.width - 48f, rr.height), e.title, 8, tc, TextAnchor.MiddleLeft);
-                    if (!string.IsNullOrEmpty(e.badge))
-                    {
-                        Color bc = e.locked ? new Color(0.95f, 0.42f, 0.38f, 1f) : RetroPalette.AgedGold;
-                        RetroGUI.Text(new Rect(rr.x, rr.y, rr.width - 5f, rr.height), e.badge, 7, bc, TextAnchor.MiddleRight, FontStyle.Bold);
-                    }
-                }
-            }
+                RetroGUI.Text(new Rect(body.x, gy + 80, body.width, 14), Loc.T("Ningún objeto en esta categoría."), 8, UIKit.Secondary, TextAnchor.MiddleCenter, FontStyle.Italic);
 
-            // Columna derecha: tarjeta de inspección con icono 2D propio + 4 ranuras rápidas de consumibles
-            var detailRect = new Rect(x + 200f, y + 52f, WinW - 212f, 138f);
-            RetroGUI.Fill(detailRect, new Color(0.03f, 0.025f, 0.045f, 0.65f));
-            RetroGUI.Frame(detailRect, UITheme.BarFrame);
+            // Accesos rápidos de consumibles bajo la cuadrícula.
+            d.EnsureConsumableSlots();
+            for (int i = 0; i < 4; i++)
+            {
+                var r = new Rect(body.x + 14 + i * 40, body.yMax - 34, 34, 26);
+                string cid = d.consumableSlots[i];
+                UIKit.Slot(r, _slotPickMode == i ? UIKit.SlotState.Focused : string.IsNullOrEmpty(cid) ? UIKit.SlotState.Empty : UIKit.SlotState.Normal);
+                if (!string.IsNullOrEmpty(cid)) UIKit.ItemIcon(UIKit.Center(r, 20), cid);
+                RetroGUI.Text(new Rect(r.x + 2, r.y + 1, 14, 8), UIKit.Roman(i + 1), 5, UIKit.Secondary);
+                if (d.selectedConsumable == i && !string.IsNullOrEmpty(cid)) UIKit.Diamond(r.center.x, r.yMax, 6f);
+            }
+            var ev = GearService.Evaluate(d.gear, GearService.Strength);
+            RetroGUI.Text(new Rect(body.x + 180, body.yMax - 34, body.width - 194, 26),
+                          Loc.F("Carga {0} / {1} · {2}", ev.Weight, ev.Capacity.ToString("0.#"), GearMenu.TierName(ev.Tier)), 7, UIKit.Secondary, TextAnchor.MiddleRight);
 
+            // Ficha del objeto enfocado.
+            var sheet = new Rect(ox + 427, 55, 189, 261);
             if (_entries.Count > 0)
             {
                 var cur = _entries[Mathf.Clamp(_index, 0, _entries.Count - 1)];
-                var iconBox = new Rect(detailRect.x + 8f, detailRect.y + 8f, 28f, 28f);
-                RetroGUI.Fill(iconBox, new Color(0.07f, 0.06f, 0.11f, 0.95f));
-                RetroGUI.Frame(iconBox, cur.locked ? RetroPalette.HealthRed : RetroPalette.AgedGold);
-                GUI.DrawTexture(new Rect(iconBox.x + 2f, iconBox.y + 2f, 24f, 24f).ScaleRect(RetroGUI.Scale), GetIcon(cur.iconStyle), ScaleMode.ScaleToFit);
-
-                RetroGUI.Text(new Rect(detailRect.x + 42f, detailRect.y + 7f, detailRect.width - 48f, 14f),
-                    cur.title, 9, cur.locked ? new Color(0.95f, 0.52f, 0.46f) : RetroPalette.AgedGold, TextAnchor.MiddleLeft, FontStyle.Bold);
-                RetroGUI.Text(new Rect(detailRect.x + 42f, detailRect.y + 21f, detailRect.width - 48f, 12f),
-                    cur.subtitle, 7, ControlGlyphs.Bone * 0.78f, TextAnchor.MiddleLeft);
-
-                RetroGUI.Text(new Rect(detailRect.x + 8f, detailRect.y + 40f, detailRect.width - 16f, 14f),
-                    cur.statsLine, 7, ControlGlyphs.Bone, TextAnchor.MiddleLeft, FontStyle.Bold);
-
-                RetroGUI.Text(new Rect(detailRect.x + 8f, detailRect.y + 56f, detailRect.width - 16f, 52f),
-                    cur.description, 7, ControlGlyphs.Bone * 0.9f, TextAnchor.UpperLeft, FontStyle.Normal, true, false);
+                if (cur.category == ItemCategory.Weapon || cur.category == ItemCategory.Shield || cur.category == ItemCategory.Consumable)
+                {
+                    UITheme.Panel(sheet);
+                    CharacterMenu.ItemSheet(sheet, d.gear, d, cur.id, d.gear.Weapon(cur.weaponGuid));
+                }
+                else DrawPlainSheet(sheet, cur);
             }
+            else UITheme.Panel(sheet);
 
-            // Tira inferior derecha: las 4 ranuras rápidas de consumibles
-            DrawQuickslotsStrip(d, new Rect(detailRect.x + 8f, detailRect.y + 109f, detailRect.width - 16f, 24f));
-
-            // Pie con glifos
-            DrawFooter(panel);
+            string act = _slotPickMode >= 0 ? "Asignar acceso"
+                       : _entries.Count == 0 ? null
+                       : (_tab == 0 || _tab == 1) ? "Equipar" : _tab == 2 ? "Acceso rápido" : null;
+            var acts = act != null
+                ? new[] { (InputRouter.Submit, act), (InputRouter.Cancel, _slotPickMode >= 0 ? "Cancelar" : "Volver") }
+                : new[] { (InputRouter.Cancel, "Volver") };
+            CharacterMenu.DrawFooter(ox, acts, _glyphLight, _glyphDark);
         }
 
-        void DrawQuickslotsStrip(SaveData d, Rect r)
+        /// <summary>Materiales y objetos clave: dibujo, nombre, tipo, cantidad y descripción.</summary>
+        void DrawPlainSheet(Rect r, Entry e)
         {
-            d.EnsureConsumableSlots();
-            float sw = (r.width - 9f) / 4f;
-            for (int i = 0; i < 4; i++)
-            {
-                var sr = new Rect(r.x + i * (sw + 3f), r.y, sw, r.height);
-                bool picking = _slotPickMode == i;
-                bool active = d.selectedConsumable == i && !string.IsNullOrEmpty(d.consumableSlots[i]);
-                RetroGUI.Fill(sr, picking ? new Color(0.38f, 0.28f, 0.14f, 0.95f) : new Color(0.05f, 0.04f, 0.07f, 0.85f));
-                RetroGUI.Frame(sr, picking ? Color.white : active ? RetroPalette.AgedGold : UITheme.BarFrame);
-                string cid = d.consumableSlots[i];
-                string txt = "R" + (i + 1) + ": ";
-                if (string.IsNullOrEmpty(cid)) txt += "—";
-                else if (cid == ItemCatalog.LifeFlask) txt += $"{d.flasks}/{d.maxFlasks}";
-                else if (cid == ItemCatalog.ManaFlask) txt += $"{d.manaFlasks}/{d.maxManaFlasks}";
-                else txt += "×" + d.ConsumableCount(cid);
-                RetroGUI.Text(sr, txt, 6, string.IsNullOrEmpty(cid) ? ControlGlyphs.Bone * 0.5f : ControlGlyphs.Bone, TextAnchor.MiddleCenter);
-            }
-        }
-
-        void DrawFooter(Rect r)
-        {
-            float sc = RetroGUI.Scale;
-            var scheme = InputDeviceTracker.Current;
-            float fx = r.x + 12f, fy = r.y + r.height - 26f;
-
-            string actionLabel = _slotPickMode >= 0 ? Loc.T("Asignar ranura")
-                               : (_tab == 0 || _tab == 1) ? Loc.T("Ranuras de mano")
-                               : _tab == 2 ? Loc.T("Asignar R1–R4") : "";
-            if (!string.IsNullOrEmpty(actionLabel) && _entries.Count > 0)
-            {
-                var g1 = ControlGlyphs.ForAction(InputRouter.Submit, scheme);
-                fx += ControlGlyphs.Draw(fx, fy, 20f, g1, _glyphLight, _glyphDark, sc) + 4f;
-                RetroGUI.Text(new Rect(fx, fy, 110f, 20f), actionLabel, 8, ControlGlyphs.Bone);
-                fx += RetroGUI.TextWidth(actionLabel, 8) + 14f;
-            }
-
-            var g2 = ControlGlyphs.ForAction(InputRouter.Cancel, scheme);
-            fx += ControlGlyphs.Draw(fx, fy, 20f, g2, _glyphLight, _glyphDark, sc) + 4f;
-            RetroGUI.Text(new Rect(fx, fy, 80f, 20f), Loc.T(_slotPickMode >= 0 ? "Cancelar" : "Cerrar"), 8, ControlGlyphs.Bone);
+            UITheme.Panel(r);
+            RetroGUI.Text(new Rect(r.x + 8, r.y + 14, r.width - 16, 16), e.title, 11, UIKit.Ink, TextAnchor.MiddleCenter);
+            UIKit.Glyph(new Rect(r.center.x - 40, r.y + 34, 80, 80), "roseton", new Color(1f, 1f, 1f, 0.18f));
+            if (!UIKit.ItemIcon(new Rect(r.center.x - 36, r.y + 38, 72, 72), e.id))
+                GUI.DrawTexture(new Rect(r.center.x - 24, r.y + 50, 48, 48).ScaleRect(RetroGUI.Scale), GetIcon(e.iconStyle), ScaleMode.ScaleToFit);
+            RetroGUI.Text(new Rect(r.x, r.y + 114, r.width, 12), e.subtitle, 8, UIKit.Gold, TextAnchor.MiddleCenter);
+            UIKit.Separator(new Rect(r.x + 40, r.y + 128, r.width - 80, 5));
+            RetroGUI.Text(new Rect(r.x + 14, r.y + 138, r.width - 28, 24), e.statsLine, 8, UIKit.Ink, TextAnchor.UpperLeft, FontStyle.Normal, true, true);
+            RetroGUI.Text(new Rect(r.x + 14, r.y + 166, r.width - 28, 86), e.description, 7, UIKit.Secondary, TextAnchor.UpperLeft, FontStyle.Italic, true, true);
         }
 
         Texture2D GetIcon(string style)

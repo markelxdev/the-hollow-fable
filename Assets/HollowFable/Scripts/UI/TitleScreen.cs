@@ -368,7 +368,7 @@ namespace HollowFable.UI
         }
 
         /// <summary>Nombre del lugar de la partida guardada (santuario o escena).</summary>
-        static string PlaceName(SaveData d)
+        internal static string PlaceName(SaveData d)
         {
             var cat = FableCatalog.Current;
             if (cat != null && !string.IsNullOrEmpty(d.shrineId))
