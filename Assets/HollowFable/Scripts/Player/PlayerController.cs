@@ -1,6 +1,7 @@
 using HollowFable.AI;
 using HollowFable.Combat;
 using HollowFable.Core;
+using HollowFable.Gear;
 using HollowFable.Progression;
 using HollowFable.Input;
 using HollowFable.UI;
@@ -18,6 +19,7 @@ namespace HollowFable.Player
         Dodge,
         Parry,
         Heal,
+        Special,
     }
 
     /// <summary>
@@ -42,13 +44,13 @@ namespace HollowFable.Player
         [Header("Costes de estamina")]
         public float sprintPerSecond = 14f;
         public float dodgeCost = 20f;
-        public float parryCost = 12f;
+        [Tooltip("V3.3 §02: 15 de estamina.")]
+        public float parryCost = 15f;
 
         [Header("Curación")]
         [Range(0f, 1f)] public float healFraction = 0.45f;
 
         const float BufferWindow = 0.5f;
-        const float SprintHoldTime = 0.28f;
 
         public CharacterMotor Motor { get; private set; }
         public Damageable Vitals { get; private set; }
@@ -63,7 +65,7 @@ namespace HollowFable.Player
 
         BufferedAction _buffer;
         float _bufferTime;
-        float _dodgePressedAt = -1f;
+        readonly TapHold _dodgeButton = new TapHold();
 
         void Awake()
         {
@@ -160,31 +162,62 @@ namespace HollowFable.Player
             if (!InputRouter.GameplayEnabled)
             {
                 SprintHeld = false;
-                _dodgePressedAt = -1f;
+                _dodgeButton.Reset();
                 return;
             }
 
-            if (InputRouter.Dodge.WasPressedThisFrame()) _dodgePressedAt = Time.time;
-            bool held = InputRouter.Dodge.IsPressed() && _dodgePressedAt >= 0f;
-            SprintHeld = held && Time.time - _dodgePressedAt >= SprintHoldTime;
-            if (InputRouter.Dodge.WasReleasedThisFrame())
-            {
-                // Tocar = esquivar; mantener = correr (estilo soulslike).
-                if (_dodgePressedAt >= 0f && Time.time - _dodgePressedAt < SprintHoldTime) Buffer(BufferedAction.Dodge);
-                _dodgePressedAt = -1f;
-            }
+            // Tocar = esquivar; mantener = correr (V3.3 §02, umbral 0,18 s).
+            var dodge = InputRouter.Dodge;
+            if (_dodgeButton.Step(dodge.WasPressedThisFrame(), dodge.WasReleasedThisFrame(), dodge.IsPressed(), Time.time)) Buffer(BufferedAction.Dodge);
+            SprintHeld = _dodgeButton.Holding;
 
             if (InputRouter.LightAttack.WasPressedThisFrame()) Buffer(BufferedAction.Light);
             if (InputRouter.HeavyAttack.WasPressedThisFrame()) Buffer(BufferedAction.Heavy);
             // El escudo se recoge en C01 (C_SHIELD): sin él no hay bloqueo ni parry.
             if (InputRouter.Parry.WasPressedThisFrame() && GameSession.Instance != null && GameSession.Instance.HasFlag("C_SHIELD")) Buffer(BufferedAction.Parry);
             if (InputRouter.Heal.WasPressedThisFrame()) Buffer(BufferedAction.Heal);
+            if (InputRouter.Special.WasPressedThisFrame()) Buffer(BufferedAction.Special);
+
+            // Cruceta (V3.3 §04): un cambio por pulsación, solo en un estado seguro.
+            var gear = GearService.Current;
+            if (gear != null)
+            {
+                bool busy = !(Machine.Current is LocomotionState);
+                bool changed = false, tried = false;
+                if (InputRouter.CycleRight.WasPressedThisFrame()) { tried = true; changed = GearService.CycleRight(gear, GearService.Strength, busy); }
+                else if (InputRouter.CycleLeft.WasPressedThisFrame()) { tried = true; changed = GearService.CycleLeft(gear, GearService.Strength, busy); }
+                else if (InputRouter.ToggleGrip.WasPressedThisFrame()) { tried = true; changed = GearService.ToggleGrip(gear, GearService.Strength, busy); }
+                if (tried) ShowGearNotice(gear, changed);
+            }
 
             if (InputRouter.LockOn.WasPressedThisFrame() && PlayerCamera.Instance != null)
                 PlayerCamera.Instance.ToggleLock();
 
             if (InputRouter.Interact.WasPressedThisFrame() && Machine.Current is LocomotionState)
                 Interactor.TryInteract();
+        }
+
+        /// <summary>L2 desde código (QA): igual que pulsar el botón.</summary>
+        public void RequestSpecial() => Buffer(BufferedAction.Special);
+
+        static void ShowGearNotice(GearSave g, bool changed)
+        {
+            string notice = GearService.Notice;
+            if (changed)
+            {
+                string r = EntryName(g, g.RightEntry), l = g.twoHand ? Loc.T("dos manos") : EntryName(g, g.LeftEntry);
+                AudioService.Play(Sfx.UIMove);
+                HUDMessages.Show(r + " · " + l + (string.IsNullOrEmpty(notice) ? "" : "\n" + Loc.T(notice)), 2.5f);
+            }
+            else HUDMessages.Show(Loc.T(notice), 2.5f);
+        }
+
+        static string EntryName(GearSave g, string entry)
+        {
+            var w = g.Weapon(entry);
+            var d = GearCatalog.Def(w != null ? w.defId : entry);
+            if (d == null) return Loc.T("vacía");
+            return Loc.T(d.name) + (w != null && w.upgrade > 0 ? " +" + w.upgrade : "");
         }
 
         void Buffer(BufferedAction a)

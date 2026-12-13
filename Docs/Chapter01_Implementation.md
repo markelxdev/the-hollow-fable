@@ -272,3 +272,9 @@ Omitido o pendiente:
   [Chapter01_QA_Report.md](Chapter01_QA_Report.md).
 
 El capítulo I queda construido hasta P01. Según la especificación, no se desarrolla nada más allá de P01.
+
+## V3.3 — sistemas de equipo y control
+
+Las fases de la V3.3 (equipo, controles, carga, salto, consumibles, herrero) se documentan en
+`Docs/V3.3_Auditoria.md`. Fase C: mapa de controles nuevo (◯ esquiva/sprint, ✕ salto, L1 parry, L2 especial,
+cruceta de equipo), parry con tiempos de la especificación y L2 con hechizo, arte o sinergia.
