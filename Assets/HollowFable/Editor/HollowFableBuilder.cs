@@ -36,7 +36,7 @@ namespace HollowFable.EditorTools
 
         static RetroAssetKit K;
         static WeaponData _sword, _claw, _bruteClaw;
-        static GameObject _pKnight, _pHollow, _pBrute, _pMoth, _pShrine, _pStatue, _pRelic, _pGate, _pRift, _pArch, _pRemnant, _pBrazier, _pStall;
+        static GameObject _pKnight, _pHollow, _pBrute, _pCorista, _pMoth, _pShrine, _pStatue, _pRelic, _pGate, _pRift, _pArch, _pRemnant, _pBrazier, _pStall;
         static SkinnedModel _knightModel, _goblinModel, _cap01Model, _cap02Model, _cap05Model;
         static SkinnedModel.Instance _knightInst;
         static Material _mKnight, _mKnightCape, _mGoblin, _mCap01, _mCap02, _mCap05;
@@ -380,6 +380,7 @@ namespace HollowFable.EditorTools
             _pKnight = SavePrefab(BuildKnight(), "Jugador_Caballero");
             _pHollow = SavePrefab(BuildHollow(false), "Enemigo_Hueco");
             _pBrute = SavePrefab(BuildHollow(true), "Enemigo_HuecoDesfigurado");
+            _pCorista = SavePrefab(BuildCorista(), "Enemigo_Corista");
             _pMoth = SavePrefab(BuildFuneralMoth(), "Fauna_PolillaFuneraria");
             _pShrine = SavePrefab(BuildShrine(), "Santuario");
             _pStatue = SavePrefab(BuildStatue(), "EstatuaVigilante");

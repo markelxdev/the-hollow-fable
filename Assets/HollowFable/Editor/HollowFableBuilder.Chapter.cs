@@ -139,7 +139,7 @@ namespace HollowFable.EditorTools
             Enemy(enemies, _pHollow, "CAP03_Acolito", new Vector3(54, 0, 96), 160f);
             Enemy(enemies, _pHollow, "CAP03_Acolito", new Vector3(67, 0, 94), 200f);
             // CAP06 corista y peregrino en el corredor (C06).
-            Enemy(enemies, _pBrute, "CAP06_Corista", new Vector3(57, 0, 119), 180f);
+            Enemy(enemies, _pCorista, "CAP06_Corista", new Vector3(57, 0, 119), 180f);
             Enemy(enemies, _pHollow, "CAP01_Peregrino", new Vector3(64, 0, 113), 180f);
             // CAP05 élite opcional en el nicho (C05): Tumba Errante, único, no reaparece.
             var elite = Enemy(enemies, _pBrute, "CAP05_SepulcroDeParpados", new Vector3(96, 0, 93), 270f);

@@ -310,3 +310,11 @@ Fuentes: Anexo de producción P00 v1.0 y su manifiesto legible por máquina `Doc
   - Al llegar a salvo al Atrio (`H01`) tras reparar `P00`, `AtriumIntro.CommitP00ArrivalRewards` acredita de forma atómica e idempotente `KEY_P00_RESONANCE` y `KEY_P00_MARGIN_SEAL`.
   - `PlayerEquipmentVisuals.cs` sincroniza en tiempo real las mallas 3D equipadas en mano derecha, escudo/arma izquierda y consumible en uso durante `HealState`.
   - `InventoryMenu.cs` añade inspección completa en Pausa (`Options → Inventario`) por 5 categorías con iconos 2D propios, ficha técnica y asignación a 4 ranuras rápidas de consumibles; `PlayerHUD`, `ShrineMenu` (incluida pista contextual en `C-S2`) y `ControlsHUD` aplican gating real por posesión y textos bilingües ES/EN en `en.txt` (LF).
+
+
+## Modelos 3D de CAP06 Corista, W01–W03 y G01
+
+- **CAP06 Corista de Espaldas** (`Art/Personajes/CAP06`): FBX de 2,20 m con esqueleto Generic, seis clips y su atlas (extraído del FBX). Prefab propio `Enemigo_Corista` (`HollowFableBuilder.CAP06.cs`) con la IA, el arma y los valores del hueco desfigurado; lo animan `BossClips` igual que al Sacristán. Clips: Idle y Walk; Turn = golpe ligero; Chant = pesado; Silence = tambaleo y caída; Listen sin usar. Sustituye al modelo CAP05 que llevaba en C06.
+- La importación de modelos con clips (`ClipModel`, `ClipRigFor`) se comparte ahora entre B01 y CAP06 (`HollowFableBuilder.B01.cs`).
+- **Equipo** (`Art/Equipo`): `WPN_P00_SHORT_SWORD` (0,92 m), `WPN_P00_VIGIL_DAGGER` (0,46 m), `WPN_P00_VIGIL_RAPIER` (1,15 m) y `SHD_P00_WOOD` (0,86 × 0,62 m), FBX estáticos de una malla y una textura (Simple Lit mate, doble cara). `HollowFableBuilder.Equipo.cs` los usa en lugar de las piezas de bloques de `BuildP00ItemMesh`, en la mano y en el suelo. Se orientan leyendo la malla: las armas con la punta en +Z y el escudo con la cara exterior en +Z y el extremo ancho arriba. Se anula `KnightProportion`, porque ya vienen a tamaño real para el Desnombrado de 1,70 m. Sin colisionadores ni Rigidbody.
+- Comprobado en el editor (batch): las medidas coinciden con la ficha y el Corista tiene los seis clips y su material. Falta verlo en PlayMode: el encaje en la palma y en el antebrazo y los cruces con la capa, y que el Corista mire de espaldas y que sus golpes coincidan con el daño.

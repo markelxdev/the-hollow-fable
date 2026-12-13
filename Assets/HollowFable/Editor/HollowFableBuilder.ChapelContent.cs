@@ -927,8 +927,8 @@ namespace HollowFable.EditorTools
 
                     case "CAP06":
                     {
-                        // CHOR_01 en C06 (66, 0, 118): modelo grande CAP05_TumbaErrante según petición del usuario, de espaldas al entrar (yaw 0)
-                        var chor = Place(_pBrute, actorsParent, pos, act.yaw);
+                        // CHOR_01 en C06 (66, 0, 118): modelo CAP06_Corista (2,20 m, clips propios), de espaldas al entrar (yaw 0)
+                        var chor = Place(_pCorista, actorsParent, pos, act.yaw);
                         chor.name = act.id + "_CAP06_Corista";
                         chor.GetComponent<Damageable>().maxHealth = 110f;
                         var brain = chor.GetComponent<EnemyBrain>();

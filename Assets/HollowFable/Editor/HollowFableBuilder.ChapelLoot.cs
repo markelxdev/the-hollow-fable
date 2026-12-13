@@ -377,6 +377,7 @@ namespace HollowFable.EditorTools
         {
             var g = Node(name, parent, Vector3.zero);
             var t = g.transform;
+            if (ImportedItemMesh(t, style)) return g; // W01–W03 y G01 tienen modelo propio (HollowFableBuilder.Equipo.cs)
 
             switch (style)
             {
