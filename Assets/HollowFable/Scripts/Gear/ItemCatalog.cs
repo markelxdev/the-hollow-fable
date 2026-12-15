@@ -52,9 +52,12 @@ namespace HollowFable.Gear
         public const string ResonantScale = "MAT_RESONANT_SCALE";
         public const string CalcifiedFragment = "MAT_CALCIFIED_FRAGMENT";
 
-        // Objetos clave narrativos (cierre P00 → H01)
+        // Objetos clave narrativos (cierre P00 → H01 y misiones secundarias V2)
         public const string P00Resonance = "KEY_P00_RESONANCE";
         public const string P00MarginSeal = "KEY_P00_MARGIN_SEAL";
+        public const string DeepOssuaryKey = "KEY_DEEP_OSSUARY";
+        public const string BronzeClapper = "KEY_BRONZE_CLAPPER";
+        public const string WaitGesture = "GESTO_ESPERAR";
 
         public static readonly ItemDef[] All =
         {
@@ -130,6 +133,27 @@ namespace HollowFable.Gear
                 name = "Sello del Margen: Capilla del Silencio",
                 description = "Marca de cera fría que acredita que la primera fábula encontró su curso sin ser borrada.",
                 iconStyle = "key_seal",
+            },
+            new ItemDef
+            {
+                id = DeepOssuaryKey, category = ItemCategory.KeyItem,
+                name = "Llave del Osario Profundo",
+                description = "Llave larga de hierro negro custodiada al fondo de la Galería de las Cadenas Mudas. Abre la verja sumergida hacia la Cripta de los Nueve Nombres.",
+                iconStyle = "funerary_iron",
+            },
+            new ItemDef
+            {
+                id = BronzeClapper, category = ItemCategory.KeyItem,
+                name = "Badajo de Bronce",
+                description = "Lengua pequeña de bronce hallada en la galería occidental del Osario Profundo. Encaja en la campanilla sin voz del claustro.",
+                iconStyle = "bell_core",
+            },
+            new ItemDef
+            {
+                id = WaitGesture, category = ItemCategory.KeyItem,
+                name = "Gesto · Esperar",
+                description = "Postura recogida aprendida junto al banco del peregrino que aguardó su propia campanada.",
+                iconStyle = "key_resonance",
             },
         };
 

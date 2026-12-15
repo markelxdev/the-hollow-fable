@@ -6,31 +6,33 @@ using HollowFable.Core;
 using HollowFable.Core.Retro;
 using HollowFable.Fables;
 using HollowFable.World;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace HollowFable.EditorTools
 {
     /// <summary>
-    /// Fases 2 (iluminación URP) y 3 (vestido ambiental, las 116 piezas del JSON, los 5 cierres animados,
-    /// las 17 anclas interactivas, los 6 spawns seguros, los 12 actores canónicos CAP01–CAP06 y B01,
-    /// haces de luz aditivos, partículas y paisaje sonoro 3D) de P00 — La Capilla del Silencio.
+    /// Vestido ambiental, esquema de iluminación URP (estrictamente &lt;= 4 luces puntuales por malla),
+    /// 67 piezas diegéticas, 10 cierres animados + cámara lateral Q2_ROOM, KillPlane (-32 m),
+    /// 20 actores canónicos, 18 anclas, las 4 misiones opcionales (Q1..Q4), los 4 saltos secretos,
+    /// el despertar y los 9 pickups de PR #17 reubicados a coordenadas V2 (<c>HF_P00_ARCH_2</c>).
     /// </summary>
     public static partial class HollowFableBuilder
     {
-        // --------------------------------------------------- iluminación URP por recinto (<= 4 luces/malla)
+        // =====================================================================
+        // ILUMINACIÓN URP V2 (47 puntos controlados, <= 4 luces solapadas por malla)
+        // =====================================================================
 
-        static void BuildChapelMasterLighting(P00ArchFile data, ChapelRoots roots)
+        static void BuildChapelV2Lighting(P00ArchFile data, ChapelRoots roots, Dictionary<string, P00Room> rooms)
         {
-            var lp = Node("Zone_Lights", roots.Lighting, Vector3.zero).transform;
+            var lp = Node("Zone_Lights_V2", roots.Lighting, Vector3.zero).transform;
 
-            Light AddLight(string name, Vector3 pos, int hexColor, float range, float intensity, float flicker = 0f, string haloMat = null, float haloSize = 0f)
+            Light AddLight(string name, Vector3 pos, Color col, float range, float intensity, float flicker = 0f, string haloMat = null, float haloSize = 0f)
             {
                 var go = Node(name, lp, pos);
                 var l = go.AddComponent<Light>();
                 l.type = LightType.Point;
-                l.color = H(hexColor);
+                l.color = col;
                 l.range = range;
                 l.intensity = intensity;
                 l.shadows = LightShadows.None;
@@ -58,70 +60,44 @@ namespace HollowFable.EditorTools
                 return l;
             }
 
-            // C00 Cripta del despertar (gris verdoso húmedo, 2 charcos cálidos en sarcófago, foco guía azul en arco N)
-            AddLight("L_C00_CandlesW", new Vector3(57.7f, -3.1f, 12.0f), 0xF29B44, 5.5f, 1.85f, 0.10f);
-            AddLight("L_C00_CandlesE", new Vector3(62.3f, -3.1f, 12.0f), 0xF29B44, 5.5f, 1.85f, 0.10f);
-            AddLight("L_C00_ArchNorth", new Vector3(60.0f, -0.7f, 25.2f), 0x567EEB, 10.8f, 2.20f);
+            foreach (var lt in data.lights)
+            {
+                // En T1 y T3 el relleno general ya procede del cielo abierto de C02 y la nave compartida de C07;
+                // evitamos esferas duplicadas gigantes para mantener <= 3 luces/malla en toda la escena.
+                if ((lt.zone == "T1" || lt.zone == "T3") && lt.id.EndsWith("_AMBIENT"))
+                    continue;
 
-            // C01 Umbral de las raíces (escudo lateral y ascenso azul hacia el claustro)
-            AddLight("L_C01_Shield", new Vector3(64.3f, -1.6f, 34.0f), 0x6F92F5, 6.4f, 1.45f);
-            AddLight("L_C01_RampNorth", new Vector3(60.0f, 1.1f, 41.2f), 0x5274E2, 10.2f, 2.00f);
+                if (!ColorUtility.TryParseHtmlString(lt.color, out var col))
+                    col = H(0x526ED4);
 
-            // C02 Claustro inundado (azul noche sobre el estanque, vela cálida de la polilla y epitafio)
-            AddLight("L_C02_MothCandle", new Vector3(47.0f, 1.0f, 52.0f), 0xF29C44, 5.4f, 1.70f, 0.10f);
-            AddLight("L_C02_PoolMoon", new Vector3(60.0f, 3.6f, 58.0f), 0x5C7CE6, 15.0f, 2.10f);
-            AddLight("L_C02_Epitaph", new Vector3(74.2f, 1.8f, 64.0f), 0x6A8AF0, 6.8f, 1.35f);
+                bool isWarm = lt.id.Contains("WARM") || lt.id.Contains("SANT");
+                bool isSanctuary = lt.id.Contains("SANT");
+                Vector3 pos = V(lt.position);
 
-            // C-S1 Santuario del Claustro (monolito ámbar dominante + contraste frío en reja norte)
-            AddLight("L_CS1_Monolith", new Vector3(26.0f, 1.9f, 56.0f), 0xF7A03E, 11.2f, 3.10f, 0.08f, "GlowAmberSoft", 2.4f);
-            AddLight("L_CS1_ShortcutGate", new Vector3(26.0f, 2.2f, 62.2f), 0x4E6CD4, 5.6f, 1.25f);
+                // Acotar el radio real en URP Per-Pixel para que ninguna luz atraviese muros hacia salas vecinas
+                float maxRoomRadius = 13.5f;
+                if (rooms.TryGetValue(lt.zone, out var rm))
+                    maxRoomRadius = Mathf.Clamp(Mathf.Min(rm.sizeXZ[0], rm.sizeXZ[1]) * 0.44f, 6.5f, 15.0f);
 
-            // C03 Osario (azul frío de cripta, bronce cálido en campana menor, atril y anticipo violeta al norte)
-            AddLight("L_C03_MinorBell", new Vector3(50.0f, 2.4f, 86.0f), 0xF09B46, 7.6f, 2.10f, 0.06f);
-            AddLight("L_C03_NaveCool", new Vector3(60.0f, 4.5f, 91.0f), 0x526ED4, 15.2f, 2.15f);
-            AddLight("L_C03_Lectern", new Vector3(72.0f, 1.9f, 100.0f), 0xF09B46, 6.4f, 1.65f, 0.08f);
-            AddLight("L_C03_NorthGateViolet", new Vector3(60.0f, 2.6f, 103.6f), 0x8A3FF5, 6.5f, 1.75f);
+                float range = isSanctuary ? 11.0f : isWarm ? Mathf.Min(lt.range, 8.2f) : Mathf.Min(lt.range, maxRoomRadius);
+                float intensity = isSanctuary ? 3.05f : isWarm ? 1.95f : 1.85f;
+                if (lt.zone == "C06" || lt.zone == "C07")
+                {
+                    if (!isWarm) col = H(0x9642FF);
+                }
 
-            // C04 Sacristía del atajo (mesa cálida + luz fría azul subiendo por la escalera E05)
-            AddLight("L_C04_Table", new Vector3(22.0f, 4.5f, 94.0f), 0xF49E44, 7.6f, 2.25f, 0.10f);
-            AddLight("L_C04_LeverStair", new Vector3(26.0f, 4.8f, 85.8f), 0x6E86E6, 7.4f, 1.65f);
-
-            // C05 Nicho de los Párpados (luz oblicua violácea sobre el Sepulcro + acentos cálidos en velas)
-            AddLight("L_C05_Oblique", new Vector3(96.5f, 3.4f, 91.0f), 0x8668EE, 11.2f, 2.25f);
-            AddLight("L_C05_CandlesS", new Vector3(94.0f, 1.0f, 84.5f), 0xF09842, 5.4f, 1.45f, 0.10f);
-            AddLight("L_C05_RewardN", new Vector3(101.0f, 1.3f, 95.8f), 0xF5A84A, 5.4f, 1.65f, 0.08f);
-
-            // C06 Corredor violeta (intenso baño amatista de los 2 vitrales occidentales + relieve norte)
-            AddLight("L_C06_Vitral1", new Vector3(53.2f, 3.4f, 112.0f), 0x9C44FF, 7.8f, 2.75f);
-            AddLight("L_C06_Vitral2", new Vector3(53.2f, 3.4f, 120.0f), 0x9C44FF, 8.2f, 2.75f);
-            AddLight("L_C06_Relief", new Vector3(64.2f, 2.4f, 121.2f), 0x9A78EE, 6.4f, 1.55f);
-
-            // C-S2 Antesala (separación neta entre monolito ámbar al oeste y arco de niebla violeta al norte)
-            AddLight("L_CS2_Monolith", new Vector3(56.8f, 1.9f, 134.0f), 0xF7A03E, 9.6f, 2.95f, 0.08f, "GlowAmberSoft", 2.3f);
-            AddLight("L_CS2_FogViolet", new Vector3(60.0f, 2.6f, 141.6f), 0x943CFF, 7.6f, 2.25f);
-
-            // C07 Catedral violeta (4 grandes focos estratégicos para garantizar <= 4 luces por losa en toda la nave 42×38 m)
-            AddLight("L_C07_WestVitrales", new Vector3(44.0f, 6.2f, 161.0f), 0x9642FF, 16.0f, 2.75f);
-            AddLight("L_C07_EastVitrales", new Vector3(76.0f, 6.2f, 161.0f), 0x9642FF, 16.0f, 2.75f);
-            AddLight("L_C07_SacristanFocus", new Vector3(60.0f, 6.8f, 170.0f), 0xAA80FF, 17.5f, 2.85f);
-            AddLight("L_C07_SouthEntry", new Vector3(60.0f, 5.4f, 149.0f), 0x745CEB, 14.0f, 2.15f);
-
-            // C08 Altar funerario (retorno dorado sobre la campana final y los frescos partidos)
-            AddLight("L_C08_AltarGold", new Vector3(60.0f, 3.6f, 189.6f), 0xF5AD4E, 10.6f, 2.85f, 0.06f);
-            AddLight("L_C08_CandlesW", new Vector3(53.5f, 2.2f, 190.0f), 0xF09842, 4.8f, 1.55f, 0.10f);
-            AddLight("L_C08_CandlesE", new Vector3(66.5f, 2.2f, 190.0f), 0xF09842, 4.8f, 1.55f, 0.10f);
-
-            // C-S3 Sacristía final (refugio cálido post-jefe)
-            AddLight("L_CS3_Monolith", new Vector3(94.0f, 2.9f, 187.0f), 0xF7A03E, 10.8f, 3.05f, 0.08f, "GlowAmberSoft", 2.4f);
-
-            // C09 Primer marco (óleo dorado frente a piedra azul-grisácea)
-            AddLight("L_C09_OilGlow", new Vector3(60.0f, 3.6f, 208.6f), 0xFAB656, 9.6f, 2.95f, 0.05f);
-            AddLight("L_C09_ChamberCool", new Vector3(60.0f, 4.3f, 201.0f), 0x5C72CE, 7.6f, 1.45f);
+                AddLight("L_" + lt.id, pos, col, range, intensity,
+                    isWarm ? 0.08f : 0f,
+                    isSanctuary ? "GlowAmberSoft" : null,
+                    isSanctuary ? 2.3f : 0f);
+            }
         }
 
-        // --------------------------------------------------- las 116 piezas del JSON + agua del claustro
+        // =====================================================================
+        // LOS 67 OBJETOS DIEGÉTICOS DE DATA.OBJECTS + FRESCO PARTIDO EN C08
+        // =====================================================================
 
-        static void BuildChapelMasterPropsAndWater(P00ArchFile data, ChapelRoots roots)
+        static void BuildChapelV2Props(P00ArchFile data, ChapelRoots roots)
         {
             var colParent = Node("Col_Props", roots.Colliders, Vector3.zero).transform;
             var zoneGroups = new Dictionary<string, Transform>();
@@ -132,11 +108,9 @@ namespace HollowFable.EditorTools
             {
                 Transform parent = zoneGroups.TryGetValue(obj.zone, out var zg) ? zg : roots.Props;
                 Vector3 basePos = V(obj.position);
-                Vector3 sz = V(obj.size); // [ancho X, alto Y, profundidad Z]
+                Vector3 sz = V(obj.size);
                 Quaternion rot = Quaternion.Euler(0f, obj.yaw, 0f);
 
-                // Colisionador bloqueante simple en 05_Colliders si la tabla A22–A24 marca blocking = true.
-                // SARC_C00 es una cavidad realmente hueca (§02.1): lleva 4 paredes + solera interior compuestas en vez de caja maciza.
                 if (obj.blocking && obj.id != "SARC_C00")
                 {
                     AddStaticBoxCollider(colParent, "Col_Obj_" + obj.id,
@@ -148,686 +122,378 @@ namespace HollowFable.EditorTools
                 }
 
                 var go = Node(obj.id, parent, basePos, new Vector3(0f, obj.yaw, 0f));
-                BuildBespokeChapelProp(obj, go.transform, sz, roots);
+                BuildChapelV2PropGeometry(obj, go.transform, sz);
+            }
+
+            // Frescos bizantinos laterales en el testero norte de C08 (Z=359,90) enmarcando el portal X=136..144 hacia el cuadro de C09
+            if (zoneGroups.TryGetValue("C08", out var c08Group))
+            {
+                var frescoNode = Node("C08_NorthWallFrescoes", c08Group, new Vector3(140f, 4f, 359.88f)).transform;
+                var fLMb = new WorldMeshBuilder();
+                fLMb.AddQuad(new Vector3(-13.5f, 0.4f, 0f), new Vector3(-4.2f, 0.4f, 0f),
+                             new Vector3(-4.2f, 9.2f, 0f), new Vector3(-13.5f, 9.2f, 0f),
+                             Vector3.back, 1f, Vector2.zero, Vector2.one);
+                BakeVisualMesh("c08_v2_frescoL", "FrescoIzq", frescoNode, Vector3.zero, fLMb, "P00_FrescoLeft");
+
+                var fRMb = new WorldMeshBuilder();
+                fRMb.AddQuad(new Vector3(4.2f, 0.4f, 0f), new Vector3(13.5f, 0.4f, 0f),
+                             new Vector3(13.5f, 9.2f, 0f), new Vector3(4.2f, 9.2f, 0f),
+                             Vector3.back, 1f, Vector2.zero, Vector2.one);
+                BakeVisualMesh("c08_v2_frescoR", "FrescoDer", frescoNode, Vector3.zero, fRMb, "P00_FrescoRight");
             }
         }
 
-        static void BuildBespokeChapelProp(P00Object obj, Transform t, Vector3 sz, ChapelRoots roots)
+        static void BuildChapelV2PropGeometry(P00Object obj, Transform t, Vector3 sz)
         {
             switch (obj.kind)
             {
                 case "sarcophagus":
-                {
-                    // SARC_C00 (1,65 × 1,15 × 3,10 m, §02.1): arca de piedra REALMENTE HUECA (cavidad 1,35 × 0,64 × 2,80 m,
-                    // solera interior en Y = -3,70, borde superior en Y = -3,06) + losa separada SARC_C00_LID con colisionador propio.
                     BuildHollowSarcophagusAndLid(t, sz);
                     break;
-                }
 
-                case "tablet":
+                case "shrine":
                 {
-                    // GRAVE_STONE (C00) y EPITAPH (C02): estela funeraria tallada con basa y remate arqueado
-                    Part("Basa", t, B(sz.x * 1.08f, 0.18f, sz.z * 1.18f, 0.6f), "P00_StoneTrim", new Vector3(0f, 0.09f, 0f));
-                    Part("Estela", t, B(sz.x * 0.90f, sz.y - 0.28f, sz.z * 0.85f, 0.5f), "P00_StoneCold", new Vector3(0f, 0.18f + (sz.y - 0.28f) * 0.5f, 0f));
-                    Part("Remate", t, B(sz.x * 0.72f, 0.14f, sz.z * 0.88f, 0.6f), "P00_StoneTrim", new Vector3(0f, sz.y - 0.05f, 0f));
+                    string flameName = obj.id.Replace("_BASE", "_FLAME");
+                    Part("Zocalo1", t, K.Prism(6, sz.x * 0.62f, sz.x * 0.54f, 0.28f, 0.6f), "P00_StoneTrim", Vector3.zero);
+                    Part("Pedestal", t, K.Prism(6, sz.x * 0.46f, sz.x * 0.40f, 0.68f, 0.6f), "P00_StoneWarm", new Vector3(0f, 0.28f, 0f));
+                    var flame = Node(flameName, t, new Vector3(0f, 1.12f, 0f));
+                    Part("CristalAmbar", flame.transform, K.Prism(6, 0.34f, 0.04f, 1.45f, 1f), "P00_AmberCrystal", Vector3.zero);
+                    Part("BaseCristal", flame.transform, K.Prism(6, 0.05f, 0.34f, 0.42f, 1f), "P00_AmberCrystal", new Vector3(0f, -0.42f, 0f));
                     break;
                 }
 
-                case "broken_wood":
+                case "grave":
+                case "stone":
                 {
-                    // PRACTICE_WOOD (C00): bastidor de madera astillada de práctica (no da Ecos)
+                    Part("Basa", t, B(sz.x * 1.08f, 0.18f, sz.z * 1.16f, 0.6f), "P00_StoneTrim", new Vector3(0f, 0.09f, 0f));
+                    Part("Estela", t, B(sz.x * 0.90f, Mathf.Max(0.4f, sz.y - 0.26f), sz.z * 0.86f, 0.5f), "P00_StoneCold",
+                        new Vector3(0f, 0.18f + Mathf.Max(0.4f, sz.y - 0.26f) * 0.5f, 0f));
+                    Part("Remate", t, B(sz.x * 0.74f, 0.12f, sz.z * 0.90f, 0.6f), "P00_StoneTrim", new Vector3(0f, sz.y - 0.04f, 0f));
+                    break;
+                }
+
+                case "practice":
+                {
                     Part("Base", t, B(sz.x * 0.9f, 0.10f, sz.z * 0.9f, 1f), "WoodDark", new Vector3(0f, 0.05f, 0f));
                     Part("PosteIzq", t, B(0.14f, sz.y, 0.14f, 1f), "WoodDark", new Vector3(-sz.x * 0.32f, sz.y * 0.5f, 0f), new Vector3(0f, 0f, 6f));
                     Part("PosteDer", t, B(0.14f, sz.y * 0.78f, 0.14f, 1f), "WoodDark", new Vector3(sz.x * 0.32f, sz.y * 0.39f, 0f), new Vector3(4f, 0f, -9f));
-                    Part("Tablon1", t, B(sz.x * 0.95f, 0.16f, 0.08f, 1f), "Wood", new Vector3(0f, sz.y * 0.62f, 0.06f), new Vector3(0f, 0f, -5f));
-                    Part("TablonRoto", t, B(sz.x * 0.55f, 0.14f, 0.08f, 1f), "Wood", new Vector3(-0.18f, 0.18f, 0.20f), new Vector3(68f, 18f, 12f));
+                    Part("Tablon", t, B(sz.x * 0.95f, 0.16f, 0.08f, 1f), "Wood", new Vector3(0f, sz.y * 0.62f, 0.05f), new Vector3(0f, 0f, -5f));
                     break;
                 }
 
-                case "candle":
+                case "corpse":
                 {
-                    // Agrupación natural de 2–3 cirios de cera marfil con pabilo, llama geométrica y halo GlowFire (cero coste de Point Light extra)
-                    BuildCandleCluster(t, sz.x, sz.y, obj.id.GetHashCode());
-                    break;
-                }
-
-                case "inert_corpse":
-                {
-                    // SHIELD_CORPSE (C01): viajero caído con hábito oscuro y armadura deslustrada apoyado en tierra (no emboscada)
                     Part("Tunica", t, B(0.56f, 0.22f, 1.15f, 1f), "ClothRag", new Vector3(0f, 0.11f, -0.15f), new Vector3(0f, 14f, 0f));
                     Part("Torso", t, B(0.48f, 0.28f, 0.58f, 1f), "IronDark", new Vector3(-0.04f, 0.16f, 0.42f), new Vector3(-8f, 10f, 12f));
                     Part("Casco", t, K.Prism(6, 0.15f, 0.12f, 0.26f, 1f), "IronDark", new Vector3(-0.08f, 0.04f, 0.82f), new Vector3(76f, 22f, 0f));
-                    Part("Brazo", t, B(0.14f, 0.14f, 0.55f, 1f), "ClothRag", new Vector3(-0.34f, 0.08f, 0.35f), new Vector3(0f, -28f, 0f));
-                    break;
-                }
-
-                case "faceted_root":
-                {
-                    // ROOT_L / ROOT_R (C01) y ROOT_OVERHEAD (C02: gran árbol/raíz retorcida monumental sobre el claustro como en C02_Claustro.jpg)
-                    if (obj.id == "ROOT_OVERHEAD")
-                    {
-                        var tree = Node("RaicesMonumentales", t, new Vector3(0f, -4.7f, 4.4f)).transform;
-                        // Tronco central trenzado de raíces nudosas tras el estanque (fuera de paso en Z~68.4)
-                        BuildCurvedRootLimb(tree, "TroncoOeste", new[]
-                        {
-                            new Vector3(-1.8f, 0.0f, 0.4f), new Vector3(-1.3f, 1.8f, 0.1f),
-                            new Vector3(-0.7f, 3.5f, -0.3f), new Vector3(-1.2f, 5.0f, -0.8f),
-                        }, 0.92f, 0.48f);
-                        BuildCurvedRootLimb(tree, "TroncoEste", new[]
-                        {
-                            new Vector3(1.8f, 0.0f, 0.4f), new Vector3(1.2f, 1.7f, 0.0f),
-                            new Vector3(0.6f, 3.4f, -0.2f), new Vector3(1.1f, 5.0f, -0.7f),
-                        }, 0.96f, 0.50f);
-                        BuildCurvedRootLimb(tree, "TroncoCentral", new[]
-                        {
-                            new Vector3(0.0f, 0.0f, 0.6f), new Vector3(-0.2f, 2.0f, 0.2f),
-                            new Vector3(0.15f, 3.9f, -0.2f), new Vector3(0.0f, 5.6f, -0.6f),
-                        }, 0.85f, 0.42f);
-
-                        // Grandes ramas-raíz arqueadas que abrazan las cornisas de las galerías y se recortan contra el cielo cobalto
-                        BuildCurvedRootLimb(tree, "ArcoOesteMayor", new[]
-                        {
-                            new Vector3(-1.1f, 4.7f, -0.7f), new Vector3(-3.6f, 5.8f, -1.6f),
-                            new Vector3(-6.8f, 6.2f, -2.8f), new Vector3(-10.4f, 5.1f, -4.2f),
-                        }, 0.48f, 0.14f);
-                        BuildCurvedRootLimb(tree, "ArcoEsteMayor", new[]
-                        {
-                            new Vector3(1.1f, 4.7f, -0.7f), new Vector3(3.7f, 5.9f, -1.5f),
-                            new Vector3(6.9f, 6.3f, -2.7f), new Vector3(10.5f, 5.1f, -4.0f),
-                        }, 0.48f, 0.14f);
-                        BuildCurvedRootLimb(tree, "RamaAltaIzq", new[]
-                        {
-                            new Vector3(-0.6f, 5.1f, -0.6f), new Vector3(-2.2f, 6.9f, -1.3f),
-                            new Vector3(-4.4f, 8.2f, -2.0f), new Vector3(-6.2f, 8.9f, -2.5f),
-                        }, 0.36f, 0.10f);
-                        BuildCurvedRootLimb(tree, "RamaAltaDer", new[]
-                        {
-                            new Vector3(0.6f, 5.1f, -0.6f), new Vector3(2.3f, 7.0f, -1.2f),
-                            new Vector3(4.3f, 8.3f, -1.9f), new Vector3(6.0f, 9.0f, -2.4f),
-                        }, 0.36f, 0.10f);
-                        // Contrafuertes de raíz baja junto al muro norte
-                        BuildCurvedRootLimb(tree, "RaizSueloIzq", new[]
-                        {
-                            new Vector3(-1.6f, 1.1f, 0.3f), new Vector3(-3.1f, 0.4f, -0.4f), new Vector3(-4.6f, 0.0f, -1.1f),
-                        }, 0.38f, 0.12f);
-                        BuildCurvedRootLimb(tree, "RaizSueloDer", new[]
-                        {
-                            new Vector3(1.6f, 1.1f, 0.3f), new Vector3(3.1f, 0.4f, -0.4f), new Vector3(4.6f, 0.0f, -1.1f),
-                        }, 0.38f, 0.12f);
-                    }
-                    else
-                    {
-                        float sgn = obj.id.EndsWith("L") ? -1f : 1f;
-                        BuildCurvedRootLimb(t, "RaizCurva1", new[]
-                        {
-                            new Vector3(0f, 0f, -0.2f), new Vector3(sgn * 0.22f, sz.y * 0.48f, 0.05f), new Vector3(sgn * 0.55f, sz.y * 1.05f, 0.25f),
-                        }, sz.x * 0.48f, sz.x * 0.20f);
-                        BuildCurvedRootLimb(t, "RaizCurva2", new[]
-                        {
-                            new Vector3(0f, 0f, 0.35f), new Vector3(sgn * 0.15f, sz.y * 0.42f, 0.45f), new Vector3(sgn * 0.40f, sz.y * 0.88f, 0.20f),
-                        }, sz.x * 0.34f, sz.x * 0.14f);
-                    }
-                    break;
-                }
-
-                case "shallow_water":
-                {
-                    // WATER_BASIN (C02): base [60, -0.15, 57], tamaño [14, 0.15, 18]
-                    // Fondo visible a Y = -0,15 m, bordillo perimetral tallado (+0,03 m sin atascar) y lámina de agua a Y = +0,015 m
-                    var basinMb = new WorldMeshBuilder();
-                    float hx = sz.x * 0.5f, hz = sz.z * 0.5f;
-                    // Solera sumergida
-                    basinMb.AddWorldBox(new Vector3(-hx, -0.25f, -hz), new Vector3(hx, 0f, hz), FloorUvPerMeter, bottom: false);
-                    // Paredes interiores del cuenco (de 0 a +0,15 local = Y -0,15 a Y 0,00 global)
-                    const float curb = 0.28f;
-                    basinMb.AddWorldBox(new Vector3(-hx - curb, 0f, -hz - curb), new Vector3(hx + curb, sz.y + 0.02f, -hz), TrimUvPerMeter);
-                    basinMb.AddWorldBox(new Vector3(-hx - curb, 0f, hz), new Vector3(hx + curb, sz.y + 0.02f, hz + curb), TrimUvPerMeter);
-                    basinMb.AddWorldBox(new Vector3(-hx - curb, 0f, -hz), new Vector3(-hx, sz.y + 0.02f, hz), TrimUvPerMeter);
-                    basinMb.AddWorldBox(new Vector3(hx, 0f, -hz), new Vector3(hx + curb, sz.y + 0.02f, hz), TrimUvPerMeter);
-                    var basinMesh = K.SaveCustomMesh("P00", "c02_water_basin", basinMb.ToMesh(Vector3.zero));
-                    Part("CuencoPiedra", t, basinMesh, "P00_WaterBasinFloor", Vector3.zero);
-
-                    // Superficie de agua en Y = +0,015 global (= local y = sz.y + 0.015f = 0.165f)
-                    var waterMb = new WorldMeshBuilder();
-                    float wy = sz.y + 0.015f;
-                    waterMb.AddQuad(new Vector3(-hx, wy, -hz), new Vector3(-hx, wy, hz),
-                                    new Vector3(hx, wy, hz), new Vector3(hx, wy, -hz),
-                                    Vector3.up, 0.25f, Vector2.zero, Vector2.one);
-                    var waterMesh = K.SaveCustomMesh("P00", "c02_water_surface", waterMb.ToMesh(Vector3.zero));
-                    var waterGo = Part("SuperficieAgua", t, waterMesh, "P00_CloisterWater", Vector3.zero);
-                    var cw = waterGo.AddComponent<CloisterWater>();
-                    cw.waterRenderer = waterGo.GetComponent<Renderer>();
-                    break;
-                }
-
-                case "arcade_pier":
-                case "pier":
-                {
-                    // Pilares arquitectónicos con basa escalonada, fuste limpio y capitel moldurado (dorado prominente en C07 como C07_Catedral.jpg)
-                    bool goldTrim = obj.zone == "C07";
-                    string trimMat = goldTrim ? "P00_StoneTrimGold" : "P00_StoneTrim";
-                    string accentMat = goldTrim ? "Gold" : "P00_StoneTrim";
-                    string shaftMat = WallMatForZone(obj.zone);
-                    float baseH = goldTrim ? 0.78f : Mathf.Min(0.55f, sz.y * 0.10f);
-                    float capH = goldTrim ? 0.72f : Mathf.Min(0.50f, sz.y * 0.09f);
-                    Part("Basa1", t, B(sz.x * 1.34f, baseH * 0.50f, sz.z * 1.34f, 0.5f), trimMat, new Vector3(0f, baseH * 0.25f, 0f));
-                    Part("Basa2", t, B(sz.x * 1.18f, baseH * 0.36f, sz.z * 1.18f, 0.5f), accentMat, new Vector3(0f, baseH * 0.68f, 0f));
-                    Part("ToroInf", t, B(sz.x * 1.08f, baseH * 0.16f, sz.z * 1.08f, 0.5f), trimMat, new Vector3(0f, baseH * 0.92f, 0f));
-                    float shaftH = sz.y - baseH - capH;
-                    Part("Fuste", t, B(sz.x, shaftH, sz.z, 0.35f), shaftMat, new Vector3(0f, baseH + shaftH * 0.5f, 0f));
-                    Part("Collarino", t, B(sz.x * 1.16f, capH * 0.32f, sz.z * 1.16f, 0.5f), accentMat, new Vector3(0f, sz.y - capH * 0.84f, 0f));
-                    Part("Capitel", t, B(sz.x * 1.34f, capH * 0.68f, sz.z * 1.34f, 0.5f), trimMat, new Vector3(0f, sz.y - capH * 0.34f, 0f));
-                    break;
-                }
-
-                case "sanctuary_plinth":
-                {
-                    // SANT_C_01..03_BASE (2,4 × 0,35 × 2,4 m): altar escalonado de tres peldaños + corona abundante de velas votivas (como C-S1/S2/S3.jpg)
-                    Part("Grada1", t, B(sz.x, sz.y * 0.38f, sz.z, 0.5f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.19f, 0f));
-                    Part("Grada2", t, B(sz.x * 0.76f, sz.y * 0.34f, sz.z * 0.76f, 0.5f), "P00_StoneWarm", new Vector3(0f, sz.y * 0.55f, 0f));
-                    Part("Ara", t, B(sz.x * 0.52f, sz.y * 0.34f, sz.z * 0.52f, 0.5f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.89f, 0f));
-                    // Racimos de velas sobre los escalones del plinto
-                    Vector3[] ringOffsets =
-                    {
-                        new Vector3(-0.98f, sz.y * 0.38f, -0.82f), new Vector3(0.96f, sz.y * 0.38f, -0.85f),
-                        new Vector3(-1.02f, sz.y * 0.38f, 0.78f),  new Vector3(1.00f, sz.y * 0.38f, 0.80f),
-                        new Vector3(-0.68f, sz.y * 0.72f, -0.58f), new Vector3(0.70f, sz.y * 0.72f, -0.56f),
-                    };
-                    for (int ci = 0; ci < ringOffsets.Length; ci++)
-                    {
-                        var cNode = Node("VelaPlinto" + ci, t, ringOffsets[ci]).transform;
-                        BuildCandleCluster(cNode, 0.16f, 0.36f + (ci % 3) * 0.08f, ci * 31 + 7);
-                    }
-                    break;
-                }
-
-                case "amber_monolith":
-                {
-                    // SANT_C_01..03_FLAME (0,9 × 2,4 × 0,9 m): obelisco piramidal luminoso de ámbar (idéntico a C-S1/S2/S3.jpg)
-                    Part("FusteObelisco", t, K.Prism(4, sz.x * 0.52f, sz.x * 0.24f, sz.y * 0.78f, 0.5f), "P00_AmberCrystal",
-                         Vector3.zero, new Vector3(0f, 45f, 0f));
-                    Part("Piramidion", t, K.Prism(4, sz.x * 0.24f, 0f, sz.y * 0.24f, 0.5f), "P00_AmberCrystal",
-                         new Vector3(0f, sz.y * 0.78f, 0f), new Vector3(0f, 45f, 0f));
-                    break;
-                }
-
-                case "bell_support":
-                {
-                    if (obj.zone == "C08")
-                    {
-                        // FINAL_BELL_FRAME (C08): ara central de piedra labrada sobre grada escalonada + pequeño caballete de hierro forjado encima (como C08_Altar.jpg)
-                        Part("GradaAltar1", t, B(3.8f, 0.18f, 2.3f, 0.5f), "P00_StoneTrim", new Vector3(0f, 0.09f, 0f));
-                        Part("GradaAltar2", t, B(3.2f, 0.18f, 1.9f, 0.5f), "P00_StoneWarm", new Vector3(0f, 0.27f, 0f));
-                        Part("MensaPiedra", t, B(2.45f, 0.78f, 1.25f, 0.5f), "P00_StoneWet", new Vector3(0f, 0.75f, 0f));
-                        Part("TablaAltar", t, B(2.62f, 0.12f, 1.38f, 0.5f), "P00_StoneTrim", new Vector3(0f, 1.20f, 0f));
-                        // Pequeño caballete de hierro forjado para la campana funeraria sobre la mesa del altar
-                        Part("PosteIzq", t, B(0.08f, 1.15f, 0.08f, 1f), "IronDark", new Vector3(-0.48f, 1.82f, 0f));
-                        Part("PosteDer", t, B(0.08f, 1.15f, 0.08f, 1f), "IronDark", new Vector3(0.48f, 1.82f, 0f));
-                        Part("Yugo", t, B(1.16f, 0.09f, 0.10f, 1f), "IronDark", new Vector3(0f, 2.38f, 0f));
-                        var cL = Node("VelasAraIzq", t, new Vector3(-0.98f, 1.26f, 0.10f)).transform;
-                        var cR = Node("VelasAraDer", t, new Vector3(0.98f, 1.26f, 0.10f)).transform;
-                        BuildCandleCluster(cL, 0.16f, 0.36f, 801);
-                        BuildCandleCluster(cR, 0.16f, 0.38f, 802);
-                    }
-                    else
-                    {
-                        // BELL_MINOR_FRAME (C03): pórtico alto de hierro y madera para la campana menor del Osario
-                        float postW = 0.14f;
-                        Part("PosteIzq", t, B(postW, sz.y, postW, 1f), "IronDark", new Vector3(-sz.x * 0.44f, sz.y * 0.5f, 0f));
-                        Part("PosteDer", t, B(postW, sz.y, postW, 1f), "IronDark", new Vector3(sz.x * 0.44f, sz.y * 0.5f, 0f));
-                        Part("Yugo", t, B(sz.x * 1.08f, 0.16f, 0.18f, 1f), "WoodDark", new Vector3(0f, sz.y - 0.08f, 0f));
-                        Part("ZapataIzq", t, B(0.45f, 0.12f, 0.55f, 1f), "IronDark", new Vector3(-sz.x * 0.44f, 0.06f, 0f));
-                        Part("ZapataDer", t, B(0.45f, 0.12f, 0.55f, 1f), "IronDark", new Vector3(sz.x * 0.44f, 0.06f, 0f));
-                        Part("TiranteIzq", t, B(0.10f, 0.65f, 0.10f, 1f), "IronDark", new Vector3(-sz.x * 0.30f, sz.y - 0.34f, 0f), new Vector3(0f, 0f, -42f));
-                        Part("TiranteDer", t, B(0.10f, 0.65f, 0.10f, 1f), "IronDark", new Vector3(sz.x * 0.30f, sz.y - 0.34f, 0f), new Vector3(0f, 0f, 42f));
-                    }
-                    break;
-                }
-
-                case "bronze_bell":
-                {
-                    // BELL_MINOR (C03) y FINAL_BELL_MESH (C08): campana de bronce bruñido perfilada (en C08 cuelga sobre la mensa del altar)
-                    float scale = obj.zone == "C08" ? 0.56f : 1.0f;
-                    float yOff = obj.zone == "C08" ? 0.12f : 0f;
-                    float rMouth = sz.x * 0.50f * scale;
-                    float bh = sz.y * scale;
-                    Part("Falda", t, K.Prism(12, rMouth, rMouth * 0.66f, bh * 0.34f, 1f), "Gold", new Vector3(0f, yOff, 0f));
-                    Part("Cuerpo", t, K.Prism(12, rMouth * 0.66f, rMouth * 0.46f, bh * 0.48f, 1f), "Bronze", new Vector3(0f, yOff + bh * 0.34f, 0f));
-                    Part("Hombro", t, K.Prism(10, rMouth * 0.46f, rMouth * 0.22f, bh * 0.18f, 1f), "Bronze", new Vector3(0f, yOff + bh * 0.82f, 0f));
-                    Part("Asa", t, B(rMouth * 0.36f, 0.14f * scale, 0.10f * scale, 1f), "IronDark", new Vector3(0f, yOff + bh + 0.05f * scale, 0f));
-                    Part("Badajo", t, K.Prism(8, 0.08f * scale, 0.04f * scale, bh * 0.42f, 1f), "IronDark", new Vector3(0f, yOff - 0.10f * scale, 0f));
-                    if (obj.zone == "C03")
-                        Part("Cuerda", t, B(0.035f, 1.85f, 0.035f, 1f), "Bone", new Vector3(-rMouth * 0.7f, -0.65f, 0f));
                     break;
                 }
 
                 case "lectern":
                 {
-                    // LECTERN (C03): atril de madera oscura con códice abierto
-                    Part("Basa", t, B(0.62f, 0.12f, 0.52f, 1f), "WoodDark", new Vector3(0f, 0.06f, 0f));
-                    Part("Columna", t, K.Prism(6, 0.14f, 0.11f, sz.y - 0.22f, 1f), "WoodDark", new Vector3(0f, 0.12f, 0f));
-                    Part("ril", t, B(sz.x * 0.85f, 0.06f, sz.z * 0.85f, 1f), "Wood", new Vector3(0f, sz.y - 0.08f, 0f), new Vector3(-22f, 0f, 0f));
-                    Part("Codice", t, B(0.52f, 0.05f, 0.36f, 1f), "Bone", new Vector3(0f, sz.y - 0.03f, 0.02f), new Vector3(-22f, 0f, 0f));
-                    break;
-                }
-
-                case "wall_niche":
-                {
-                    // 24 hornacinas arqueadas del Osario (C03) con cráneos tridimensionales de hueso pálido muy legibles (como C03_Osario.jpg)
-                    bool west = obj.id.Contains("_W_");
-                    float dir = west ? 1f : -1f;
-                    float spanZ = sz.z * 1.42f;
-                    Part("MarcoNicho", t, B(sz.x, sz.y + 0.12f, spanZ + 0.16f, 0.6f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.5f, 0f));
-                    Part("HuecoOsario", t, B(0.04f, sz.y - 0.02f, spanZ - 0.04f, 1f / spanZ), "P00_OssuaryNiche",
-                         new Vector3(dir * (sz.x * 0.5f + 0.02f), sz.y * 0.5f, 0f));
-                    Part("Repisa", t, B(sz.x + 0.14f, 0.10f, spanZ + 0.22f, 0.6f), "P00_StoneTrim", new Vector3(dir * 0.04f, 0.04f, 0f));
-                    // Tres cráneos tridimensionales sobre la repisa delante del fondo oscuro
-                    foreach (float kz in new[] { -spanZ * 0.28f, 0f, spanZ * 0.28f })
-                    {
-                        float kx = dir * (sz.x * 0.5f + 0.11f);
-                        Part("Craneo", t, K.Prism(7, 0.115f, 0.095f, 0.19f, 1f), "Bone",
-                             new Vector3(kx, 0.10f, kz), new Vector3(0f, west ? 90f : -90f, 0f));
-                        Part("Cuencas", t, B(0.03f, 0.04f, 0.11f, 1f), "Abyss", new Vector3(kx + dir * 0.09f, 0.19f, kz));
-                    }
+                    Part("Pie", t, B(sz.x * 0.8f, 0.14f, sz.z * 0.8f, 1f), "WoodDark", new Vector3(0f, 0.07f, 0f));
+                    Part("Fuste", t, B(0.22f, sz.y - 0.24f, 0.22f, 1f), "WoodDark", new Vector3(0f, 0.14f + (sz.y - 0.24f) * 0.5f, 0f));
+                    Part("Atril", t, B(sz.x, 0.08f, sz.z, 1f), "Wood", new Vector3(0f, sz.y - 0.06f, 0f), new Vector3(-22f, 0f, 0f));
+                    Part("Codice", t, B(sz.x * 0.78f, 0.06f, sz.z * 0.72f, 1f), "Bone", new Vector3(0f, sz.y, 0.02f), new Vector3(-22f, 0f, 0f));
                     break;
                 }
 
                 case "lever":
                 {
-                    // LEVER_PLINTH (C04): zócalo de piedra + caja semicircular de engranaje de hierro (como C04_Sacristia.jpg; el brazo móvil lo añade FlagSwitch)
-                    Part("ZocaloPalanca", t, B(sz.x, 0.32f, sz.z, 0.6f), "P00_StoneTrim", new Vector3(0f, 0.16f, 0f));
-                    Part("TamborHierro", t, K.Prism(8, 0.36f, 0.36f, 0.34f, 1f, centered: true), "IronDark",
-                         new Vector3(0f, 0.42f, 0f), new Vector3(0f, 0f, 90f));
+                    Part("TamborPiedra", t, B(sz.x, sz.y * 0.52f, sz.z, 0.6f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.26f, 0f));
+                    Part("RanuraHierro", t, B(0.18f, 0.08f, sz.z * 0.75f, 1f), "IronDark", new Vector3(0f, sz.y * 0.54f, 0f));
                     break;
                 }
 
-                case "wood_table":
+                case "linen":
                 {
-                    // TABLE (C04): mesa austera de sacristía con velas encima (como C04_Sacristia.jpg)
-                    Part("Tablero", t, B(sz.x, 0.11f, sz.z, 0.6f), "Wood", new Vector3(0f, sz.y - 0.055f, 0f));
-                    foreach (float lx in new[] { -sz.x * 0.38f, sz.x * 0.38f })
-                    foreach (float lz in new[] { -sz.z * 0.42f, sz.z * 0.42f })
-                        Part("Pata", t, B(0.14f, sz.y - 0.11f, 0.14f, 1f), "WoodDark", new Vector3(lx, (sz.y - 0.11f) * 0.5f, lz));
-                    var candleTop = Node("VelasMesa", t, new Vector3(0.05f, sz.y, 0.35f)).transform;
-                    BuildCandleCluster(candleTop, 0.22f, 0.48f, 404);
+                    Part("Ara", t, B(sz.x, sz.y * 0.85f, sz.z, 0.5f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.425f, 0f));
+                    Part("Sudario", t, B(sz.x * 0.92f, 0.04f, sz.z * 0.92f, 1f), "P00_LinenClean", new Vector3(0f, sz.y * 0.87f, 0f));
                     break;
                 }
 
-                case "wall_shelf":
+                case "bowl":
                 {
-                    // SHELF (C04) y FINAL_SHELF (C-S3): estantería de sacristía con baldas, códices y redomas apagadas
-                    Part("Trasera", t, B(sz.x, sz.y, 0.06f, 0.5f), "WoodDark", new Vector3(0f, sz.y * 0.5f, sz.z * 0.42f));
-                    int cols = 4;
-                    for (int c = 0; c < cols; c++)
-                    {
-                        float x = Mathf.Lerp(-sz.x * 0.5f + 0.05f, sz.x * 0.5f - 0.05f, (float)c / (cols - 1));
-                        Part("Montante" + c, t, B(0.09f, sz.y, sz.z, 0.6f), "WoodDark", new Vector3(x, sz.y * 0.5f, 0f));
-                    }
-                    for (int r = 0; r < 4; r++)
-                    {
-                        float y = 0.12f + r * ((sz.y - 0.20f) / 3f);
-                        Part("Balda" + r, t, B(sz.x, 0.07f, sz.z, 0.6f), "Wood", new Vector3(0f, y, 0f));
-                        if (r > 0 && r < 3)
-                        {
-                            Part("Rollo" + r, t, B(0.32f, 0.18f, 0.22f, 1f), "Bone", new Vector3(-sz.x * 0.22f, y + 0.12f, 0f));
-                            Part("Urna" + r, t, K.Prism(6, 0.11f, 0.08f, 0.26f, 1f), "Bronze", new Vector3(sz.x * 0.18f, y + 0.035f, 0f));
-                        }
-                    }
-                    break;
-                }
-
-                case "stone_plinth":
-                {
-                    // ELITE_PEDESTAL (C05) y ALTAR_PLINTH_W / E (C08: estrados escalonados de piedra)
-                    Part("GradaInferior", t, B(sz.x * 1.08f, sz.y * 0.48f, sz.z * 1.08f, 0.4f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.24f, 0f));
-                    Part("GradaSuperior", t, B(sz.x, sz.y * 0.54f, sz.z, 0.4f), "P00_StoneWarm", new Vector3(0f, sz.y * 0.73f, 0f));
-                    if (obj.zone == "C08")
-                    {
-                        // Bloque de ara elevado sobre cada flanco del altar como en C08_Altar.jpg
-                        Part("AraLateral", t, B(sz.x * 0.72f, 0.55f, sz.z * 0.64f, 0.5f), "P00_StoneTrim", new Vector3(0f, sz.y + 0.275f, 0.12f));
-                    }
-                    break;
-                }
-
-                case "pickup_visual":
-                case "reward_marker":
-                {
-                    // Pequeño pedestal/reliquia visual (la interacción real se monta en anchors)
-                    Part("Peana", t, K.Prism(6, 0.22f, 0.18f, 0.14f, 1f), "P00_StoneTrim", Vector3.zero);
-                    break;
-                }
-
-                case "stained_glass":
-                {
-                    // VIO_WINDOW1/2 (C06) y NAVE_WINDOW_W1..3 / E1..3 (C07): vitral ojival emplomado con alféizar y jamba gótica
-                    bool west = obj.position[0] < 60f;
-                    float xShift = west ? 0.025f : -0.025f;
-                    Part("Alfeizar", t, B(sz.x + 0.24f, 0.18f, sz.z + 0.40f, 0.5f), "P00_StoneTrim", new Vector3(0f, -0.09f, 0f));
-                    Part("JambaSur", t, B(sz.x + 0.18f, sz.y, 0.22f, 0.5f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.5f, -sz.z * 0.5f - 0.10f));
-                    Part("JambaNorte", t, B(sz.x + 0.18f, sz.y, 0.22f, 0.5f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.5f, sz.z * 0.5f + 0.10f));
-                    Part("DintelVitral", t, B(sz.x + 0.18f, 0.24f, sz.z + 0.44f, 0.5f), "P00_StoneTrim", new Vector3(0f, sz.y + 0.10f, 0f));
-
-                    // Vidriera emisiva con UV 0..1 exactos (cero estiramiento)
-                    var vMb = new WorldMeshBuilder();
-                    Vector3 nrm = west ? Vector3.right : Vector3.left;
-                    float vx = xShift;
-                    vMb.AddQuad(new Vector3(vx, 0f, -sz.z * 0.5f), new Vector3(vx, 0f, sz.z * 0.5f),
-                                new Vector3(vx, sz.y, sz.z * 0.5f), new Vector3(vx, sz.y, -sz.z * 0.5f),
-                                nrm, 1f, Vector2.zero, Vector2.one);
-                    var vMesh = K.SaveCustomMesh("P00", "vitral_" + obj.id, vMb.ToMesh(Vector3.zero));
-                    Part("VidrieraVioleta", t, vMesh, "P00_StainedViolet", Vector3.zero);
-                    break;
-                }
-
-                case "wall_relief":
-                {
-                    // DOOR_RELIEF (C06): relieve de campana y sarcófago junto al paso norte
-                    Part("LosaRelieve", t, B(sz.x, sz.y, sz.z, 0.5f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.5f, 0f));
-                    Part("RelieveCampana", t, K.Prism(8, 0.36f, 0.20f, 0.55f, 1f), "Bronze", new Vector3(0f, sz.y * 0.56f, -sz.z * 0.5f - 0.03f));
-                    Part("RelieveArca", t, B(0.95f, 0.36f, 0.08f, 1f), "P00_StoneTrimGold", new Vector3(0f, sz.y * 0.28f, -sz.z * 0.5f - 0.03f));
-                    break;
-                }
-
-                case "ritual_bowl":
-                {
-                    // BOWL_1 y BOWL_2 (C07): pedestal octogonal y gran cuenco resonante de bronce
-                    Part("Pedestal", t, K.Prism(8, sz.x * 0.42f, sz.x * 0.32f, sz.y * 0.65f, 1f), "P00_StoneTrim", Vector3.zero);
-                    Part("CuencoBronce", t, K.Prism(10, sz.x * 0.28f, sz.x * 0.50f, sz.y * 0.36f, 1f), "Bronze", new Vector3(0f, sz.y * 0.64f, 0f));
-                    break;
-                }
-
-                case "fresco":
-                {
-                    // FRESCO_1 (oeste) y FRESCO_2 (este) en C08: murales envejecidos dorados partidos a ambos lados de L12 (offset Z -0,02 m)
-                    bool right = obj.id == "FRESCO_2";
-                    var fMb = new WorldMeshBuilder();
-                    float fz = -0.02f;
-                    fMb.AddQuad(new Vector3(-sz.x * 0.5f, 0f, fz), new Vector3(sz.x * 0.5f, 0f, fz),
-                                new Vector3(sz.x * 0.5f, sz.y, fz), new Vector3(-sz.x * 0.5f, sz.y, fz),
-                                Vector3.back, 1f, Vector2.zero, Vector2.one);
-                    var fMesh = K.SaveCustomMesh("P00", "fresco_" + obj.id, fMb.ToMesh(Vector3.zero));
-                    Part("MuralFresco", t, fMesh, right ? "P00_FrescoRight" : "P00_FrescoLeft", Vector3.zero);
-                    Part("CenefaInferior", t, B(sz.x + 0.16f, 0.12f, 0.14f, 0.6f), "P00_StoneTrim", new Vector3(0f, -0.06f, 0f));
-                    break;
-                }
-
-                case "bench":
-                {
-                    // FINAL_BENCH (C-S3): banco austero de madera
-                    Part("Asiento", t, B(sz.x * 0.92f, 0.10f, sz.z, 0.8f), "Wood", new Vector3(0f, sz.y - 0.05f, 0f));
-                    Part("SoporteS", t, B(sz.x * 0.82f, sz.y - 0.10f, 0.14f, 1f), "WoodDark", new Vector3(0f, (sz.y - 0.10f) * 0.5f, -sz.z * 0.38f));
-                    Part("SoporteN", t, B(sz.x * 0.82f, sz.y - 0.10f, 0.14f, 1f), "WoodDark", new Vector3(0f, (sz.y - 0.10f) * 0.5f, sz.z * 0.38f));
-                    break;
-                }
-
-                case "banner":
-                {
-                    // FINAL_BANNER (C-S3): travesaño de bronce y estandarte violeta con estrella dorada (offset Z -0,025 m)
-                    Part("VaraBronce", t, B(sz.x + 0.45f, 0.08f, 0.08f, 1f), "Bronze", new Vector3(0f, sz.y + 0.04f, -0.02f));
-                    var bMb = new WorldMeshBuilder();
-                    bMb.AddQuad(new Vector3(-sz.x * 0.5f, 0f, -0.025f), new Vector3(sz.x * 0.5f, 0f, -0.025f),
-                                new Vector3(sz.x * 0.5f, sz.y, -0.025f), new Vector3(-sz.x * 0.5f, sz.y, -0.025f),
-                                Vector3.back, 1f, Vector2.zero, Vector2.one);
-                    var bMesh = K.SaveCustomMesh("P00", "banner_" + obj.id, bMb.ToMesh(Vector3.zero));
-                    Part("TelaEstandarte", t, bMesh, "P00_Banner", Vector3.zero);
-                    break;
-                }
-
-                case "painting_frame":
-                {
-                    // FRAME_MESH (C09: 4,5 × 5,0 × 0,45 m): marco dorado barroco-medieval profundo de triple moldura alrededor del óleo (como C09_Primer_marco.jpg)
-                    const float border = 0.36f;
-                    const float zFront = -0.32f; // adelanta el labio tallado por delante de FRAME_PAINT (Z=210,40) creando sombra real de bastidor
-                    float depth = sz.z + 0.24f;
-                    Part("MolduraIzq", t, B(border, sz.y, depth, 0.8f), "Gold", new Vector3(-sz.x * 0.5f + border * 0.5f, sz.y * 0.5f, zFront * 0.5f));
-                    Part("MolduraDer", t, B(border, sz.y, depth, 0.8f), "Gold", new Vector3(sz.x * 0.5f - border * 0.5f, sz.y * 0.5f, zFront * 0.5f));
-                    Part("MolduraInf", t, B(sz.x, border, depth, 0.8f), "Gold", new Vector3(0f, border * 0.5f, zFront * 0.5f));
-                    Part("MolduraSup", t, B(sz.x, border, depth, 0.8f), "Gold", new Vector3(0f, sz.y - border * 0.5f, zFront * 0.5f));
-                    // Segundo bocel acanalado interior de bronce envejecido
-                    float inW = sz.x - border * 1.75f, inH = sz.y - border * 1.75f;
-                    Part("BocelIzq", t, B(0.11f, inH, depth * 0.85f, 1f), "Bronze", new Vector3(-inW * 0.5f, sz.y * 0.5f, zFront * 0.6f));
-                    Part("BocelDer", t, B(0.11f, inH, depth * 0.85f, 1f), "Bronze", new Vector3(inW * 0.5f, sz.y * 0.5f, zFront * 0.6f));
-                    Part("BocelInf", t, B(inW, 0.11f, depth * 0.85f, 1f), "Bronze", new Vector3(0f, sz.y * 0.5f - inH * 0.5f, zFront * 0.6f));
-                    Part("BocelSup", t, B(inW, 0.11f, depth * 0.85f, 1f), "Bronze", new Vector3(0f, sz.y * 0.5f + inH * 0.5f, zFront * 0.6f));
-                    // Cuatro florones/medallones tallados en esquina + crestería central
-                    foreach (float cx in new[] { -sz.x * 0.5f + 0.22f, sz.x * 0.5f - 0.22f })
-                    foreach (float cy in new[] { 0.22f, sz.y - 0.22f })
-                        Part("Floron", t, B(0.56f, 0.56f, depth + 0.10f, 1f), "Gold", new Vector3(cx, cy, zFront * 0.55f));
-                    Part("CrestaSuperior", t, B(1.10f, 0.28f, depth + 0.10f, 1f), "Gold", new Vector3(0f, sz.y + 0.06f, zFront * 0.55f));
+                    Part("Pedestal", t, K.Prism(8, sz.x * 0.36f, sz.x * 0.28f, sz.y * 0.68f, 0.6f), "P00_StoneTrim", Vector3.zero);
+                    Part("CuencoBronce", t, K.Prism(10, sz.x * 0.30f, sz.x * 0.52f, sz.y * 0.34f, 1f), "Bronze", new Vector3(0f, sz.y * 0.66f, 0f));
                     break;
                 }
 
                 case "painting":
                 {
-                    // FRAME_PAINT (C09: 3,9 × 4,4 × 0,05 m): lienzo al óleo cálido mirando al sur (-Z), desplazado 0,02 m para cero Z-fighting
-                    var pMb = new WorldMeshBuilder();
-                    pMb.AddQuad(new Vector3(-sz.x * 0.5f, 0f, -0.03f), new Vector3(sz.x * 0.5f, 0f, -0.03f),
-                                new Vector3(sz.x * 0.5f, sz.y, -0.03f), new Vector3(-sz.x * 0.5f, sz.y, -0.03f),
+                    // FRAME_MESH en C09 (140, 4, 399), tamaño [5.6, 7.6, 0.45], alineado al eje X=140
+                    Part("Bastidor", t, B(sz.x, sz.y, sz.z * 0.65f, 0.5f), "WoodDark", new Vector3(0f, sz.y * 0.5f, 0.06f));
+                    Part("MolduraIzq", t, B(0.42f, sz.y + 0.3f, sz.z, 0.6f), "P00_StoneTrimGold", new Vector3(-sz.x * 0.5f + 0.21f, sz.y * 0.5f, 0f));
+                    Part("MolduraDer", t, B(0.42f, sz.y + 0.3f, sz.z, 0.6f), "P00_StoneTrimGold", new Vector3(sz.x * 0.5f - 0.21f, sz.y * 0.5f, 0f));
+                    Part("MolduraInf", t, B(sz.x + 0.2f, 0.40f, sz.z, 0.6f), "P00_StoneTrimGold", new Vector3(0f, 0.20f, 0f));
+                    Part("MolduraSup", t, B(sz.x + 0.4f, 0.52f, sz.z * 1.1f, 0.6f), "Gold", new Vector3(0f, sz.y - 0.16f, 0f));
+
+                    var cMb = new WorldMeshBuilder();
+                    float cw = sz.x - 0.84f, ch = sz.y - 0.86f;
+                    cMb.AddQuad(new Vector3(-cw * 0.5f, 0.42f, -sz.z * 0.5f - 0.02f),
+                                new Vector3(cw * 0.5f, 0.42f, -sz.z * 0.5f - 0.02f),
+                                new Vector3(cw * 0.5f, 0.42f + ch, -sz.z * 0.5f - 0.02f),
+                                new Vector3(-cw * 0.5f, 0.42f + ch, -sz.z * 0.5f - 0.02f),
                                 Vector3.back, 1f, Vector2.zero, Vector2.one);
-                    var pMesh = K.SaveCustomMesh("P00", "c09_oil_canvas", pMb.ToMesh(Vector3.zero));
-                    Part("LienzoOleo", t, pMesh, "P00_AtriumOil", Vector3.zero);
+                    BakeVisualMesh("c09_v2_oil_canvas", "LienzoOleo", t, Vector3.zero, cMb, "P00_AtriumOil");
+                    break;
+                }
+
+                case "organ":
+                {
+                    // ORGAN en C04 (17, 16, 151): caja barroca de roble oscuro y 14 tubos de bronce litúrgico
+                    Part("CajaBase", t, B(sz.x, 1.45f, sz.z, 0.5f), "WoodDark", new Vector3(0f, 0.725f, 0f));
+                    Part("Teclado", t, B(0.45f, 0.16f, sz.z * 0.56f, 1f), "Bone", new Vector3(sz.x * 0.5f + 0.12f, 1.05f, 0f));
+                    Part("CuerpoSuperior", t, B(sz.x * 0.82f, sz.y - 1.45f, sz.z * 0.96f, 0.5f), "WoodDark",
+                        new Vector3(-0.12f, 1.45f + (sz.y - 1.45f) * 0.5f, 0f));
+                    int pipes = 13;
+                    for (int pi = 0; pi < pipes; pi++)
+                    {
+                        float u = (float)pi / (pipes - 1) - 0.5f;
+                        float ph = Mathf.Lerp(sz.y - 1.7f, (sz.y - 1.7f) * 0.48f, Mathf.Abs(u) * 2f);
+                        Part("Tubo_" + pi, t, K.Prism(8, 0.11f, 0.11f, ph, 1f), pi == 4 ? "IronDark" : "Bronze",
+                            new Vector3(sz.x * 0.34f, 1.50f, u * (sz.z * 0.82f)));
+                    }
+                    break;
+                }
+
+                case "shelf":
+                {
+                    Part("Armario", t, B(sz.x, sz.y, sz.z, 0.5f), "WoodDark", new Vector3(0f, sz.y * 0.5f, 0f));
+                    Part("Estandarte", t, B(1.8f, 2.8f, 0.05f, 1f), "P00_Banner", new Vector3(-2.6f, 2.2f, 0.1f));
+                    break;
+                }
+
+                case "column":
+                {
+                    bool gold = obj.zone == "C07";
+                    string trimMat = gold ? "P00_StoneTrimGold" : "P00_StoneTrim";
+                    string shaftMat = WallMatForZone(obj.zone);
+                    float baseH = Mathf.Min(0.85f, sz.y * 0.08f);
+                    float capH = Mathf.Min(0.80f, sz.y * 0.08f);
+                    Part("Basa", t, B(sz.x * 1.28f, baseH, sz.z * 1.28f, 0.5f), trimMat, new Vector3(0f, baseH * 0.5f, 0f));
+                    Part("Fuste", t, K.Prism(8, sz.x * 0.54f, sz.x * 0.50f, Mathf.Max(0.5f, sz.y - baseH - capH), 0.3f),
+                        shaftMat, new Vector3(0f, baseH, 0f));
+                    Part("Capitel", t, B(sz.x * 1.30f, capH, sz.z * 1.30f, 0.5f), trimMat, new Vector3(0f, sz.y - capH * 0.5f, 0f));
+                    break;
+                }
+
+                case "statue":
+                {
+                    // FACELESS_0..3 en C02: estatuas encapuchadas sin rostro sobre plinto octogonal
+                    Part("Plinto", t, B(sz.x, 1.05f, sz.z, 0.5f), "P00_StoneTrim", new Vector3(0f, 0.525f, 0f));
+                    Part("Manto", t, K.Prism(7, sz.x * 0.42f, sz.x * 0.24f, sz.y - 1.55f, 0.4f), "P00_StoneCold", new Vector3(0f, 1.05f, 0f));
+                    Part("CapuchaSinRostro", t, K.Prism(6, sz.x * 0.22f, 0.04f, 0.52f, 0.6f), "P00_StoneTrim", new Vector3(0f, sz.y - 0.52f, 0f));
+                    break;
+                }
+
+                case "tablet":
+                {
+                    // SLAB_0..8 en D2: losas funerarias de la Cripta de los Nueve Nombres (SLAB_8 con tapa desplazable para Q3_CLAIM)
+                    Part("ArcaBaja", t, B(sz.x, sz.y * 0.72f, sz.z, 0.5f), "P00_StoneViolet", new Vector3(0f, sz.y * 0.36f, 0f));
+                    var lid = Node(obj.id == "SLAB_8" ? "SlabLid_8" : "LosaSup", t, new Vector3(0f, sz.y * 0.72f, 0f));
+                    Part("Tapa", lid.transform, B(sz.x * 1.03f, sz.y * 0.28f, sz.z * 1.02f, 0.5f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.14f, 0f));
+                    break;
+                }
+
+                case "jet":
+                {
+                    // JET1 (D1) y JET2 (D0): gárgola de desagüe + chorro de agua activo (se oculta al cerrar Q2_D1 / Q2_D2)
+                    Part("Gargola", t, B(0.85f, 0.65f, 1.10f, 0.6f), "P00_StoneTrim", new Vector3(0f, 2.2f, 0f));
+                    var stream = Node("JetStream_" + obj.id, t, Vector3.zero);
+                    Part("ChorroVertical", stream.transform, K.Prism(8, 0.38f, 0.22f, 2.25f, 0.5f), "P00_CloisterWater", Vector3.zero);
+                    Part("EspumaSuelo", stream.transform, K.Prism(8, 0.95f, 0.45f, 0.10f, 0.5f), "P00_BlueFlame", new Vector3(0f, 0.02f, 0f));
                     break;
                 }
 
                 default:
-                {
-                    Part("Volumen", t, B(sz.x, sz.y, sz.z, 0.5f), "P00_StoneWet", new Vector3(0f, sz.y * 0.5f, 0f));
+                    Part("Bloque", t, B(sz.x, sz.y, sz.z, 0.5f), "P00_StoneTrim", new Vector3(0f, sz.y * 0.5f, 0f));
                     break;
-                }
             }
         }
 
-        static void BuildCandleCluster(Transform parent, float width, float height, int seed)
-        {
-            var offsets = new[]
-            {
-                (new Vector3(0f, 0f, 0f), 1.0f),
-                (new Vector3(-width * 0.72f, 0f, width * 0.35f), 0.68f),
-                (new Vector3(width * 0.65f, 0f, -width * 0.30f), 0.52f),
-            };
-            for (int i = 0; i < offsets.Length; i++)
-            {
-                float h = height * offsets[i].Item2;
-                float r = Mathf.Max(0.045f, width * 0.34f * Mathf.Lerp(0.8f, 1f, offsets[i].Item2));
-                Vector3 p = offsets[i].Item1;
-                Part("Cera" + i, parent, K.Prism(6, r * 1.12f, r * 0.92f, h, 1.5f), "P00_WaxIvory", p);
-                Part("Llama" + i, parent, K.Prism(4, r * 0.52f, 0f, 0.13f, 1f), "Flame", p + Vector3.up * (h + 0.01f), new Vector3(0f, i * 35f, 0f));
-            }
-            var halo = Node("DestelloVela", parent, new Vector3(0f, height + 0.08f, 0f));
-            halo.transform.localScale = Vector3.one * 0.62f;
-            halo.AddComponent<MeshFilter>().sharedMesh = K.GlowQuad();
-            var mr = halo.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = K.M("GlowFire");
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-        }
+        // =====================================================================
+        // LOS 10 CIERRES ANIMADOS (DATA.GATES) + CÁMARA LATERAL Q2_ROOM EN D0
+        // =====================================================================
 
-        // --------------------------------------------------- los 5 cierres animados + niebla de jefe
-
-        static void BuildChapelMasterGates(P00ArchFile data, ChapelRoots roots)
+        static void BuildChapelV2GatesAndSideChambers(P00ArchFile data, ChapelRoots roots)
         {
             var gatesParent = Node("Gates_And_Fog", roots.Gameplay, Vector3.zero).transform;
+            var archParent = Node("Side_Chambers", roots.ArchPrimary, Vector3.zero).transform;
+            var colParent = Node("Col_SideChambers", roots.Colliders, Vector3.zero).transform;
 
+            // 1. Cámara lateral Q2_ROOM en D0 [36, 54, 52, 74] con tabique retráctil en (36, -8, 64) controlado por Q2_NICHE
+            if (data.sideChambers != null)
+            {
+                foreach (var sc in data.sideChambers)
+                {
+                    Rect b = BoundsToRect(sc.bounds);
+                    float y0 = sc.floorY, y1 = sc.floorY + sc.clearHeight;
+                    var wMb = new WorldMeshBuilder();
+                    void ChamberWall(string id, Vector3 min, Vector3 max)
+                    {
+                        wMb.AddWorldBox(min, max, WallUvPerMeter);
+                        AddStaticBoxCollider(colParent, $"Col_{sc.id}_{id}", (min + max) * 0.5f, max - min);
+                    }
+
+                    ChamberWall("S", new Vector3(b.xMin, y0, b.yMin - 0.45f), new Vector3(b.xMax, y1, b.yMin));
+                    ChamberWall("N", new Vector3(b.xMin, y0, b.yMax), new Vector3(b.xMax, y1, b.yMax + 0.45f));
+                    ChamberWall("W1", new Vector3(b.xMin - 0.45f, y0, b.yMin), new Vector3(b.xMin, y1, 61f));
+                    ChamberWall("W2", new Vector3(b.xMin - 0.45f, y0, 67f), new Vector3(b.xMin, y1, b.yMax));
+                    ChamberWall("WLintel", new Vector3(b.xMin - 0.45f, y0 + 5f, 61f), new Vector3(b.xMin, y1, 67f));
+                    BakeVisualMesh("sidechamber_" + sc.id, "SideChamber_" + sc.id, archParent, new Vector3(b.center.x, y0, b.center.y), wMb, "P00_StoneWet");
+
+                    // Tabique de piedra retráctil en la entrada (36, -8, 64)
+                    Vector3 entryPos = V(sc.entry);
+                    var partGo = Node("Gate_" + sc.id + "_Entry", gatesParent, entryPos);
+                    var blocker = Node("Blocker", partGo.transform, Vector3.zero);
+                    var bc = blocker.AddComponent<BoxCollider>();
+                    bc.center = new Vector3(0f, 2.5f, 0f);
+                    bc.size = new Vector3(0.55f, 5.0f, 6.0f);
+                    var leaf = Node("TabiqueMovil", partGo.transform, Vector3.zero);
+                    Part("Losa", leaf.transform, B(0.48f, 5.0f, 5.9f, 0.4f), "P00_StoneTrim", new Vector3(0f, 2.5f, 0f));
+
+                    var fg = partGo.AddComponent<FlagGate>();
+                    fg.gateId = sc.requires;
+                    fg.blocker = blocker;
+                    fg.movingLeaves = new[] { leaf.transform };
+                    fg.closedLocalPositions = new[] { Vector3.zero };
+                    fg.openLocalPositions = new[] { new Vector3(0f, 5.15f, 0f) };
+                    fg.openDuration = 1.5f;
+                }
+            }
+
+            // 2. Los 10 cierres canónicos del JSON
             foreach (var g in data.gates)
             {
                 Vector3 pos = V(g.position);
-                var go = Node("Gate_" + g.id, gatesParent, pos);
-                var lm = go.AddComponent<LevelMarker>();
+                bool spanAlongX = g.axis == "X"; // el vano se extiende en X (cierra paso Z) o en Z (cierra paso X)
+                var gateGo = Node("Gate_" + g.id, gatesParent, pos);
+                var lm = gateGo.AddComponent<LevelMarker>();
                 lm.id = g.id;
                 lm.kind = "gate";
-                lm.notes = g.condition;
-                lm.size = new Vector3(g.width, g.height, Mathf.Max(0.35f, g.depth));
+                lm.notes = g.link;
+                lm.size = spanAlongX ? new Vector3(g.width, g.height, 0.5f) : new Vector3(0.5f, g.height, g.width);
+
+                // Bandera real que gobierna este cierre (ojo: Q3_RETURN se abre con Q3_KEY según g.condition)
+                string controllingFlag = g.id == "Q3_RETURN" ? "Q3_KEY"
+                                       : g.id == "C_GATE_SHORTCUT" ? "C_GATE_SHORTCUT"
+                                       : g.id == "C_GATE_BELL" ? "C_GATE_BELL"
+                                       : !string.IsNullOrEmpty(g.condition) && !g.condition.StartsWith("!") ? g.condition
+                                       : g.id;
 
                 if (g.kind == "fog_trigger")
                 {
-                    // C_BOSS_FOG en Z=142 (7 × 4,8 m): cortina de niebla violeta + bloqueo de retirada en combate activo
-                    var fogVis = Node("CortinaNiebla", go.transform, Vector3.zero);
+                    var fogVis = Node("CortinaNiebla", gateGo.transform, Vector3.zero);
                     var fMb = new WorldMeshBuilder();
                     fMb.AddQuad(new Vector3(-g.width * 0.5f, 0f, 0f), new Vector3(g.width * 0.5f, 0f, 0f),
                                 new Vector3(g.width * 0.5f, g.height, 0f), new Vector3(-g.width * 0.5f, g.height, 0f),
-                                Vector3.back, 0.35f);
-                    var fMesh = K.SaveCustomMesh("P00", "gate_fog_" + g.id, fMb.ToMesh(Vector3.zero));
-                    var quad = Part("VeloVioleta", fogVis.transform, fMesh, "P00_BossFog", Vector3.zero);
+                                Vector3.back, 0.5f, Vector2.zero, new Vector2(2f, 1.5f));
+                    var fogPart = BakeVisualMesh("fog_" + g.id, "MallaNiebla", fogVis.transform, Vector3.zero, fMb, "P00_BossFog");
 
-                    var backBlock = Node("BloqueoRetirada", go.transform, new Vector3(0f, g.height * 0.5f, -0.15f));
-                    backBlock.AddComponent<BoxCollider>().size = new Vector3(g.width + 0.6f, g.height, 0.35f);
-                    backBlock.SetActive(false);
+                    var retreat = Node("RetreatBlocker", gateGo.transform, new Vector3(0f, 0f, -0.35f));
+                    var rbc = retreat.AddComponent<BoxCollider>();
+                    rbc.center = new Vector3(0f, g.height * 0.5f, 0f);
+                    rbc.size = new Vector3(g.width + 0.4f, g.height, 0.4f);
+                    retreat.SetActive(false);
 
-                    var bfg = go.AddComponent<BossFogGate>();
+                    var bfg = gateGo.AddComponent<BossFogGate>();
                     bfg.defeatedFlag = "C_BOSS_DEFEATED";
                     bfg.fogVisual = fogVis;
-                    bfg.retreatBlocker = backBlock;
-                    bfg.fogRenderer = quad.GetComponent<Renderer>();
-                    bfg.arenaThresholdZ = pos.z + 1.1f;
+                    bfg.retreatBlocker = retreat;
+                    bfg.fogRenderer = fogPart != null ? fogPart.GetComponent<Renderer>() : null;
+                    bfg.arenaThresholdZ = pos.z + 0.9f;
+                    continue;
                 }
-                else if (g.kind == "iron_portcullis")
+
+                var blocker = Node("Blocker_" + g.id, gateGo.transform, Vector3.zero);
+                var col = blocker.AddComponent<BoxCollider>();
+                col.center = new Vector3(0f, g.height * 0.5f, 0f);
+                col.size = spanAlongX ? new Vector3(g.width, g.height, 0.45f) : new Vector3(0.45f, g.height, g.width);
+
+                var fgComp = gateGo.AddComponent<FlagGate>();
+                fgComp.gateId = controllingFlag;
+                fgComp.blocker = blocker;
+                fgComp.openDuration = g.openTime > 0.1f ? g.openTime : 1.5f;
+
+                if (g.kind == "stone_door")
                 {
-                    // Portcullis de hierro (C_GATE_SHORTCUT y C_GATE_BELL): barrotes 0,12 m cada 0,45 m que se elevan 1,5 s hacia cajón oculto
-                    var blocker = Node("ColisionadorCerrado", go.transform, new Vector3(0f, g.height * 0.5f, 0f));
-                    blocker.AddComponent<BoxCollider>().size = new Vector3(g.width + 0.4f, g.height + 0.3f, 0.32f);
-
-                    // Cajón superior de mampostería que envuelve los barrotes al elevarse (cero huecos expuestos)
-                    float pocketH = g.height + 0.45f;
-                    Part("CajonSuperior", go.transform, B(g.width + 0.9f, pocketH, 0.65f, 0.4f), "P00_StoneTrim",
-                         new Vector3(0f, g.height + pocketH * 0.5f - 0.15f, 0f));
-
-                    var grille = Node("RejaHierro", go.transform, Vector3.zero).transform;
-                    float pitch = Mathf.Max(0.45f, g.barPitch);
-                    float barW = Mathf.Max(0.10f, g.barWidth);
-                    int halfCount = Mathf.FloorToInt((g.width * 0.5f - 0.15f) / pitch);
-                    for (int i = -halfCount; i <= halfCount; i++)
+                    float lw = g.leafWidth > 0.5f ? g.leafWidth : g.width * 0.5f;
+                    float travel = g.leafTravel > 0.5f ? g.leafTravel : lw * 0.95f;
+                    bool fresco = g.id == "C_RITE_DONE";
+                    var leafL = BuildV2StoneDoorLeaf(gateGo.transform, "HojaIzq", lw, g.height, 0.42f, -lw * 0.5f, fresco, rightHalf: false);
+                    var leafR = BuildV2StoneDoorLeaf(gateGo.transform, "HojaDer", lw, g.height, 0.42f, lw * 0.5f, fresco, rightHalf: true);
+                    if (!spanAlongX)
                     {
-                        Part("Barrote_" + (i + halfCount), grille, B(barW, g.height + 0.2f, barW, 1f), "IronDark",
-                             new Vector3(i * pitch, g.height * 0.5f + 0.1f, 0f));
+                        leafL.parent.localEulerAngles = new Vector3(0f, 90f, 0f);
                     }
-                    foreach (float ry in new[] { 0.45f, g.height * 0.42f, g.height * 0.78f, g.height })
-                        Part("Travesano", grille, B(g.width + 0.1f, 0.11f, 0.15f, 1f), "Iron", new Vector3(0f, ry, 0f));
-
-                    var fg = go.AddComponent<FlagGate>();
-                    fg.gateId = g.id;
-                    fg.blocker = blocker;
-                    fg.movingLeaves = new[] { grille };
-                    fg.closedLocalPositions = new[] { Vector3.zero };
-                    fg.openLocalPositions = new[] { new Vector3(0f, g.openTravel > 0.1f ? g.openTravel : g.height + 0.15f, 0f) };
-                    fg.openDuration = g.openTime > 0.1f ? g.openTime : 1.5f;
+                    fgComp.movingLeaves = new[] { leafL, leafR };
+                    fgComp.closedLocalPositions = new[] { new Vector3(-lw * 0.5f, 0f, 0f), new Vector3(lw * 0.5f, 0f, 0f) };
+                    fgComp.openLocalPositions = new[] { new Vector3(-lw * 0.5f - travel, 0f, 0f), new Vector3(lw * 0.5f + travel, 0f, 0f) };
                 }
                 else
                 {
-                    // Puerta pétrea monumental de doble hoja (C_BOSS_DEFEATED y C_RITE_DONE) alojada DENTRO del espesor del muro (+0,32 m)
-                    // para jamás tapar los murales/frescos interiores de C08
-                    var blocker = Node("ColisionadorCerrado", go.transform, new Vector3(0f, g.height * 0.5f, 0.25f));
-                    blocker.AddComponent<BoxCollider>().size = new Vector3(g.width + 0.4f, g.height + 0.3f, 0.45f);
+                    // Rastrillo de hierro forjado (iron_portcullis)
+                    var grille = Node("RastrilloHierro", gateGo.transform, Vector3.zero);
+                    var gMb = new WorldMeshBuilder();
+                    float bw = g.barWidth > 0.01f ? g.barWidth : 0.08f;
+                    float pitch = g.barPitch > 0.1f ? g.barPitch : 0.45f;
+                    for (float u = -g.width * 0.5f + 0.15f; u <= g.width * 0.5f - 0.1f; u += pitch)
+                    {
+                        if (spanAlongX)
+                            gMb.AddWorldBox(new Vector3(u - bw * 0.5f, 0f, -bw * 0.5f), new Vector3(u + bw * 0.5f, g.height, bw * 0.5f), 1f);
+                        else
+                            gMb.AddWorldBox(new Vector3(-bw * 0.5f, 0f, u - bw * 0.5f), new Vector3(bw * 0.5f, g.height, u + bw * 0.5f), 1f);
+                    }
+                    foreach (float hy in new[] { 0.35f, g.height * 0.5f, g.height - 0.25f })
+                    {
+                        if (spanAlongX)
+                            gMb.AddWorldBox(new Vector3(-g.width * 0.5f, hy - 0.06f, -0.07f), new Vector3(g.width * 0.5f, hy + 0.06f, 0.07f), 1f);
+                        else
+                            gMb.AddWorldBox(new Vector3(-0.07f, hy - 0.06f, -g.width * 0.5f), new Vector3(0.07f, hy + 0.06f, g.width * 0.5f), 1f);
+                    }
+                    BakeVisualMesh("portcullis_" + g.id, "Reja", grille.transform, Vector3.zero, gMb, "IronDark");
 
-                    float lw = g.leafWidth > 0.1f ? g.leafWidth : g.width * 0.5f;
-                    float travel = g.leafTravel > 0.1f ? g.leafTravel : lw + 0.10f;
-                    const float zInWall = 0.32f;
-
-                    // Cajones laterales ocultos en el espesor del muro norte (Z + 0,32 m: no sobresalen hacia la sala sur)
-                    Part("CajonIzq", go.transform, B(lw + 0.3f, g.height + 0.3f, 0.52f, 0.4f), "P00_StoneTrim",
-                         new Vector3(-lw - lw * 0.5f - 0.10f, g.height * 0.5f, zInWall));
-                    Part("CajonDer", go.transform, B(lw + 0.3f, g.height + 0.3f, 0.52f, 0.4f), "P00_StoneTrim",
-                         new Vector3(lw + lw * 0.5f + 0.10f, g.height * 0.5f, zInWall));
-
-                    bool frescoDoor = g.id == "C_RITE_DONE";
-                    var leafL = BuildStoneDoorLeaf(go.transform, "HojaIzq", lw, g.height, g.depth, -lw * 0.5f, zInWall, frescoDoor, false);
-                    var leafR = BuildStoneDoorLeaf(go.transform, "HojaDer", lw, g.height, g.depth, lw * 0.5f, zInWall, frescoDoor, true);
-
-                    var fg = go.AddComponent<FlagGate>();
-                    fg.gateId = g.id;
-                    fg.blocker = blocker;
-                    fg.movingLeaves = new[] { leafL, leafR };
-                    fg.closedLocalPositions = new[] { new Vector3(-lw * 0.5f, 0f, zInWall), new Vector3(lw * 0.5f, 0f, zInWall) };
-                    fg.openLocalPositions = new[] { new Vector3(-lw * 0.5f - travel, 0f, zInWall), new Vector3(lw * 0.5f + travel, 0f, zInWall) };
-                    fg.openDuration = g.openTime > 0.1f ? g.openTime : 1.5f;
+                    float liftY = g.openTravel > 0.5f ? g.openTravel : g.height + 0.2f;
+                    fgComp.movingLeaves = new[] { grille.transform };
+                    fgComp.closedLocalPositions = new[] { Vector3.zero };
+                    fgComp.openLocalPositions = new[] { new Vector3(0f, liftY, 0f) };
                 }
             }
-
-            // En C06 vano norte (L08, Z=123): reja decorativa permanentemente alzada en la parte alta del arco (como C06_Corredor.jpg, nunca bloquea)
-            var decoArch = Node("C06_NorthRaisedGrille_Deco", roots.ArchTrim, new Vector3(60f, 3.35f, 123.0f)).transform;
-            for (int i = -5; i <= 5; i++)
-                Part("Punta_" + (i + 5), decoArch, B(0.08f, 1.05f, 0.08f, 1f), "IronDark", new Vector3(i * 0.42f, 0.45f, 0f));
-            Part("TravesanoDeco", decoArch, B(4.9f, 0.10f, 0.12f, 1f), "IronDark", new Vector3(0f, 0.25f, 0f));
-
-            // En C07 testero norte (Z=179,88): tríptico monumental de vitrales altos sobre la puerta del Sacristán Ciego (como C07_Catedral.jpg)
-            BuildCathedralNorthApseWindows(roots.Props);
         }
 
-        static void BuildCathedralNorthApseWindows(Transform propsParent)
+        static Transform BuildV2StoneDoorLeaf(Transform parent, string name, float w, float h, float d, float xPos, bool fresco, bool rightHalf)
         {
-            var apse = Node("C07_NorthApse_Vitrales", propsParent, new Vector3(60f, 0f, 179.88f)).transform;
-            var windows = new[]
+            var leaf = Node(name, parent, new Vector3(xPos, 0f, 0f)).transform;
+            Part("Losa", leaf, B(w - 0.03f, h, d, 0.4f), "P00_StoneTrim", new Vector3(0f, h * 0.5f, 0f));
+            if (fresco)
             {
-                ("VitralTesteroCentro", 0f,    5.6f, 3.8f, 6.2f),
-                ("VitralTesteroOeste", -10.5f, 4.6f, 3.2f, 5.6f),
-                ("VitralTesteroEste",   10.5f, 4.6f, 3.2f, 5.6f),
-            };
-            foreach (var (wName, wx, wy, ww, wh) in windows)
-            {
-                var wNode = Node(wName, apse, new Vector3(wx, wy, 0f)).transform;
-                Part("Alfeizar", wNode, B(ww + 0.36f, 0.20f, 0.28f, 0.5f), "P00_StoneTrim", new Vector3(0f, -0.10f, 0f));
-                Part("JambaO", wNode, B(0.22f, wh, 0.24f, 0.5f), "P00_StoneTrim", new Vector3(-ww * 0.5f - 0.10f, wh * 0.5f, 0f));
-                Part("JambaE", wNode, B(0.22f, wh, 0.24f, 0.5f), "P00_StoneTrim", new Vector3(ww * 0.5f + 0.10f, wh * 0.5f, 0f));
-                Part("Dintel", wNode, B(ww + 0.42f, 0.24f, 0.26f, 0.5f), "P00_StoneTrim", new Vector3(0f, wh + 0.10f, 0f));
-                var vMb = new WorldMeshBuilder();
-                vMb.AddQuad(new Vector3(-ww * 0.5f, 0f, -0.02f), new Vector3(ww * 0.5f, 0f, -0.02f),
-                            new Vector3(ww * 0.5f, wh, -0.02f), new Vector3(-ww * 0.5f, wh, -0.02f),
-                            Vector3.back, 1f, Vector2.zero, Vector2.one);
-                var vMesh = K.SaveCustomMesh("P00", "c07_apse_" + wName, vMb.ToMesh(Vector3.zero));
-                Part("Vidriera", wNode, vMesh, "P00_StainedViolet", Vector3.zero);
-            }
-        }
-
-        static void BuildCurvedRootLimb(Transform parent, string name, Vector3[] pts, float rStart, float rEnd)
-        {
-            var limb = Node(name, parent, Vector3.zero).transform;
-            int segs = pts.Length - 1;
-            for (int i = 0; i < segs; i++)
-            {
-                Vector3 a = pts[i], b = pts[i + 1];
-                Vector3 d = b - a;
-                float len = d.magnitude;
-                if (len < 1e-3f) continue;
-                float r0 = Mathf.Lerp(rStart, rEnd, (float)i / segs);
-                float r1 = Mathf.Lerp(rStart, rEnd, (float)(i + 1) / segs);
-                var seg = Part("Seg" + i, limb, K.Prism(7, r0, r1, len * 1.06f, 0.45f), "P00_RootBark", a);
-                seg.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d / len);
-            }
-        }
-
-        static Transform BuildStoneDoorLeaf(Transform parent, string name, float w, float h, float d, float xPos, float zPos, bool frescoPanel, bool rightHalf)
-        {
-            var leaf = Node(name, parent, new Vector3(xPos, 0f, zPos)).transform;
-            Part("LosaHoja", leaf, B(w - 0.02f, h, d, 0.4f), "P00_StoneTrim", new Vector3(0f, h * 0.5f, 0f));
-            if (frescoPanel)
-            {
-                // En C08 la hoja pétrea lleva pintada la mitad correspondiente de la figura central del fresco dorado (se abre al tocar la campana)
                 var fMb = new WorldMeshBuilder();
                 float u0 = rightHalf ? 0.5f : 0f, u1 = rightHalf ? 1f : 0.5f;
                 float fz = -d * 0.5f - 0.018f;
-                fMb.AddQuad(new Vector3(-w * 0.5f + 0.02f, 0.25f, fz), new Vector3(w * 0.5f - 0.02f, 0.25f, fz),
-                            new Vector3(w * 0.5f - 0.02f, h + 0.55f, fz), new Vector3(-w * 0.5f + 0.02f, h + 0.55f, fz),
+                fMb.AddQuad(new Vector3(-w * 0.5f + 0.03f, 0.2f, fz), new Vector3(w * 0.5f - 0.03f, 0.2f, fz),
+                            new Vector3(w * 0.5f - 0.03f, h - 0.1f, fz), new Vector3(-w * 0.5f + 0.03f, h - 0.1f, fz),
                             Vector3.back, 1f, new Vector2(u0, 0f), new Vector2(u1, 1f));
-                var fMesh = K.SaveCustomMesh("P00", "c08_door_fresco_" + (rightHalf ? "R" : "L"), fMb.ToMesh(Vector3.zero));
-                Part("FrescoPuerta", leaf, fMesh, "P00_FrescoCenter", Vector3.zero);
+                BakeVisualMesh("c08_v2_doorfresco_" + (rightHalf ? "R" : "L"), "FrescoHoja", leaf, Vector3.zero, fMb, "P00_FrescoCenter");
             }
             else
             {
-                Part("FajaBronceInf", leaf, B(w - 0.18f, 0.16f, d + 0.06f, 1f), "Bronze", new Vector3(0f, h * 0.28f, 0f));
-                Part("FajaBronceSup", leaf, B(w - 0.18f, 0.16f, d + 0.06f, 1f), "Bronze", new Vector3(0f, h * 0.72f, 0f));
-                Part("Argolla", leaf, K.Prism(8, 0.16f, 0.16f, d + 0.10f, 1f, centered: true), "Bronze",
-                     new Vector3(xPos < 0 ? w * 0.32f : -w * 0.32f, h * 0.46f, 0f), new Vector3(90f, 0f, 0f));
+                Part("FajaBronce1", leaf, B(w - 0.2f, 0.16f, d + 0.06f, 1f), "Bronze", new Vector3(0f, h * 0.30f, 0f));
+                Part("FajaBronce2", leaf, B(w - 0.2f, 0.16f, d + 0.06f, 1f), "Bronze", new Vector3(0f, h * 0.70f, 0f));
             }
             return leaf;
         }
 
-        // --------------------------------------------------- spawns, anclas y los 12 actores canónicos
+        // =====================================================================
+        // SPAWNS, KILLPLANE, VOLÚMENES SEGUROS, 20 ACTORES, 18 ANCLAS Y MISIONES Q1..Q4
+        // =====================================================================
 
-        static void BuildChapelMasterGameplayAndActors(P00ArchFile data, ChapelRoots roots)
+        static void BuildChapelV2GameplayActorsAndQuests(P00ArchFile data, ChapelRoots roots)
         {
             roots.SceneRoot.gameObject.AddComponent<FableSceneGuard>().fableId = "P00";
 
-            // Título regional al desembocar en el Claustro C02 (una vez por partida)
-            var titleTrigger = Node("Trigger_TituloCapilla", roots.Gameplay, new Vector3(60f, 0f, 49.5f));
+            // Título regional al emerger al Claustro C02
+            var titleTrigger = Node("Trigger_TituloCapilla", roots.Gameplay, new Vector3(112f, 0f, 106f));
             var titleCol = titleTrigger.AddComponent<BoxCollider>();
             titleCol.isTrigger = true;
             titleCol.size = new Vector3(12f, 4f, 4f);
@@ -836,7 +502,30 @@ namespace HollowFable.EditorTools
             st.title = "Capilla del Silencio";
             st.subtitle = "Allí abajo, una campana espera.";
 
-            // 1) Los 6 Spawns seguros + default + frame_return (compatibilidad FableCatalog)
+            // 1. KillPlane de recuperación segura en Y = -32 m
+            if (data.killPlane != null)
+            {
+                var kpGo = Node("KillPlane_P00", roots.Gameplay, V(data.killPlane.center));
+                var kp = kpGo.AddComponent<KillPlaneVolume>();
+                kp.size = V(data.killPlane.size);
+                kp.fallbackSpawnId = "START_C00";
+            }
+
+            // 2. Volúmenes seguros de Santuario (S1_SAFE, S2_SAFE, S3_SAFE)
+            if (data.triggerVolumes != null)
+            {
+                var volParent = Node("Trigger_Volumes", roots.Gameplay, Vector3.zero).transform;
+                foreach (var tv in data.triggerVolumes)
+                {
+                    if (!tv.id.EndsWith("_SAFE")) continue;
+                    var svGo = Node(tv.id, volParent, V(tv.center));
+                    var sz = svGo.AddComponent<SanctuarySafeZone>();
+                    sz.zoneId = tv.zone;
+                    sz.size = V(tv.size);
+                }
+            }
+
+            // 3. Los 6 Spawns seguros + default + frame_return
             var spawnsParent = Node("Safe_Spawns", roots.Gameplay, Vector3.zero).transform;
             foreach (var sp in data.spawns)
             {
@@ -847,109 +536,145 @@ namespace HollowFable.EditorTools
                     Spawn(spawnsParent, "frame_return", V(sp.position), sp.yaw);
             }
 
-            // 2) Los 12 Actores canónicos (se crean antes de las anclas para poder enlazar B01 con los cuencos señuelo)
+            // 4. Los 20 Actores canónicos
             var actorsParent = Node("Actors_P00", roots.Gameplay, Vector3.zero).transform;
             EnemyBrain bossBrain = null;
+            var c06Members = new List<EnemyBrain>();
+            var t2Sentries = new List<EnemyBrain>();
+            var q2EscortWicks = new List<Transform>();
+            WaitingPilgrimNpc waitingPilgrim = null;
 
             foreach (var act in data.actors)
             {
                 Vector3 pos = V(act.position);
+                GameObject spawned = null;
+
                 switch (act.species)
                 {
                     case "CAP01":
                     {
                         var pil = Place(_pHollow, actorsParent, pos, act.yaw);
                         pil.name = act.id + "_CAP01_Peregrino";
+                        spawned = pil;
                         var dmg = pil.GetComponent<Damageable>();
                         var brain = pil.GetComponent<EnemyBrain>();
+                        dmg.maxHealth = 75f;
+
                         if (act.role == "neutral_orant")
                         {
-                            // PIL_ORANT en C02 (53, 0, 61): peregrino orante neutral arrodillado junto al borde del estanque (como C02_Claustro.jpg)
                             brain.passive = true;
                             brain.echoReward = 0;
-                            dmg.maxHealth = 75f;
                             PoseKneelingOrant(pil);
-                            var ins = pil.AddComponent<Inscription>();
-                            ins.title = "Peregrino orante";
-                            ins.text = "«Un momento más. Aún no han tocado».";
-                            ins.verb = "Hablar";
-                            ins.radius = 2.2f;
+
+                            // Hábito doblado que queda sobre las losas tras Q4_REST
+                            var folded = Node("HabitoDoblado_Q4", actorsParent, pos + new Vector3(0f, 0.02f, 0.25f));
+                            Part("PliegueBase", folded.transform, B(0.46f, 0.08f, 0.36f, 1f), "ClothRag", new Vector3(0f, 0.04f, 0f));
+                            Part("PliegueSup", folded.transform, B(0.38f, 0.06f, 0.28f, 1f), "P00_LinenClean", new Vector3(0f, 0.10f, 0f));
+                            folded.SetActive(false);
+
+                            var npcGo = Node("Q4_PilgrimInteract", actorsParent, pos);
+                            waitingPilgrim = npcGo.AddComponent<WaitingPilgrimNpc>();
+                            waitingPilgrim.pilgrimVisual = pil;
+                            waitingPilgrim.foldedHabitVisual = folded;
+                            waitingPilgrim.radius = 2.2f;
                         }
                         else
                         {
-                            dmg.maxHealth = 75f;
                             brain.echoReward = 45;
-                            brain.leashRange = 16f;
+                            brain.leashRange = 18f;
+                            if (act.id == "PIL_TUT")
+                            {
+                                var rule = pil.AddComponent<TutorialPilgrimRule>();
+                                rule.aggroRadius = 8f;
+                                rule.stopAtZ = 64f;
+                                rule.ApplyPerception();
+                            }
+                            if (act.zone == "C06") c06Members.Add(brain);
                         }
                         break;
                     }
 
                     case "CAP02":
                     {
-                        // MOTH_01 en C02 (47, 0, 52) junto a la vela + polilla ambiental opcional en C05
                         var moth = Place(_pMoth, actorsParent, pos, act.yaw);
                         moth.name = act.id + "_CAP02_PolillaFuneraria";
+                        spawned = moth;
                         break;
                     }
 
                     case "CAP03":
                     {
-                        // ACO_01 en C03 (69, 0, 90): Acólito del Último Oficio (hábito vino oscuro, disco de bronce, máscara de 3 ranuras e incensario)
                         var aco = Place(_pHollow, actorsParent, pos, act.yaw);
                         aco.name = act.id + "_CAP03_Acolito";
+                        spawned = aco;
                         aco.GetComponent<Damageable>().maxHealth = 95f;
                         var brain = aco.GetComponent<EnemyBrain>();
                         brain.echoReward = 65;
-                        brain.leashRange = 18f;
+                        brain.leashRange = 20f;
                         DecorateAcolyte(aco.transform);
                         break;
                     }
 
                     case "CAP04":
                     {
-                        // WICK_01..03 en C03: Las Velas Andantes (0,42 m, cuerpo de cera, dos patas rígidas y llama azul)
-                        BuildWalkingWickActor(actorsParent, act.id, pos, act.yaw);
+                        var wick = BuildWalkingWickActor(actorsParent, act.id, pos, act.yaw);
+                        spawned = wick;
+                        if (act.role == "escort")
+                        {
+                            var ww = wick.GetComponent<WalkingWick>();
+                            if (ww != null) { ww.roamRadius = 0f; ww.walkSpeed = 0f; } // guiadas por WickProcessionController
+                            q2EscortWicks.Add(wick.transform);
+                        }
                         break;
                     }
 
                     case "CAP05":
                     {
-                        // SEP_01 en C05 (98, 0, 91): élite único opcional (modelo 3D CAP05_TumbaErrante, C_ELITE_DEFEATED)
                         var elite = Place(_pBrute, actorsParent, pos, act.yaw);
                         elite.name = act.id + "_CAP05_SepulcroDeParpados";
+                        spawned = elite;
                         elite.GetComponent<Damageable>().maxHealth = 240f;
                         var brain = elite.GetComponent<EnemyBrain>();
                         brain.echoReward = 180;
-                        brain.leashRange = 13f;
+                        brain.leashRange = 22f;
                         elite.AddComponent<UniqueEnemy>().flagId = "C_ELITE_DEFEATED";
                         break;
                     }
 
                     case "CAP06":
                     {
-                        // CHOR_01 en C06 (66, 0, 118): modelo CAP06_Corista (2,20 m, clips propios), de espaldas al entrar (yaw 0)
-                        var chor = Place(_pCorista, actorsParent, pos, act.yaw);
+                        var prefab = _pCorista != null ? _pCorista : _pBrute;
+                        var chor = Place(prefab, actorsParent, pos, act.yaw);
                         chor.name = act.id + "_CAP06_Corista";
+                        spawned = chor;
                         chor.GetComponent<Damageable>().maxHealth = 110f;
                         var brain = chor.GetComponent<EnemyBrain>();
                         brain.echoReward = 80;
-                        brain.leashRange = 14f;
+                        brain.leashRange = act.zone == "T2" ? 20f : 18f;
+                        if (act.zone == "C06") c06Members.Add(brain);
+                        if (act.zone == "T2") t2Sentries.Add(brain);
                         break;
                     }
 
                     case "B01":
                     {
-                        // B01 Sacristán Ciego (4,2 m) en C07 (60, 0, 169)
+                        // Sacristán Ciego: se respeta íntegramente su modelo 3D y clips (HollowFableBuilder.B01.cs)
                         var bossGo = Place(_pSacristan, actorsParent, pos, act.yaw);
                         bossGo.name = "B01_SacristanCiego";
+                        spawned = bossGo;
                         bossBrain = bossGo.GetComponent<EnemyBrain>();
                         bossBrain.echoReward = 500;
-                        bossBrain.leashRange = 24f;
+                        bossBrain.leashRange = 36f;
+
                         var boss = bossGo.GetComponent<BossEncounter>();
-                        boss.arenaRadius = 19f;
+                        boss.arenaRadius = 38f;
+                        boss.phaseTwoThreshold = 0.55f;
+                        boss.maxVerticalDelta = 7.5f;
+                        boss.useArenaBoundsXZ = true;
+                        boss.arenaBoundsXZ = new Rect(100.5f, 244.2f, 79f, 71.6f);
                         boss.phaseTwoLine = "La campana... ya no me deja oír.";
 
-                        var remains = Node("CampanaEnPie_Sacristan", roots.Gameplay, new Vector3(60.8f, 0f, 167.5f));
+                        var remains = Node("CampanaEnPie_Sacristan", roots.Gameplay, pos + new Vector3(0.8f, 0f, -1.5f));
                         Part("Falda", remains.transform, K.Prism(12, 0.68f, 0.44f, 0.48f, 1f), "Bronze", Vector3.zero);
                         Part("Cuerpo", remains.transform, K.Prism(12, 0.44f, 0.28f, 0.62f, 1f), "Bronze", new Vector3(0f, 0.48f, 0f));
                         remains.SetActive(false);
@@ -957,34 +682,44 @@ namespace HollowFable.EditorTools
                         break;
                     }
                 }
+
+                // Vincular patrulla XZ si el actor define waypoints en el JSON
+                if (spawned != null && act.patrolXZ != null && act.patrolXZ.Length >= 2)
+                {
+                    var walker = spawned.AddComponent<PatrolRouteWalker>();
+                    walker.waypoints = act.patrolXZ.Select(pt => new Vector3(pt.x, pos.y, pt.y)).ToArray();
+                }
             }
 
-            // Polilla decorativa adicional permitida por la Biblia en C05 Nicho
-            var c05Moth = Place(_pMoth, actorsParent, new Vector3(90f, 0f, 86.5f), 300f);
-            c05Moth.name = "MOTH_C05_Ambient";
-            c05Moth.GetComponent<FuneralMoth>().orbitRadius = 0.9f;
+            // Controlador de encuentro de C06 (máximo 1 atacante simultáneo y contención en el corredor)
+            if (c06Members.Count > 0)
+            {
+                var limGo = Node("C06_EncounterLimiter", roots.Gameplay, new Vector3(184f, 0f, 204f));
+                var lim = limGo.AddComponent<CorridorAttackerLimiter>();
+                lim.corridorBounds = new Bounds(new Vector3(184f, 3f, 204f), new Vector3(103f, 8f, 7.2f));
+                lim.maxSimultaneousAttackers = 1;
+                lim.members = c06Members.ToArray();
+            }
 
-            // 3) Las 17 Anclas interactivas exactas del JSON
+            // 5. Las 18 Anclas interactivas (data.anchors)
             var anchorsParent = Node("Interactable_Anchors", roots.Gameplay, Vector3.zero).transform;
             GameObject c09ExitFrame = null;
 
-            // Crear primero C_PORTAL en C09 para enlazarlo también con FableBell si procede
             var portalAnchor = data.anchors.First(a => a.id == "C_PORTAL");
             {
-                Vector3 p = V(portalAnchor.position); // (60, 1, 209)
+                Vector3 p = V(portalAnchor.position); // (140, 4, 398)
                 var markerGo = Node("Ancla_C_PORTAL", anchorsParent, p);
                 var lm = markerGo.AddComponent<LevelMarker>();
                 lm.id = "C_PORTAL"; lm.kind = "portal"; lm.notes = "C09"; lm.size = new Vector3(2f, 3f, 2f);
 
-                // Colocar FramePortal en (60, 1, 209.6) mirando al sur (yaw 180) sobre el gran marco de óleo de C09
-                c09ExitFrame = Node("MarcoSalida_C09", anchorsParent, new Vector3(60f, 1f, 209.6f), new Vector3(0f, 180f, 0f));
+                c09ExitFrame = Node("MarcoSalida_C09", anchorsParent, p, new Vector3(0f, 180f, 0f));
                 var oilCanvas = roots.Props.GetComponentsInChildren<MeshRenderer>()
                     .FirstOrDefault(r => r.gameObject.name == "LienzoOleo");
                 var fp = c09ExitFrame.AddComponent<FramePortal>();
                 fp.kind = FramePortal.Kind.ConclusionExit;
                 fp.fableId = "P00";
                 fp.canvas = oilCanvas;
-                fp.radius = 2.6f;
+                fp.radius = 1.9f; // radio exacto V2 (interacción manual, sin disparo por contacto)
             }
 
             foreach (var a in data.anchors)
@@ -996,7 +731,7 @@ namespace HollowFable.EditorTools
                 lm.id = a.id;
                 lm.kind = a.kind;
                 lm.notes = a.zone;
-                lm.size = new Vector3(1.4f, 2.2f, 1.4f);
+                lm.size = new Vector3(1.5f, 2.2f, 1.5f);
 
                 switch (a.id)
                 {
@@ -1004,16 +739,12 @@ namespace HollowFable.EditorTools
                     case "SANT_C_02":
                     case "SANT_C_03":
                     {
-                        // El monolito visual ya está en 03_Props; en C-S2 el plinto está en X=56,8 y el alcance cubre plinto y ancla (60,0,134)
-                        Vector3 shrinePos = a.id == "SANT_C_02" ? new Vector3(56.8f, 0f, 134f) : p;
-                        var shGo = Node("Shrine_" + a.id, go.transform, shrinePos - p);
-                        var sh = shGo.AddComponent<Shrine>();
+                        var sh = go.AddComponent<Shrine>();
                         sh.shrineId = a.id;
                         sh.displayName = a.id == "SANT_C_01" ? "S1 • Claustro"
                                        : a.id == "SANT_C_02" ? "S2 • Antesala"
                                        : "S3 • Sacristía final";
-                        sh.radius = a.id == "SANT_C_02" ? 4.2f : 2.8f;
-                        // Enlazar la rotación suave al obelisco de ámbar de la sala
+                        sh.radius = 2.8f;
                         var monolith = roots.Props.GetComponentsInChildren<Transform>()
                             .FirstOrDefault(tr => tr.name == a.id + "_FLAME");
                         if (monolith != null) sh.flame = monolith;
@@ -1021,53 +752,47 @@ namespace HollowFable.EditorTools
                     }
 
                     case "C_GRAVE":
-                    {
                         AddAnchorInscription(go, "Lápida sin nombre",
                             "Alguien raspó el nombre con cuidado, letra a letra. Debajo queda una fecha que nadie terminó de grabar.",
                             "Examinar", record: true);
                         break;
-                    }
 
                     case "PRACTICE_TRIGGER":
-                    {
                         AddAnchorInscription(go, "Madera de práctica",
                             "Tablones marcados por hojas cortas. Aquí se ensayaba el golpe antes de subir hacia el claustro.",
                             "Examinar", record: false);
                         break;
-                    }
 
-                    case "C_SHIELD":
-                    case "C02_CONSUMABLE":
-                    {
-                        // El ancla LevelMarker se conserva intacta; su pickup unificado se construye en Loot_P00 (HollowFableBuilder.ChapelLoot.cs).
+                    case "P00-L01":
+                        AddAnchorInscription(go, "Hoja suelta del claustro",
+                            "«Las velas siguen encendidas bajo el agua. El hermano portero dice que es una señal; yo creo que nadie les ha dicho que paren».",
+                            "Leer", record: true);
                         break;
-                    }
 
                     case "C_BELL":
                     {
-                        // Campana menor del Osario (C03): vinculada al objeto BELL_MINOR para que oscile al tocarla
-                        var bellMesh = roots.Props.GetComponentsInChildren<Transform>().FirstOrDefault(tr => tr.name == "BELL_MINOR");
+                        var bellMesh = roots.Props.GetComponentsInChildren<Transform>().FirstOrDefault(tr => tr.name == "BellMesh_C_BELL");
                         var sw = go.AddComponent<FlagSwitch>();
                         sw.flagId = "C_GATE_BELL";
                         sw.moving = bellMesh;
                         sw.bell = true;
                         sw.verb = "Tocar la campana";
-                        sw.doneMessage = "Al fondo del osario, una reja se levanta con un chirrido.";
-                        sw.radius = 2.5f;
+                        sw.doneMessage = "Al norte del osario, la reja hacia el corredor violeta se alza.";
+                        sw.radius = 2.4f;
+                        sw.decoyRadius = 34f;
+                        sw.decoySeconds = 5f;
+                        sw.cooldownSeconds = 8f;
                         break;
                     }
 
                     case "P00-L02":
-                    {
                         AddAnchorInscription(go, "Códice de funerales",
                             "«La última campanada se reserva a quien ya no puede responder. Hasta entonces, el oficio no termina».",
                             "Leer", record: true);
                         break;
-                    }
 
                     case "C_SHORTCUT_LEVER":
                     {
-                        // Brazo móvil de hierro sobre el tambor LEVER_PLINTH (26, 3, 87) en C04
                         var pivot = Node("PivotePalanca", go.transform, new Vector3(0f, 0.44f, 0f));
                         Part("BrazoHierro", pivot.transform, B(0.11f, 1.15f, 0.11f, 1f), "IronDark", new Vector3(0f, 0.56f, 0f));
                         Part("Empunadura", pivot.transform, B(0.28f, 0.16f, 0.16f, 1f), "Bronze", new Vector3(0f, 1.15f, 0f));
@@ -1077,18 +802,32 @@ namespace HollowFable.EditorTools
                         sw.flagId = "C_GATE_SHORTCUT";
                         sw.moving = pivot.transform;
                         sw.onEuler = new Vector3(0f, 0f, -64f);
-                        sw.doneMessage = "La reja de la escalera baja hacia el Claustro. Atajo abierto.";
+                        sw.doneMessage = "El ascensor de jaula y la reja del Santuario del Claustro quedan liberados.";
                         sw.radius = 2.3f;
                         break;
                     }
 
-                    case "C_DOOR":
+                    case "Q_TOP":
                     {
-                        AddAnchorInscription(go, "Relieve funerario",
-                            "«El oficio no ha concluido».",
-                            "Examinar", record: false);
+                        // Palanca maestra en H2 (93, 44, 292) que habilita el ascensor alto L25 (H2 <-> T3) y levanta la reja Q_TOP
+                        Part("Tambor", go.transform, B(0.75f, 0.44f, 0.75f, 0.6f), "P00_StoneTrim", new Vector3(0f, 0.22f, 0f));
+                        var pivot = Node("PivoteMirador", go.transform, new Vector3(0f, 0.44f, 0f));
+                        Part("BrazoHierro", pivot.transform, B(0.11f, 1.15f, 0.11f, 1f), "IronDark", new Vector3(0f, 0.56f, 0f));
+                        Part("Empunadura", pivot.transform, B(0.28f, 0.16f, 0.16f, 1f), "Gold", new Vector3(0f, 1.15f, 0f));
+                        pivot.transform.localEulerAngles = new Vector3(0f, 0f, 32f);
+
+                        var sw = go.AddComponent<FlagSwitch>();
+                        sw.flagId = "Q_TOP";
+                        sw.moving = pivot.transform;
+                        sw.onEuler = new Vector3(0f, 0f, -64f);
+                        sw.doneMessage = "El contrapeso del arbotante cede. El ascensor hacia las Galerías Colgantes queda activo.";
+                        sw.radius = 2.2f;
                         break;
                     }
+
+                    case "C_DOOR":
+                        AddAnchorInscription(go, "Relieve funerario", "«El oficio no ha concluido».", "Examinar", record: false);
+                        break;
 
                     case "BOWL_1_INTERACT":
                     case "BOWL_2_INTERACT":
@@ -1104,34 +843,329 @@ namespace HollowFable.EditorTools
 
                     case "C_FINAL_BELL":
                     {
-                        var finalBellMesh = roots.Props.GetComponentsInChildren<Transform>().FirstOrDefault(tr => tr.name == "FINAL_BELL_MESH");
+                        var finalBellMesh = roots.Props.GetComponentsInChildren<Transform>().FirstOrDefault(tr => tr.name == "BellMesh_C_FINAL_BELL");
                         var fb = go.AddComponent<FableBell>();
                         fb.fableId = "P00";
                         fb.verb = "Dar la última campanada";
                         fb.bell = finalBellMesh;
-                        fb.radius = 2.6f;
+                        fb.radius = 2.8f;
                         if (c09ExitFrame != null) fb.revealed = new[] { c09ExitFrame };
                         break;
                     }
                 }
             }
 
-            // Reponer inscripción P00-L01 (separada de C_SHIELD / C02_CONSUMABLE)
-            var l01Go = anchorsParent.Find("Ancla_P00-L01");
-            if (l01Go != null && l01Go.GetComponent<Inscription>() == null)
+            // 6. Las 4 Misiones Secundarias Opcionales (Q1, Q2, Q3, Q4) y sus 20 Triggers
+            BuildChapelV2QuestsAndJumps(data, roots, t2Sentries, q2EscortWicks, waitingPilgrim);
+
+            // 7. Overlay Loot_P00 + Despertar en sarcófago hueco SARC_C00 (HF_P00_Loot_Despertar_v2.json)
+            BuildChapelLootAndAwakening(data, roots);
+        }
+
+        static void BuildChapelV2QuestsAndJumps(
+            P00ArchFile data,
+            ChapelRoots roots,
+            List<EnemyBrain> t2Sentries,
+            List<Transform> q2EscortWicks,
+            WaitingPilgrimNpc waitingPilgrim)
+        {
+            var questsRoot = Node("Side_Quests_Q1_Q4", roots.Gameplay, Vector3.zero).transform;
+
+            // Controlador Q2 (procesión de 5 velas + reguero visual de cera en los 11 tramos)
+            var q2Spec = data.quests.First(q => q.id == "Q2");
+            var q2Go = Node("Q2_WickProcession", questsRoot, Vector3.zero);
+            var q2Ctrl = q2Go.AddComponent<WickProcessionController>();
+            q2Ctrl.waypoints = q2Spec.path;
+            q2Ctrl.escortWicks = q2EscortWicks.ToArray();
+
+            var waxTrailMb = new WorldMeshBuilder();
+            for (int i = 0; i + 1 < q2Spec.path.Length; i++)
             {
-                AddAnchorInscription(l01Go.gameObject, "Hoja suelta del claustro",
-                    "«Las velas siguen encendidas bajo el agua. El hermano portero dice que es una señal; yo creo que nadie les ha dicho que paren».",
-                    "Leer", record: true);
+                Vector3 a = q2Spec.path[i], b = q2Spec.path[i + 1];
+                int dots = Mathf.Max(2, Mathf.CeilToInt(Vector3.Distance(a, b) / 2.2f));
+                for (int d = 0; d < dots; d++)
+                {
+                    Vector3 p = Vector3.Lerp(a, b, (float)d / dots);
+                    waxTrailMb.AddWorldBox(new Vector3(p.x - 0.16f, p.y + 0.005f, p.z - 0.16f),
+                                           new Vector3(p.x + 0.16f, p.y + 0.022f, p.z + 0.16f), 1f, bottom: false);
+                }
+            }
+            BakeVisualMesh("q2_wax_trail", "Q2_WaxProcessionTrail", roots.ArchTrim, q2Spec.path[0], waxTrailMb, "P00_WaxIvory");
+
+            // Controlador Q3 (cadenas mudas y fieltros en T2)
+            var q3Spec = data.quests.First(q => q.id == "Q3");
+            var q3Go = Node("Q3_MuteChainGallery", questsRoot, new Vector3(44f, 16f, 244f));
+            var q3Ctrl = q3Go.AddComponent<MuteChainGalleryController>();
+            q3Ctrl.feltRangesZ = q3Spec.feltZ;
+            if (q3Spec.hearingM != null && q3Spec.hearingM.Length >= 2)
+            {
+                q3Ctrl.walkHearingMeters = q3Spec.hearingM[0];
+                q3Ctrl.runHearingMeters = q3Spec.hearingM[1];
+            }
+            q3Ctrl.sentries = t2Sentries.ToArray();
+
+            // Instanciar los 20 triggers de misión del JSON
+            foreach (var tr in data.triggers)
+            {
+                Vector3 pos = V(tr.position);
+                var tGo = Node("QuestTrigger_" + tr.id, questsRoot, pos);
+                var lm = tGo.AddComponent<LevelMarker>();
+                lm.id = tr.id;
+                lm.kind = "quest_" + tr.quest;
+                lm.notes = tr.action;
+                lm.size = new Vector3(1.5f, 2f, 1.5f);
+
+                switch (tr.id)
+                {
+                    case "Q1_HEARD":
+                    {
+                        var org = tGo.AddComponent<CarillonOrgan>();
+                        org.radius = Mathf.Max(2.0f, tr.radius);
+                        break;
+                    }
+
+                    case "Q1_A":
+                    case "Q1_B":
+                    case "Q1_C":
+                    case "Q1_D":
+                    {
+                        string code = tr.id.Substring(3); // A, B, C, D
+                        int notches = code == "A" ? 1 : code == "B" ? 2 : code == "C" ? 3 : 4;
+                        var cb = tGo.AddComponent<CarillonBell>();
+                        cb.bellCode = code;
+                        cb.notches = notches;
+                        cb.bellMesh = roots.Props.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "BellMesh_" + tr.id);
+                        cb.radius = Mathf.Max(2.2f, tr.radius);
+                        break;
+                    }
+
+                    case "Q1_CLAIM":
+                    {
+                        Part("AraCarillon", tGo.transform, B(1.3f, 0.92f, 0.9f, 0.5f), "P00_StoneTrim", new Vector3(0f, 0.46f, 0f));
+                        var vis = BuildP00ItemMesh(tGo.transform, "ReliquiaCarillon", "funerary_iron");
+                        vis.transform.localPosition = new Vector3(0f, 0.95f, 0f);
+                        var claim = tGo.AddComponent<CarillonVaultClaim>();
+                        claim.relicVisual = vis;
+                        claim.radius = Mathf.Max(2.0f, tr.radius);
+                        break;
+                    }
+
+                    case "Q2_D1":
+                    case "Q2_D2":
+                    {
+                        string jetName = tr.id == "Q2_D1" ? "JetStream_JET1" : "JetStream_JET2";
+                        Part("ColumnaValvula", tGo.transform, B(0.32f, 1.05f, 0.32f, 0.5f), "P00_StoneTrim", new Vector3(0f, 0.525f, 0f));
+                        var wheel = Part("VolanteBronce", tGo.transform, K.Prism(8, 0.30f, 0.30f, 0.08f, 1f, centered: true),
+                            "Bronze", new Vector3(0f, 1.05f, 0f), new Vector3(90f, 0f, 0f));
+                        var jetStream = roots.Props.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == jetName);
+                        var valve = tGo.AddComponent<WaterJetValve>();
+                        valve.flagId = tr.id;
+                        valve.jetVisual = jetStream != null ? jetStream.gameObject : null;
+                        valve.wheelMesh = wheel.transform;
+                        valve.radius = Mathf.Max(2.0f, tr.radius);
+                        break;
+                    }
+
+                    case "Q2_F1":
+                    case "Q2_F2":
+                    case "Q2_F3":
+                    {
+                        Part("Brasero", tGo.transform, K.Prism(8, 0.34f, 0.44f, 0.72f, 0.6f), "IronDark", Vector3.zero);
+                        var flame = Node("LlamaGuiaAzul", tGo.transform, new Vector3(0f, 0.74f, 0f));
+                        Part("NucleoAzul", flame.transform, K.Prism(5, 0.18f, 0f, 0.42f, 1f), "P00_BlueFlame", Vector3.zero);
+                        var br = tGo.AddComponent<ProcessionBrazier>();
+                        br.flagId = tr.id;
+                        br.flameVisual = flame;
+                        br.radius = Mathf.Max(2.0f, tr.radius);
+                        break;
+                    }
+
+                    case "Q2_CLEAR":
+                    {
+                        var blocking = Part("RejaCaida", tGo.transform, B(1.8f, 1.1f, 0.14f, 1f), "IronDark", new Vector3(0f, 0.55f, 0f), new Vector3(24f, 0f, 0f));
+                        var cleared = Part("RejaApartada", tGo.transform, B(1.8f, 0.14f, 1.1f, 1f), "IronDark", new Vector3(0f, 0.08f, -1.2f));
+                        cleared.SetActive(false);
+                        var gr = tGo.AddComponent<FallenGrateObstacle>();
+                        gr.flagId = "Q2_CLEAR";
+                        gr.blockingGrate = blocking;
+                        gr.clearedGrate = cleared;
+                        gr.radius = Mathf.Max(2.0f, tr.radius);
+                        break;
+                    }
+
+                    case "Q2_NICHE":
+                    {
+                        Part("HornacinaCera", tGo.transform, B(1.2f, 1.4f, 0.55f, 0.5f), "P00_StoneTrim", new Vector3(0f, 0.7f, 0f));
+                        var niche = tGo.AddComponent<ProcessionArrivalNiche>();
+                        niche.controller = q2Ctrl;
+                        niche.radius = Mathf.Max(2.0f, tr.radius);
+                        break;
+                    }
+
+                    case "Q3_LURE1":
+                    case "Q3_LURE2":
+                    {
+                        var chainVis = Part("CadenaSenuelo", tGo.transform, B(0.09f, 2.2f, 0.09f, 1f), "Bronze", new Vector3(0f, 1.2f, 0f));
+                        var lure = tGo.AddComponent<ChainDecoyPull>();
+                        lure.gallery = q3Ctrl;
+                        lure.decoySeconds = q3Spec.decoySeconds > 0.1f ? q3Spec.decoySeconds : 2.5f;
+                        lure.cooldownSeconds = q3Spec.cooldown > 0.5f ? q3Spec.cooldown : 12f;
+                        lure.chainMesh = chainVis.transform;
+                        lure.radius = Mathf.Max(2.0f, tr.radius);
+                        break;
+                    }
+
+                    case "Q3_KEY":
+                    {
+                        Part("AtrilLlave", tGo.transform, B(0.55f, 0.98f, 0.55f, 0.6f), "P00_StoneTrim", new Vector3(0f, 0.49f, 0f));
+                        var keyVis = Node("LlaveHierro", tGo.transform, new Vector3(0f, 1.04f, 0f));
+                        Part("Anilla", keyVis.transform, K.Prism(8, 0.09f, 0.09f, 0.03f, 1f, centered: true), "Iron", Vector3.zero);
+                        Part("Tija", keyVis.transform, B(0.04f, 0.03f, 0.28f, 1f), "Iron", new Vector3(0f, 0f, 0.16f));
+                        var keyPed = tGo.AddComponent<OssuaryKeyPedestal>();
+                        keyPed.gallery = q3Ctrl;
+                        keyPed.keyVisual = keyVis;
+                        keyPed.radius = Mathf.Max(2.0f, tr.radius);
+                        break;
+                    }
+
+                    case "Q3_CLAIM":
+                    {
+                        var lid8 = roots.Props.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == "SlabLid_8");
+                        var slabClaim = tGo.AddComponent<NinthSlabClaim>();
+                        slabClaim.slabLid = lid8;
+                        slabClaim.radius = Mathf.Max(2.2f, tr.radius);
+                        break;
+                    }
+
+                    case "Q4_MET":
+                        // Ya cubierto en la posición exacta (82, 0, 150) por WaitingPilgrimNpc
+                        break;
+
+                    case "Q4_CLAPPER":
+                    {
+                        Part("PeanaBadajo", tGo.transform, B(0.52f, 0.44f, 0.52f, 0.6f), "P00_StoneTrim", new Vector3(0f, 0.22f, 0f));
+                        var clapVis = Part("BadajoBronceMesh", tGo.transform, K.Prism(8, 0.07f, 0.04f, 0.30f, 1f), "Bronze",
+                            new Vector3(0f, 0.47f, 0f), new Vector3(84f, 20f, 0f));
+                        var clap = tGo.AddComponent<BronzeClapperPickup>();
+                        clap.clapperVisual = clapVis;
+                        clap.radius = Mathf.Max(2.0f, tr.radius);
+                        break;
+                    }
+
+                    case "Q4_REST":
+                    {
+                        var bell4 = roots.Props.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "BellMesh_Q4_BELL");
+                        var vbb = tGo.AddComponent<VoicelessBenchBell>();
+                        vbb.pilgrim = waitingPilgrim;
+                        vbb.bellMesh = bell4;
+                        vbb.radius = Mathf.Max(2.0f, tr.radius);
+                        break;
+                    }
+                }
             }
 
-            // Anexo P00 Despertar, Loot, Armamento e Inventario: overlay Loot_P00 + cinemática de despertar + cadáver C00 (cero magia en P00)
-            BuildChapelLootAndAwakening(data, roots);
+            // Los 4 saltos opcionales (T1, H1, H2 +80 Ecos, T3 inscripción del trasdós)
+            var jumpsRoot = Node("Optional_Jump_Secrets", questsRoot, Vector3.zero).transform;
+            foreach (var j in data.jumps)
+            {
+                Vector3 land = V(j.landing);
+                var jGo = Node("JumpSecret_" + j.zone, jumpsRoot, land);
+                var sec = jGo.AddComponent<ChapelJumpSecret>();
+                sec.radius = 2.0f;
+                if (j.zone == "H2")
+                {
+                    sec.rewardFlag = "JUMP_H2_CLAIMED";
+                    sec.echoReward = 80;
+                    sec.title = "Ofrenda del arbotante";
+                    var tok = Part("ReliquiaEcosH2", jGo.transform, K.Prism(6, 0.18f, 0.04f, 0.34f, 1f), "Gold", new Vector3(0f, 0.15f, 0f));
+                    sec.visualToken = tok;
+                }
+                else if (j.zone == "T3")
+                {
+                    sec.rewardFlag = "JUMP_T3_READ";
+                    sec.title = "Inscripción en el trasdós";
+                    sec.message = "«Desde aquí arriba se le oye contar los bancos vacíos, uno por uno, antes de apoyar el yugo».";
+                    Part("PlacaTrasdos", jGo.transform, B(0.75f, 0.95f, 0.16f, 0.6f), "P00_StoneTrim", new Vector3(0f, 0.48f, 0f));
+                }
+                else if (j.zone == "T1")
+                {
+                    sec.rewardFlag = "JUMP_T1_READ";
+                    sec.title = "Alféizar del coro";
+                    sec.message = "«Cuando el agua cubrió el patio, los novicios dejaron sus sandalias en este pretil».";
+                    Part("EstelaAlfeizar", jGo.transform, B(0.65f, 0.72f, 0.18f, 0.6f), "P00_StoneTrim", new Vector3(0f, 0.36f, 0f));
+                }
+                else if (j.zone == "H1")
+                {
+                    sec.rewardFlag = "JUMP_H1_READ";
+                    sec.title = "Marca del fundidor";
+                    sec.message = "«Tres muescas cierran la cuarta llamada: Do alto, después del grave».";
+                    Part("MarcaBronce", jGo.transform, B(0.55f, 0.62f, 0.16f, 0.6f), "Bronze", new Vector3(0f, 0.31f, 0f));
+                }
+            }
+        }
+
+        // =====================================================================
+        // HACES DE LUZ ADITIVOS, PARTÍCULAS Y REVERBERACIÓN ESPACIAL 3D V2
+        // =====================================================================
+
+        static void BuildChapelV2VfxAndAudio(P00ArchFile data, ChapelRoots roots)
+        {
+            var shaftsParent = Node("LightShafts_And_Projections", roots.VfxAudio, Vector3.zero).transform;
+            var particlesParent = Node("Atmospheric_Particles", roots.VfxAudio, Vector3.zero).transform;
+            var audioParent = Node("Spatial_Audio_And_Reverb", roots.VfxAudio, Vector3.zero).transform;
+
+            Color blueTop = new Color(0.42f, 0.62f, 1.0f), blueBot = new Color(0.24f, 0.42f, 0.92f);
+            Color vioTop = new Color(0.82f, 0.28f, 1.0f), vioBot = new Color(0.56f, 0.16f, 0.96f);
+            Color vioPatch = new Color(0.76f, 0.24f, 1.0f);
+
+            // Claustro abierto C02 y cripta C00
+            TintedLightShaft(shaftsParent, "blue", blueTop, blueBot, new Vector3(108f, -1f, 34f), new Vector3(108f, -10f, 24f), 4.8f, "LightShaftBlue");
+            TintedLightShaft(shaftsParent, "blue", blueTop, blueBot, new Vector3(124f, 15.5f, 148f), new Vector3(124f, 0.15f, 140f), 11.5f, "LightShaftBlue");
+
+            // C06: Haces oblicuos en los 2 primeros vitrales (X=154 y X=184); el 3.º (X=214) permanece roto y sin haz
+            foreach (float wx in new[] { 154f, 184f })
+            {
+                TintedLightShaft(shaftsParent, "violet", vioTop, vioBot, new Vector3(wx, 7.8f, 207.7f), new Vector3(wx, 0.02f, 202.8f), 3.6f, "LightShaftViolet");
+                AddFloorLightPatch(shaftsParent, new Vector3(wx, 0.020f, 203.2f), new Vector2(4.2f, 3.2f), "LightPatchViolet", vioPatch);
+            }
+
+            // C07: 6 grandes haces catedralicios desde los vitrales 6x22 m hacia la nave del Sacristán Ciego
+            foreach (float wz in new[] { 258f, 280f, 302f })
+            {
+                TintedLightShaft(shaftsParent, "violet", vioTop, vioBot, new Vector3(100.6f, 19f, wz), new Vector3(118f, 0.02f, wz + 1.2f), 5.4f, "LightShaftViolet");
+                TintedLightShaft(shaftsParent, "violet", vioTop, vioBot, new Vector3(179.4f, 19f, wz), new Vector3(162f, 0.02f, wz + 1.2f), 5.4f, "LightShaftViolet");
+                AddFloorLightPatch(shaftsParent, new Vector3(118f, 0.022f, wz + 1.0f), new Vector2(5.2f, 4.2f), "LightPatchViolet", vioPatch);
+                AddFloorLightPatch(shaftsParent, new Vector3(162f, 0.022f, wz + 1.0f), new Vector2(5.2f, 4.2f), "LightPatchViolet", vioPatch);
+            }
+
+            // Partículas suaves por estrato vertical
+            Stardust(particlesParent, new Vector3(108f, -6f, 20f), new Vector3(36f, 8f, 28f), 9f, H(0x8CA2E8), H(0xD8A25E));
+            Stardust(particlesParent, new Vector3(126f, -12f, 141f), new Vector3(64f, 8f, 54f), 14f, H(0x78A8F5), H(0xF5B864));
+            Stardust(particlesParent, new Vector3(124f, 4f, 144f), new Vector3(72f, 10f, 58f), 16f, H(0x9CB4F5), H(0xB7DDF5));
+            Stardust(particlesParent, new Vector3(228f, 4f, 148f), new Vector3(54f, 12f, 54f), 12f, H(0x889CE0), H(0x7EC4FF));
+            Stardust(particlesParent, new Vector3(140f, 8f, 280f), new Vector3(64f, 16f, 60f), 20f, H(0xBC82FF), H(0x9466F2));
+            Stardust(particlesParent, new Vector3(220f, 34f, 244f), new Vector3(44f, 18f, 44f), 12f, H(0x9CB4F5), H(0xFAD07A));
+
+            // Zonas de reverberación 3D por planta y volumen
+            AddReverbZone(audioParent, "Reverb_FosaYOsarioProfundo", new Vector3(160f, -16f, 120f), 30f, 95f, AudioReverbPreset.Cave);
+            AddReverbZone(audioParent, "Reverb_CriptaDespertar", new Vector3(108f, -8f, 20f), 18f, 40f, AudioReverbPreset.Cave);
+            AddReverbZone(audioParent, "Reverb_ClaustroAbierto", new Vector3(124f, 3f, 144f), 26f, 60f, AudioReverbPreset.Alley);
+            AddReverbZone(audioParent, "Reverb_OsarioMonumental", new Vector3(228f, 2f, 148f), 24f, 52f, AudioReverbPreset.Stoneroom);
+            AddReverbZone(audioParent, "Reverb_CatedralVioleta", new Vector3(140f, 8f, 280f), 28f, 58f, AudioReverbPreset.Auditorium);
+            AddReverbZone(audioParent, "Reverb_CampanarioYMirador", new Vector3(180f, 38f, 270f), 30f, 80f, AudioReverbPreset.Alley);
+
+            foreach (var shPos in new[] { new Vector3(44f, 1.4f, 140f), new Vector3(134f, 1.4f, 230f), new Vector3(200f, 5.4f, 344f) })
+            {
+                var sfxGo = Node("Audio_Santuario", audioParent, shPos);
+                sfxGo.AddComponent<AudioSource>().playOnAwake = false;
+                var em = sfxGo.AddComponent<AmbientEmitter>();
+                em.kind = LoopSfx.Fire;
+                em.volume = 0.35f;
+            }
         }
 
         static void PoseKneelingOrant(GameObject pil)
         {
-            // Desactivar animación de locomoción en reposo para fijar postura genuina de oración de rodillas junto al agua
             var anim = pil.GetComponentInChildren<Animator>();
             if (anim != null) anim.enabled = false;
             var clip = pil.GetComponent<ClipRig>();
@@ -1154,61 +1188,6 @@ namespace HollowFable.EditorTools
             if (rig.forearmR != null) rig.forearmR.localRotation = Quaternion.Euler(-52f, 0f, 0f);
         }
 
-        static void RestyleChapelRelic(GameObject relicGo, string style)
-        {
-            if (PrefabUtility.IsPartOfPrefabInstance(relicGo))
-                PrefabUtility.UnpackPrefabInstance(relicGo, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-
-            // Ocultar el rombo cian genérico del prefab y colocar geometría diegética medieval + halo ámbar cálido (sin PointLight extra)
-            foreach (var r in relicGo.GetComponentsInChildren<MeshRenderer>(true))
-                r.enabled = false;
-            foreach (var l in relicGo.GetComponentsInChildren<Light>(true))
-                l.enabled = false;
-
-            var vis = Node("ReliquiaVisual_" + style, relicGo.transform, Vector3.zero).transform;
-            if (style == "shield")
-            {
-                var sh = Node("EscudoMadera", vis, new Vector3(0f, 0.08f, 0f), new Vector3(58f, -20f, 0f)).transform;
-                Part("Tabla", sh, K.Prism(10, 0.38f, 0.38f, 0.05f, 1f, centered: true), "WoodDark", Vector3.zero);
-                Part("AroHierro", sh, K.Prism(10, 0.41f, 0.41f, 0.04f, 1f, centered: true), "Iron", new Vector3(0f, -0.005f, 0f));
-                Part("Umbo", sh, K.Prism(8, 0.11f, 0.04f, 0.09f, 1f), "Iron", new Vector3(0f, 0.025f, 0f));
-            }
-            else if (style == "wax")
-            {
-                BuildCandleCluster(vis, 0.15f, 0.30f, 502);
-            }
-            else if (style == "rapier" || style == "dagger")
-            {
-                float bl = style == "rapier" ? 0.95f : 0.44f;
-                Part("CojinPiedra", vis, B(0.42f, 0.10f, 0.72f, 0.8f), "P00_StoneTrim", new Vector3(0f, -0.05f, 0f));
-                Part("Hoja", vis, B(0.045f, 0.018f, bl, 1f), "Iron", new Vector3(0f, 0.04f, 0.08f), new Vector3(4f, 16f, 0f));
-                Part("Guarda", vis, B(0.22f, 0.03f, 0.04f, 1f), "Bronze", new Vector3(-0.04f, 0.03f, -bl * 0.38f), new Vector3(0f, 16f, 0f));
-                Part("Puno", vis, B(0.035f, 0.035f, 0.18f, 1f), "WoodDark", new Vector3(-0.06f, 0.025f, -bl * 0.38f - 0.10f), new Vector3(0f, 16f, 0f));
-            }
-            else if (style == "ember")
-            {
-                Part("PeanaBrasa", vis, K.Prism(6, 0.20f, 0.16f, 0.12f, 1f), "IronDark", new Vector3(0f, -0.06f, 0f));
-                Part("Brasa", vis, K.Prism(6, 0.11f, 0.03f, 0.22f, 1f), "Flame", new Vector3(0f, 0.06f, 0f));
-            }
-            else if (style == "iron")
-            {
-                Part("Lingote1", vis, B(0.16f, 0.09f, 0.36f, 1f), "IronDark", new Vector3(-0.06f, 0.0f, 0f), new Vector3(0f, 12f, 0f));
-                Part("Lingote2", vis, B(0.14f, 0.08f, 0.34f, 1f), "Iron", new Vector3(0.07f, 0.04f, 0.02f), new Vector3(0f, -18f, 8f));
-            }
-            else
-            {
-                Part("EsquirlaCalcificada", vis, K.Prism(6, 0.16f, 0.05f, 0.34f, 1f), "Bone", Vector3.zero, new Vector3(14f, 25f, -8f));
-            }
-
-            var halo = Node("DestelloReliquia", vis, new Vector3(0f, 0.22f, 0f));
-            halo.transform.localScale = Vector3.one * 0.58f;
-            halo.AddComponent<MeshFilter>().sharedMesh = K.GlowQuad();
-            var mr = halo.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = K.M("GlowAmberSoft");
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-        }
-
         static void AddAnchorInscription(GameObject anchorGo, string title, string text, string verb, bool record)
         {
             var ins = anchorGo.AddComponent<Inscription>();
@@ -1223,7 +1202,6 @@ namespace HollowFable.EditorTools
         {
             var rig = acoRoot.GetComponent<CharacterRig>();
             if (rig == null) return;
-            // Distinguir visualmente a CAP03 del peregrino común: disco ritual de bronce al pecho, máscara marfil e incensario colgante
             if (rig.chest != null)
                 Part("DiscoRitual", rig.chest, K.Prism(10, 0.17f, 0.17f, 0.04f, 1f, centered: true), "Bronze",
                      new Vector3(0f, 0.14f, 0.18f), new Vector3(90f, 0f, 0f));
@@ -1241,7 +1219,7 @@ namespace HollowFable.EditorTools
             }
         }
 
-        static void BuildWalkingWickActor(Transform parent, string id, Vector3 pos, float yaw)
+        static GameObject BuildWalkingWickActor(Transform parent, string id, Vector3 pos, float yaw)
         {
             var root = Node(id + "_CAP04_VelaAndante", parent, pos, new Vector3(0f, yaw, 0f));
             var body = Node("CuerpoCera", root.transform, new Vector3(0f, 0.16f, 0f)).transform;
@@ -1271,67 +1249,7 @@ namespace HollowFable.EditorTools
             ww.legL = legL;
             ww.legR = legR;
             ww.flame = flame;
-        }
-
-        // --------------------------------------------------- haces de luz, partículas y audio espacial 3D
-
-        static void BuildChapelMasterVfxAndAudio(P00ArchFile data, ChapelRoots roots)
-        {
-            var shaftsParent = Node("LightShafts_And_Projections", roots.VfxAudio, Vector3.zero).transform;
-            var particlesParent = Node("Atmospheric_Particles", roots.VfxAudio, Vector3.zero).transform;
-            var audioParent = Node("Spatial_Audio_And_Reverb", roots.VfxAudio, Vector3.zero).transform;
-
-            // 1) Haces de luz aditivos coloreados por vértice: azul cobalto lunar en C00/C02 y amatista-magenta intenso en C06/C07
-            Color blueTop = new Color(0.42f, 0.62f, 1.0f), blueBot = new Color(0.24f, 0.42f, 0.92f);
-            Color vioTop = new Color(0.82f, 0.28f, 1.0f), vioBot = new Color(0.56f, 0.16f, 0.96f);
-            Color vioPatch = new Color(0.76f, 0.24f, 1.0f);
-
-            TintedLightShaft(shaftsParent, "blue", blueTop, blueBot, new Vector3(60f, -0.2f, 26.2f), new Vector3(60f, -4.0f, 20.5f), 3.6f, "LightShaftBlue");
-            TintedLightShaft(shaftsParent, "blue", blueTop, blueBot, new Vector3(60f, 6.5f, 61.0f), new Vector3(60f, 0.02f, 55.0f), 6.5f, "LightShaftBlue");
-
-            // C06: 2 grandes haces oblicuos amatista-violeta de oeste a este + parche luminoso violeta sobre las losas (idéntico a C06_Corredor.jpg)
-            foreach (float wz in new[] { 112f, 120f })
-            {
-                TintedLightShaft(shaftsParent, "violet", vioTop, vioBot, new Vector3(49.2f, 5.4f, wz), new Vector3(58.2f, 0.02f, wz + 0.6f), 3.1f, "LightShaftViolet");
-                AddFloorLightPatch(shaftsParent, new Vector3(56.8f, 0.018f, wz + 0.5f), new Vector2(3.8f, 3.0f), "LightPatchViolet", vioPatch);
-            }
-
-            // C07: 6 vitrales laterales + 3 vitrales del testero norte bañando la Catedral Violeta en haces amatista
-            foreach (float wz in new[] { 148f, 161f, 174f })
-            {
-                TintedLightShaft(shaftsParent, "violet", vioTop, vioBot, new Vector3(39.3f, 9.2f, wz), new Vector3(47.6f, 0.02f, wz + 0.8f), 3.6f, "LightShaftViolet");
-                TintedLightShaft(shaftsParent, "violet", vioTop, vioBot, new Vector3(80.7f, 9.2f, wz), new Vector3(72.4f, 0.02f, wz + 0.8f), 3.6f, "LightShaftViolet");
-                AddFloorLightPatch(shaftsParent, new Vector3(46.5f, 0.018f, wz + 0.7f), new Vector2(4.0f, 3.3f), "LightPatchViolet", vioPatch);
-                AddFloorLightPatch(shaftsParent, new Vector3(73.5f, 0.018f, wz + 0.7f), new Vector2(4.0f, 3.3f), "LightPatchViolet", vioPatch);
-            }
-            TintedLightShaft(shaftsParent, "violet", vioTop, vioBot, new Vector3(60.0f, 10.2f, 179.5f), new Vector3(60.0f, 0.02f, 170.2f), 4.2f, "LightShaftViolet");
-
-            // 2) Motas de polvo, esporas nocturnas y brasas suaves en los espacios clave
-            Stardust(particlesParent, new Vector3(60f, -1.8f, 16f), new Vector3(18f, 4f, 18f), 6f, H(0x8CA2E8), H(0xD8A25E));
-            Stardust(particlesParent, new Vector3(60f, 2.2f, 56f), new Vector3(32f, 5f, 24f), 12f, H(0x9CB4F5), H(0xB7DDF5));
-            Stardust(particlesParent, new Vector3(26f, 2.0f, 56f), new Vector3(10f, 4f, 10f), 7f, H(0xF5B864), H(0xFFE0A4));
-            Stardust(particlesParent, new Vector3(60f, 2.8f, 91f), new Vector3(28f, 5f, 22f), 9f, H(0x889CE0), H(0x7EC4FF));
-            Stardust(particlesParent, new Vector3(60f, 3.0f, 116f), new Vector3(18f, 5f, 12f), 8f, H(0xB878FF), H(0x8A48F5));
-            Stardust(particlesParent, new Vector3(60f, 4.5f, 161f), new Vector3(34f, 9f, 32f), 16f, H(0xBC82FF), H(0x9466F2));
-            Stardust(particlesParent, new Vector3(60f, 3.2f, 188f), new Vector3(18f, 4f, 10f), 7f, H(0xF5C26B), H(0xFFE5AA));
-            Stardust(particlesParent, new Vector3(60f, 3.2f, 206f), new Vector3(14f, 4f, 10f), 6f, H(0xFAD07A), H(0xB7DDF5));
-
-            // 3) Zonas de reverberación 3D por escala arquitectónica (cripta opresiva → claustro abierto → nave catedralicia)
-            AddReverbZone(audioParent, "Reverb_C00_Crypt", new Vector3(60f, -2f, 15f), 8f, 16f, AudioReverbPreset.Cave);
-            AddReverbZone(audioParent, "Reverb_C02_Cloister", new Vector3(60f, 1f, 56f), 14f, 24f, AudioReverbPreset.Alley);
-            AddReverbZone(audioParent, "Reverb_C03_Ossuary", new Vector3(60f, 2f, 91f), 14f, 22f, AudioReverbPreset.Stoneroom);
-            AddReverbZone(audioParent, "Reverb_C07_Cathedral", new Vector3(60f, 4f, 161f), 18f, 30f, AudioReverbPreset.Auditorium);
-            AddReverbZone(audioParent, "Reverb_C08_C09_Altar", new Vector3(60f, 3f, 196f), 10f, 18f, AudioReverbPreset.Hallway);
-
-            // Crepitar tenue 3D en los tres santuarios
-            foreach (var shPos in new[] { new Vector3(26f, 1.4f, 56f), new Vector3(56.8f, 1.4f, 134f), new Vector3(94f, 2.4f, 187f) })
-            {
-                var sfxGo = Node("Audio_Santuario", audioParent, shPos);
-                sfxGo.AddComponent<AudioSource>().playOnAwake = false;
-                var em = sfxGo.AddComponent<AmbientEmitter>();
-                em.kind = LoopSfx.Fire;
-                em.volume = 0.35f;
-            }
+            return root;
         }
 
         static void TintedLightShaft(Transform parent, string colorKey, Color topCol, Color bottomCol,
@@ -1370,7 +1288,7 @@ namespace HollowFable.EditorTools
             var cols = new Color[raw.vertexCount];
             for (int i = 0; i < cols.Length; i++) cols[i] = tint;
             raw.colors = cols;
-            var mesh = K.SaveCustomMesh("P00", $"patch_{pos.x:0}_{pos.z:0}", raw);
+            var mesh = K.SaveCustomMesh("P00V2", $"patch_{pos.x:0}_{pos.z:0}", raw);
             Part("ProyeccionVitral", parent, mesh, matName, pos);
         }
 

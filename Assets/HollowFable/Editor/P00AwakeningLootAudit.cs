@@ -119,7 +119,7 @@ namespace HollowFable.EditorTools
             var loot = HollowFableBuilder.LoadP00LootManifest();
             var dryErrors = HollowFableBuilder.DryRunValidateP00Loot(arch, loot);
             Check(dryErrors.Count == 0, "DryRunValidateP00Loot sin errores (" + loot.items.Length + " definiciones, " + loot.pickups.Length + " pickups)");
-            Check(loot.pickups.Length == 9, "Los 9 pickups orgánicos exactos están definidos en HF_P00_Loot_Despertar_v1.json");
+            Check(loot.pickups.Length == 9, "Los 9 pickups orgánicos exactos están definidos en HF_P00_Loot_Despertar_v2.json");
 
             var magicAttempt = SaveData.NewGame();
             Check(!PickupService.TryCollect(magicAttempt, "TEST_FORBIDDEN_SPELL",
@@ -151,19 +151,19 @@ namespace HollowFable.EditorTools
                   "SARC_C00 tiene colisionadores compuestos de 4 paredes + solera (sin caja maciza)");
             Check(sarcLid != null && sarcLid.GetComponent<BoxCollider>() != null,
                   "SARC_C00_LID es un objeto separado con su propio BoxCollider simple");
-            Check(corpseC00 != null && Vector3.Distance(corpseC00.transform.position, new Vector3(64.5f, -4f, 21f)) < 0.05f,
-                  "CORPSE_C00_WAYFARER presente en (64.5, -4, 21) en C00");
+            Check(corpseC00 != null && Vector3.Distance(corpseC00.transform.position, new Vector3(112.5f, -10f, 21f)) < 0.05f,
+                  "CORPSE_C00_WAYFARER presente en (112.5, -10, 21) en C00");
 
-            // Comprobar cavidad realmente hueca: esfera de radio 0,22 m en el interior (60, -3.40, 12.0) sin chocar con los muros laterales
-            sarcLid.transform.position = new Vector3(60f, -3.90f, 8.80f);
+            // Comprobar cavidad realmente hueca: esfera de radio 0,22 m en el interior (108, -9.40, 12.0) sin chocar con los muros laterales
+            sarcLid.transform.position = new Vector3(108f, -9.90f, 8.80f);
             Physics.SyncTransforms();
-            var cavityHits = Physics.OverlapSphere(new Vector3(60f, -3.40f, 12.0f), 0.22f, ~0, QueryTriggerInteraction.Ignore);
+            var cavityHits = Physics.OverlapSphere(new Vector3(108f, -9.40f, 12.0f), 0.22f, ~0, QueryTriggerInteraction.Ignore);
             Check(cavityHits.Length == 0, "Cavidad interior de SARC_C00 verificada físicamente hueca (0 colisiones internas)");
 
-            // Comprobar que SARC_C00_LID en su posición final abierta (60, -3.90, 8.80) no obstruye START_C00 (60, -4, 15) ni la ruta norte
-            var spawnHits = Physics.OverlapCapsule(new Vector3(60f, -3.35f, 15f), new Vector3(60f, -2.40f, 15f), 0.45f, ~0, QueryTriggerInteraction.Ignore);
+            // Comprobar que SARC_C00_LID en su posición final abierta (108, -9.90, 8.80) no obstruye START_C00 (108, -10, 15) ni la ruta norte
+            var spawnHits = Physics.OverlapCapsule(new Vector3(108f, -9.35f, 15f), new Vector3(108f, -8.40f, 15f), 0.45f, ~0, QueryTriggerInteraction.Ignore);
             Check(spawnHits.All(c => c.GetComponentInParent<PlayerController>() != null),
-                  "SARC_C00_LID abierta en (60, -3.90, 8.80) deja START_C00 (60, -4, 15) 100 % despejado");
+                  "SARC_C00_LID abierta en (108, -9.90, 8.80) deja START_C00 (108, -10, 15) 100 % despejado");
 
             // Comprobar que no queda ningún Relic antiguo de P00 en SilentChapel
             var oldRelics = UnityEngine.Object.FindObjectsByType<Relic>(FindObjectsInactive.Include);
@@ -209,8 +209,8 @@ namespace HollowFable.EditorTools
                     awakening.EvaluateTimeline(skipAt);
                     awakening.FinalizeAwakening();
                     awakening.FinalizeAwakening(); // doble llamada seguida para verificar idempotencia estricta
-                    if (Vector3.Distance(pc.transform.position, new Vector3(60f, -4f, 15f)) > 0.05f) skipIdempotent = false;
-                    if (Vector3.Distance(sarcLid.transform.position, new Vector3(60f, -3.90f, 8.80f)) > 0.05f) skipIdempotent = false;
+                    if (Vector3.Distance(pc.transform.position, new Vector3(108f, -10f, 15f)) > 0.05f) skipIdempotent = false;
+                    if (Vector3.Distance(sarcLid.transform.position, new Vector3(108f, -9.90f, 8.80f)) > 0.05f) skipIdempotent = false;
                 }
                 Check(skipIdempotent, "FinalizeAwakening() 100 % idempotente al saltar en t = 0, 3, 5, 8 y 11 s (pose final exacta en START_C00)");
             }
@@ -235,13 +235,13 @@ namespace HollowFable.EditorTools
             }
             Check(floorOkCount == 9, "Los 9 puntos de aproximación de Loot_P00 tienen suelo firme verificado por Raycast");
 
-            // Comprobar oclusión de línea de visión (LootGlint.HasLineOfSight): visible dentro de C00, bloqueado a través del muro este X=68
+            // Comprobar oclusión de línea de visión (LootGlint.HasLineOfSight): visible dentro de C00, bloqueado a través del muro este X=136
             var c00Pickup = scenePickups.FirstOrDefault(x => x.pickupId == "LOOT_C00_SWORD");
             if (c00Pickup != null && c00Pickup.glint != null)
             {
                 Vector3 glintPos = c00Pickup.glint.transform.position;
-                bool losInside = LootGlint.HasLineOfSight(new Vector3(60f, -2.5f, 16f), glintPos);
-                bool losBehindWall = LootGlint.HasLineOfSight(new Vector3(74f, -2.5f, 21f), glintPos);
+                bool losInside = LootGlint.HasLineOfSight(new Vector3(108f, -8.5f, 16f), glintPos);
+                bool losBehindWall = LootGlint.HasLineOfSight(new Vector3(142f, -8.5f, 21f), glintPos);
                 Check(losInside && !losBehindWall, "LootGlint visible en línea de visión abierta y ocluido detrás de muros de piedra");
             }
 
@@ -378,7 +378,7 @@ namespace HollowFable.EditorTools
 
             string enText = Encoding.UTF8.GetString(enBytes);
             string[] forbiddenWords = { "Aurelian", "Mórrava", "Morrava", "Cofradía", "Brotherhood", "Lucidez", "Lucidity", "Cordura" };
-            string manifestRaw = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), "Docs/Chapter01/HF_P00_Loot_Despertar_v1.json"));
+            string manifestRaw = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), "Docs/Chapter01/HF_P00_Loot_Despertar_v2.json"));
             bool zeroSpoilers = true;
             foreach (var fw in forbiddenWords)
             {

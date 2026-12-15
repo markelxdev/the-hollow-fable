@@ -20,7 +20,7 @@ namespace HollowFable.EditorTools
     /// </summary>
     public static partial class HollowFableBuilder
     {
-        const string P00LootJsonPath = "Docs/Chapter01/HF_P00_Loot_Despertar_v1.json";
+        const string P00LootJsonPath = "Docs/Chapter01/HF_P00_Loot_Despertar_v2.json";
 
         // --------------------------------------------------- esquema JSON HF_P00_Loot_Despertar_v1
 
@@ -156,7 +156,7 @@ namespace HollowFable.EditorTools
                 throw new FileNotFoundException("No se encontró el manifiesto P00 Loot/Despertar: " + fullPath);
             var manifest = JsonUtility.FromJson<P00LootFile>(File.ReadAllText(fullPath));
             if (manifest == null || manifest.pickups == null || manifest.items == null || manifest.awakening == null)
-                throw new Exception("El manifiesto HF_P00_Loot_Despertar_v1.json está vacío o mal formado.");
+                throw new Exception("El manifiesto HF_P00_Loot_Despertar_v2.json está vacío o mal formado.");
             return manifest;
         }
 
@@ -177,7 +177,7 @@ namespace HollowFable.EditorTools
         {
             var errors = new List<string>();
             if (!loot.zeroMagicInP00)
-                errors.Add("zeroMagicInP00 debe ser true en HF_P00_Loot_Despertar_v1.json.");
+                errors.Add("zeroMagicInP00 debe ser true en HF_P00_Loot_Despertar_v2.json.");
 
             var roomIds = new HashSet<string>(arch.rooms.Select(r => r.id));
             var itemIds = new HashSet<string>();

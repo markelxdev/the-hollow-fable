@@ -20,6 +20,10 @@ namespace HollowFable.World
         public string bossId = "boss_sacristan";
         public string displayName = "Sacristán Ciego";
         public float arenaRadius = 13f;
+        public float phaseTwoThreshold = 0.5f;
+        public float maxVerticalDelta = 7.5f;
+        public bool useArenaBoundsXZ;
+        public Rect arenaBoundsXZ;
         [TextArea] public string introLine;
         [TextArea] public string deathLine;
         [Tooltip("Segunda fase por debajo de la mitad de la vida: más rápido y más golpes pesados.")]
@@ -59,11 +63,19 @@ namespace HollowFable.World
             if (Engaged == this) Engaged = null;
         }
 
+        public bool IsPlayerInsideArena(Vector3 playerPos)
+        {
+            if (Mathf.Abs(playerPos.y - transform.position.y) > maxVerticalDelta) return false;
+            if (useArenaBoundsXZ)
+                return arenaBoundsXZ.Contains(new Vector2(playerPos.x, playerPos.z));
+            return Vector3.Distance(playerPos, transform.position) < arenaRadius;
+        }
+
         void Update()
         {
             var p = PlayerController.Instance;
             bool inArena = p != null && !_vitals.IsDead && !p.Vitals.IsDead &&
-                           Vector3.Distance(p.transform.position, transform.position) < arenaRadius;
+                           IsPlayerInsideArena(p.transform.position);
             if (inArena && Engaged == null)
             {
                 Engaged = this;
@@ -75,7 +87,7 @@ namespace HollowFable.World
             }
             else if (!inArena && Engaged == this) Engaged = null;
             _hpShown = Mathf.MoveTowards(_hpShown, _vitals.Health01, Time.deltaTime * 0.4f);
-            if (!_phaseTwo && !_vitals.IsDead && _vitals.Health01 <= 0.5f) EnterPhaseTwo();
+            if (!_phaseTwo && !_vitals.IsDead && _vitals.Health01 <= phaseTwoThreshold) EnterPhaseTwo();
         }
 
         void EnterPhaseTwo()

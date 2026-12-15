@@ -656,3 +656,80 @@ Monedas || Currency
 Recursos || Resources
 Configuración activa || Active setup
 Esa ranura no se puede activar ahora. || That slot cannot be activated right now.
+Llave del Osario Profundo || Deep Ossuary Key
+Llave larga de hierro negro custodiada al fondo de la Galería de las Cadenas Mudas. Abre la verja sumergida hacia la Cripta de los Nueve Nombres. || Long black-iron key guarded at the far end of the Gallery of Mute Chains. Opens the sunken grate to the Crypt of the Nine Names.
+Badajo de Bronce || Bronze Clapper
+Lengua pequeña de bronce hallada en la galería occidental del Osario Profundo. Encaja en la campanilla sin voz del claustro. || Small bronze tongue found on the western gallery of the Deep Ossuary. Fits the voiceless little bell in the cloister.
+Gesto · Esperar || Gesture · Wait
+Postura recogida aprendida junto al banco del peregrino que aguardó su propia campanada. || Quiet folded posture learned beside the bench of the pilgrim who waited for his own chime.
+Examinar mecanismo || Examine mechanism
+Llamar ascensor || Call lift
+Accionar ascensor || Operate lift
+El contrapeso está sujeto arriba, en el Mirador de los Arbotantes. || The counterweight is held fast above, on the Flying Buttress Overlook.
+El eco del bronce atrae a quienes rondan el osario. || The bronze echo draws those who prowl the ossuary.
+La oscuridad bajo la cripta te devuelve a piedra firme. || The dark beneath the crypt returns you to solid stone.
+Al norte del osario, la reja hacia el corredor violeta se alza. || North of the ossuary, the grate toward the violet corridor rises.
+El ascensor de jaula y la reja del Santuario del Claustro quedan liberados. || The cage lift and the Cloister Shrine grate are released.
+El contrapeso del arbotante cede. El ascensor hacia las Galerías Colgantes queda activo. || The buttress counterweight yields. The lift to the Hanging Galleries is now active.
+Tocar órgano del coro || Play choir organ
+Pauta del órgano || Organ cadence
+Dos muescas · cuatro muescas · una muesca · tres muescas (Sol · Mi · Do grave · Do alto). || Two notches · four notches · one notch · three notches (G · E · low C · high C).
+Dos muescas · cuatro muescas · una muesca · tres muescas. || Two notches · four notches · one notch · three notches.
+Pulso I · Sol (2 muescas) || Pulse I · G (2 notches)
+Pulso II · Mi agudo (4 muescas) || Pulse II · high E (4 notches)
+Pulso III · Do grave (1 muesca) || Pulse III · low C (1 notch)
+Pulso IV · Do alto (3 muescas) || Pulse IV · high C (3 notches)
+Tañer campana (1 muesca) || Toll bell (1 notch)
+Tañer campana (2 muescas) || Toll bell (2 notches)
+Tañer campana (3 muescas) || Toll bell (3 notches)
+Tañer campana (4 muescas) || Toll bell (4 notches)
+La campana responde sola. Abajo, en la biblioteca alta, un órgano guarda la pauta. || The bell answers alone. Below, in the high library, an organ keeps the score.
+El carillón ya completó su frase. La bóveda colgante permanece abierta. || The carillon has already completed its phrase. The hanging vault remains open.
+Carillón completado || Carillon completed
+Al este del campanario, la reja de la Bóveda Colgante se alza. || East of the belfry, the Hanging Vault grate rises.
+El bronce sostiene la cadencia (1/4). || The bronze holds the cadence (1/4).
+El bronce sostiene la cadencia (2/4). || The bronze holds the cadence (2/4).
+El bronce sostiene la cadencia (3/4). || The bronze holds the cadence (3/4).
+La resonancia se quiebra. La pauta vuelve a empezar. || The resonance breaks. The score begins anew.
+Recoger ofrenda del carillón || Collect carillon offering
+Oficio del campanario || Belfry Office
+P00-L03 · El oficio inconcluso || P00-L03 · The Unfinished Office
+«La quinta cuerda nunca llegó a mancharse de cera.» || "The fifth rope was never stained with wax."
+Cerrar aliviadero || Shut spillway
+El chorro de agua cede. El sendero de cera queda seco. || The water jet subsides. The wax trail lies dry.
+Encender brasero de guía || Light guide brazier
+Una llama azul prende en el brasero de paso. || A blue flame catches in the way-brazier.
+Apartar reja caída || Clear fallen grate
+Apartas la reja oxidada del reguero de cera. || You pull the rusted grate clear of the wax trail.
+P00-L04 · Procesión sumergida || P00-L04 · Submerged Procession
+«Las pequeñas siguieron andando cuando el agua dejó de empujar.» || "The little ones kept walking once the water stopped pushing."
+Procesión concluida || Procession concluded
+Examinar hornacina de cera || Examine wax niche
+Aguardar a la procesión de velas || Await the candle procession
+Cinco mechas azules intentan subir desde la fosa, pero el agua y la sombra aún les cortan el paso. || Five blue wicks try to climb from the pit, yet water and shadow still bar their way.
+Tirar de cadena señuelo || Pull decoy chain
+El tintineo lejano desvía la atención de los coristas. || The distant clink turns the choristers' attention aside.
+Tomar Llave del Osario Profundo || Take Deep Ossuary Key
+Un corista vigila de cerca las cadenas. Distráelo o derrótalo primero. || A chorister watches the chains closely. Distract or defeat him first.
+Se abren el postigo de retorno a las galerías y la verja sumergida de la fosa. || The return postern to the galleries and the sunken pit gate swing open.
+Desplazar la novena losa sin nombre || Slide the ninth nameless slab
+Novena losa sin nombre || Ninth Nameless Slab
+Hablar con el peregrino || Speak with the pilgrim
+Recoger Badajo de Bronce || Pick up Bronze Clapper
+Pequeña lengua de bronce para una campana sin voz. || A small bronze tongue for a voiceless bell.
+Un momento más || One moment longer
+«Le bastó una campana tan pequeña que sólo se oyó en su banco.» || "A bell so small it was heard only at his bench was enough for him."
+Examinar hábito doblado || Examine folded habit
+Colocar badajo y tocar campanilla || Fit clapper and ring little bell
+Examinar campanilla sin voz || Examine voiceless bell
+La campanilla del banco no tiene badajo. Solo mueve el aire húmedo del claustro. || The bench bell has no clapper. It stirs only the damp cloister air.
+Despedida en el claustro || Parting in the cloister
+Recoger ofrenda oculta || Collect hidden offering
+Leer inscripción || Read inscription
+Ofrenda del arbotante || Buttress offering
+Inscripción en el trasdós || Extrados inscription
+«Desde aquí arriba se le oye contar los bancos vacíos, uno por uno, antes de apoyar el yugo». || "From up here one hears him counting the empty pews, one by one, before setting down the yoke."
+Alféizar del coro || Choir sill
+«Cuando el agua cubrió el patio, los novicios dejaron sus sandalias en este pretil». || "When water covered the court, the novices left their sandals upon this parapet."
+Marca del fundidor || Founder's mark
+«Tres muescas cierran la cuarta llamada: Do alto, después del grave». || "Three notches close the fourth call: high C, after the low."
