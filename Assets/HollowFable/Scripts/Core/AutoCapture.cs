@@ -889,7 +889,7 @@ namespace HollowFable.Core
             return m != null ? m.transform.position : Vector3.zero;
         }
 
-        static readonly Vector3 Studio = new Vector3(60f, 0f, 56f); // C02, Claustro inundado: 40 × 28 m planos
+        static readonly Vector3 Studio = new Vector3(124f, 0f, 144f); // C02 V2, Claustro inundado: 104 × 80 m planos
 
         /// <summary>
         /// QA del capítulo I (bloques A–C) sobre la geometría del layout: guardián, escudo, campana menor y su reja,
@@ -1232,7 +1232,7 @@ namespace HollowFable.Core
             player = PlayerController.Instance;
             var bossAgain = Find<BossEncounter>(b => b.fableId == "P00");
             Expect(Active == "SilentChapel" && (bossAgain == null || !bossAgain.gameObject.activeSelf), "revisitar la Capilla: el jefe no vuelve");
-            Expect(player != null && Vector3.Distance(player.transform.position, new Vector3(60f, 1f, 201f)) < 0.6f, "revisita: llegada en C09 (60, 1, 201)");
+            Expect(player != null && Vector3.Distance(player.transform.position, new Vector3(140f, 4f, 380f)) < 0.6f, "revisita: llegada en C09 (140, 4, 380)");
             yield return Shot("20_capilla_revisitada", 1f);
             var exit2 = Find<FramePortal>(f => f.kind == FramePortal.Kind.ConclusionExit);
             yield return Travel(() => exit2.Interact(player), 6f);
@@ -1632,8 +1632,8 @@ namespace HollowFable.Core
             yield return Shot("03_cripta_mando_ps4", 0.8f);
 
             var player = PlayerController.Instance;
-            Expect(player != null && Vector3.Distance(player.transform.position, new Vector3(60f, -4f, 15f)) < 0.6f,
-                   "nueva partida: aparece en la cripta C00 (60, −4, 15)");
+            Expect(player != null && Vector3.Distance(player.transform.position, new Vector3(108f, -10f, 15f)) < 0.6f,
+                   "nueva partida: aparece en la cripta C00 (108, −10, 15)");
 
             // Primer santuario (S1, Claustro): prompt, menú y progresión.
             var shrine = Find<Shrine>(x => x.shrineId == "SANT_C_01");

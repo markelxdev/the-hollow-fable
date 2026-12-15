@@ -80,7 +80,7 @@ namespace HollowFable.Core
             {
                 be.enabled = false;
                 if (be.fableId == "P00")
-                    be.transform.SetPositionAndRotation(new Vector3(60f, 0f, 169f), Quaternion.Euler(0f, 180f, 0f));
+                    be.transform.SetPositionAndRotation(new Vector3(140f, 0f, 292f), Quaternion.Euler(0f, 180f, 0f));
             }
 
             var player = PlayerController.Instance;
@@ -89,24 +89,22 @@ namespace HollowFable.Core
             var cam = Camera.main;
             if (cam == null) { Application.Quit(); yield break; }
 
-            // 12 vistas canónicas equivalentes a Lamina_completa.jpg + pasillos/escaleras/atajo + detalle jefe
+            // Vistas canónicas V2 (HF_P00_ARCH_2: 5 plantas y 22 zonas)
             var shots = new (string file, Vector3 playerPos, float playerYaw, Vector3 camPos, Vector3 lookAt)[]
             {
-                ("01_C00_C01_Cripta_y_Umbral",    new Vector3(58.6f, -4f, 14.5f),   8f, new Vector3(60.0f, -1.85f,  6.3f), new Vector3(60.0f, -2.6f, 22.0f)),
-                ("02_C02_Claustro",               new Vector3(55.4f,  0f, 49.4f),  12f, new Vector3(56.6f,  2.15f, 46.2f), new Vector3(60.0f,  2.1f, 62.0f)),
-                ("03_CS1_Santuario",              new Vector3(29.2f,  0f, 53.4f), 332f, new Vector3(31.8f,  2.05f, 51.0f), new Vector3(25.8f,  1.7f, 59.0f)),
-                ("04_C03_Osario",                 new Vector3(53.4f,  0f, 82.8f),  16f, new Vector3(52.2f,  2.25f, 79.2f), new Vector3(58.5f,  2.1f, 94.5f)),
-                ("05_C04_Sacristia",              new Vector3(24.6f,  3f, 91.2f), 174f, new Vector3(24.2f,  5.15f, 96.4f), new Vector3(25.2f,  4.0f, 85.2f)),
-                ("06_C05_Nicho",                  new Vector3(89.2f,  0f, 90.2f),  86f, new Vector3(86.0f,  2.05f, 89.3f), new Vector3(98.0f,  1.6f, 91.4f)),
-                ("07_C06_Corredor",               new Vector3(60.6f,  0f,112.0f), 348f, new Vector3(61.8f,  2.15f,109.6f), new Vector3(56.5f,  2.6f,120.5f)),
-                ("08_CS2_Antesala",               new Vector3(60.3f,  0f,131.6f), 352f, new Vector3(61.0f,  2.05f,128.8f), new Vector3(58.8f,  1.9f,139.2f)),
-                ("09_C07_Catedral",               new Vector3(60.0f,  0f,147.0f),   0f, new Vector3(60.0f,  2.55f,143.4f), new Vector3(60.0f,  3.5f,169.0f)),
-                ("09b_C07_Sacristan_Detalle",     new Vector3(58.4f,  0f,161.5f),  10f, new Vector3(59.4f,  2.25f,157.5f), new Vector3(60.0f,  2.6f,169.0f)),
-                ("10_C08_Altar",                  new Vector3(59.1f,  1f,184.6f),   6f, new Vector3(59.6f,  3.05f,181.6f), new Vector3(60.0f,  2.8f,192.0f)),
-                ("11_CS3_Sacristia_final",        new Vector3(90.0f,  1f,186.1f),  86f, new Vector3(87.5f,  3.05f,185.5f), new Vector3(95.5f,  2.7f,187.4f)),
-                ("12_C09_Primer_marco",           new Vector3(59.2f,  1f,203.2f),   6f, new Vector3(59.8f,  3.05f,199.8f), new Vector3(60.0f,  3.4f,209.8f)),
-                ("13_C01_Raices_y_Escudo",        new Vector3(59.4f, -3f, 31.4f),  20f, new Vector3(58.2f, -0.95f, 29.5f), new Vector3(62.0f, -1.8f, 36.8f)),
-                ("14_Escalera_E04_C03_a_C04",     new Vector3(40.8f,  0f, 91.0f), 270f, new Vector3(43.8f,  2.05f, 91.0f), new Vector3(33.5f,  3.6f, 91.0f)),
+                ("01_C00_Cripta_Despertar",       new Vector3(106.6f, -10f, 15.0f),   8f, new Vector3(108.0f, -7.8f,   6.5f), new Vector3(108.0f, -8.8f, 24.0f)),
+                ("02_C02_Claustro_DobleArcada",   new Vector3(114.0f,   0f,118.0f),  12f, new Vector3(112.0f,  2.4f, 112.0f), new Vector3(124.0f,  4.5f,154.0f)),
+                ("03_CS1_Santuario_Claustro",     new Vector3( 49.5f,   0f,140.0f), 270f, new Vector3( 53.0f,  2.1f, 138.0f), new Vector3( 44.0f,  1.6f,140.5f)),
+                ("04_C03_Osario_PozoYPuente",     new Vector3(228.0f,   0f,131.0f),   0f, new Vector3(228.0f,  2.4f, 125.0f), new Vector3(228.0f, -2.0f,160.0f)),
+                ("05_C04_Sacristia_Y_Organo",     new Vector3( 25.0f,  16f,151.0f), 270f, new Vector3( 29.0f, 18.2f, 148.5f), new Vector3( 17.5f, 18.0f,151.0f)),
+                ("06_C05_OsarioProfundo",         new Vector3(238.0f, -20f, 70.0f), 150f, new Vector3(234.0f,-17.5f,  75.0f), new Vector3(250.0f,-18.5f, 58.0f)),
+                ("07_D1_Fosa_240Velas",           new Vector3(126.0f, -16f,118.0f),   0f, new Vector3(126.0f,-13.4f, 110.0f), new Vector3(126.0f,-15.5f,150.0f)),
+                ("08_C06_GranCorredorVioleta",    new Vector3(196.0f,   0f,204.0f), 270f, new Vector3(202.0f,  2.2f, 203.2f), new Vector3(165.0f,  2.5f,204.5f)),
+                ("09_C07_Catedral_32m",           new Vector3(140.0f,   0f,252.0f),   0f, new Vector3(140.0f,  2.6f, 246.5f), new Vector3(140.0f,  4.2f,292.0f)),
+                ("10_T3_GaleriasColgantes",       new Vector3(103.5f,  16f,278.0f),  65f, new Vector3(102.5f, 18.2f, 275.0f), new Vector3(140.0f,  3.5f,292.0f)),
+                ("11_H1_Campanario_Carillon",     new Vector3(239.0f,  34f,223.0f),   0f, new Vector3(237.0f, 36.2f, 219.5f), new Vector3(241.0f, 39.5f,246.0f)),
+                ("12_H2_MiradorArbotantes",       new Vector3(150.0f,  44f,292.0f), 270f, new Vector3(156.0f, 46.2f, 291.5f), new Vector3( 95.0f, 45.0f,292.0f)),
+                ("13_C08_C09_AltarYMarco",        new Vector3(140.0f,   4f,342.0f),   0f, new Vector3(140.0f,  6.2f, 336.0f), new Vector3(140.0f,  6.5f,398.0f)),
             };
 
             cam.orthographic = false;
@@ -121,16 +119,16 @@ namespace HollowFable.Core
                 yield return Capture(s.file, 0.25f);
             }
 
-            // 15) Vista del atajo C-S1 <-> E05 <-> C04 con el rastrillo levantado tras activar C_GATE_SHORTCUT
+            // Vista del atajo C-S1 <-> L05 <-> C04 con el rastrillo levantado tras activar C_GATE_SHORTCUT
             GameSession.Instance?.SetFlag("C_GATE_SHORTCUT");
-            yield return new WaitForSecondsRealtime(1.65f); // esperar animación suave de 1,5 s del rastrillo
+            yield return new WaitForSecondsRealtime(1.65f);
             if (player != null)
-                player.Motor.Teleport(new Vector3(26.0f, 0f, 64.5f), Quaternion.identity);
-            cam.transform.position = new Vector3(26.0f, 2.05f, 60.8f);
-            cam.transform.rotation = Quaternion.LookRotation((new Vector3(26.0f, 3.2f, 79.0f) - cam.transform.position).normalized, Vector3.up);
-            yield return Capture("15_Atajo_Abierto_CS1_E05", 0.25f);
+                player.Motor.Teleport(new Vector3(52.0f, 0f, 150.0f), Quaternion.Euler(0f, 270f, 0f));
+            cam.transform.position = new Vector3(54.5f, 2.05f, 150.0f);
+            cam.transform.rotation = Quaternion.LookRotation((new Vector3(46.0f, 2.2f, 150.0f) - cam.transform.position).normalized, Vector3.up);
+            yield return Capture("15_Atajo_Abierto_CS1_L05", 0.25f);
 
-            // 16) Vista cenital ortográfica completa (comparación 1:1 contra plano maestro A00)
+            // Vista cenital ortográfica completa (280 x 400 m)
             var hiddenCeilings = new List<Renderer>();
             foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
@@ -148,10 +146,10 @@ namespace HollowFable.Core
             bool prevFog = RenderSettings.fog;
             RenderSettings.fog = false;
             cam.orthographic = true;
-            cam.orthographicSize = 110f;
+            cam.orthographicSize = 215f;
             cam.nearClipPlane = 0.5f;
-            cam.farClipPlane = 300f;
-            cam.transform.position = new Vector3(60f, 150f, 108f);
+            cam.farClipPlane = 400f;
+            cam.transform.position = new Vector3(140f, 220f, 200f);
             cam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             yield return Capture("16_Cenital_Planta_A00", 0.3f);
 

@@ -33,7 +33,10 @@ namespace HollowFable.World
             }
 
             var p = PlayerController.Instance;
-            bool insideArena = p != null && !p.Vitals.IsDead && p.transform.position.z > arenaThresholdZ;
+            bool insideArena = p != null && !p.Vitals.IsDead &&
+                               Mathf.Abs(p.transform.position.y - transform.position.y) < 8f &&
+                               Mathf.Abs(p.transform.position.x - transform.position.x) < 40f &&
+                               p.transform.position.z > arenaThresholdZ;
             bool lockRetreat = BossEncounter.Engaged != null || insideArena;
             if (retreatBlocker != null && retreatBlocker.activeSelf != lockRetreat)
                 retreatBlocker.SetActive(lockRetreat);
