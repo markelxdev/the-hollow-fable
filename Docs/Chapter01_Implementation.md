@@ -383,3 +383,21 @@ Fuentes: `Docs/Chapter01/THE_HOLLOW_FABLE_P00_Arquitectura_Layout_v2.json` (`HF_
 - **Reubicación íntegra de PR #17 y verificaciones headless**:
   - Despertar en `SARC_C00` `(108, -10, 12)` y los 9 `WorldPickup` orgánicos reubicados en `HF_P00_Loot_Despertar_v2.json` conservando Cero Magia en `P00`, los modelos 3D de `CAP06` Corista y de armamento `W01–W03 / G01`, el protagonista de `1,70 m` y el `B01` Sacristán Ciego.
   - Verificado mediante `sh tools/regenerar.sh --build` y las suites batchmode `P00ChapelV2Audit.RunBatch` y `P00AwakeningLootAudit.RunBatch` sin abrir ventana de juego.
+
+## Combate: jefes y enemigos más duros y variados
+
+- `EnemyBrain` aplica al aparecer `healthScale` (vida y poise), `damageScale` (golpes y poderes) y `sizeScale`
+  (cuerpo, alcance, altura del golpe y de los ojos). Por defecto ×1,4 / ×1,3 / ×1,12 para todos los enemigos.
+  Copia los ataques del `WeaponData` para no tocar el recurso compartido.
+- Variedad para todos: combos encadenados (`comboChance`, `maxCombo`, preparación más corta), estocada que salta
+  a media distancia (`lungeChance`), amagos (preparación de duración variable, `feintJitter`) y rodeo lateral
+  mientras espera para volver a golpear (`strafes`).
+- Poderes (estado `Special`, con aviso y ventana vulnerable al terminar):
+  - **Golpe de suelo**: 1 s con el arma en alto; luego hace daño en área (`slamRadius`). Se esquiva alejándose o rodando.
+  - **Ráfaga**: abanico de `volleyCount` llamas (`SpellBolt`) a distancia.
+  - **Embestida**: carga recta con el golpe pesado activo. Frena al conectar.
+- Sacristán Ciego (B01): tamaño ×1,35, vida ×2,2, daño ×1,5, combos de 3 y los tres poderes.
+  Rey de los Peregrinos: tamaño ×1,25, vida ×1,9, ráfaga y golpe de suelo. Bruto: ×1,2, vida ×1,6, golpe de suelo corto.
+- Segunda fase de los jefes (`BossEncounter`): más combos, un golpe más por combo, poderes un 40 % más seguidos
+  y dos llamas más por ráfaga.
+- Pausa: volver de una pestaña del menú de personaje y cerrar la pausa ya devuelve el control (`PauseMenu.OpenTab`).

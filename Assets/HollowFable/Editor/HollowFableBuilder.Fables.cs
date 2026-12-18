@@ -195,6 +195,15 @@ namespace HollowFable.EditorTools
             brain.attackRange = 3.6f;
             brain.heavyChance = 0.35f;
             brain.leashRange = 26f;
+            // Jefe del atrio: más grande y duro, con ráfaga de llamas y golpe de báculo en el suelo.
+            brain.sizeScale = 1.25f;
+            brain.healthScale = 1.9f;
+            brain.damageScale = 1.4f;
+            brain.comboChance = 0.45f;
+            brain.maxCombo = 3;
+            brain.slamChance = 0.4f;
+            brain.volleyChance = 0.45f;
+            brain.specialCooldown = 6f;
 
             var dmg = root.GetComponent<Damageable>();
             dmg.team = Team.Enemy;
@@ -244,6 +253,19 @@ namespace HollowFable.EditorTools
             brain.attackRange = 3.2f;
             brain.heavyChance = 0.4f;
             brain.leashRange = 18f;
+            // Jefe B01: más grande y duro. Combos de 3, golpe de campana en el suelo, llamas en abanico y embestida.
+            brain.sizeScale = 1.35f;
+            brain.healthScale = 2.2f;
+            brain.damageScale = 1.5f;
+            brain.comboChance = 0.5f;
+            brain.maxCombo = 3;
+            brain.lungeChance = 0.35f;
+            brain.slamChance = 0.5f;
+            brain.volleyChance = 0.4f;
+            brain.chargeChance = 0.35f;
+            brain.specialCooldown = 6f;
+            brain.slamRadius = 5f;
+            brain.slamDamage = 45f;
 
             var dmg = root.GetComponent<Damageable>();
             dmg.team = Team.Enemy;

@@ -97,6 +97,13 @@ namespace HollowFable.World
             {
                 _brain.chaseSpeed *= 1.3f;
                 _brain.heavyChance = Mathf.Max(_brain.heavyChance, 0.6f);
+                // Poderes más seguidos, combos más largos y más llamas por ráfaga.
+                _brain.comboChance = Mathf.Max(_brain.comboChance, 0.65f);
+                _brain.maxCombo += 1;
+                _brain.specialCooldown *= 0.6f;
+                _brain.volleyCount += 2;
+                _brain.slamChance = Mathf.Max(_brain.slamChance, 0.5f);
+                _brain.volleyChance = Mathf.Max(_brain.volleyChance, 0.4f);
             }
             AudioService.Play(Sfx.Bell, transform.position);
             var clips = GetComponent<BossClips>();

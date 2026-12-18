@@ -700,6 +700,17 @@ namespace HollowFable.EditorTools
             brain.chaseSpeed = brute ? 2.6f : 3.3f;
             brain.attackRange = brute ? 2.6f : 1.9f;
             brain.heavyChance = brute ? 0.45f : 0.3f;
+            if (brute)
+            {
+                // El bruto pisa el suelo de vez en cuando (onda corta) y encadena más.
+                brain.sizeScale = 1.2f;
+                brain.healthScale = 1.6f;
+                brain.comboChance = 0.45f;
+                brain.slamChance = 0.3f;
+                brain.slamRadius = 3.2f;
+                brain.slamDamage = 30f;
+                brain.specialCooldown = 9f;
+            }
 
             var dmg = root.GetComponent<Damageable>();
             dmg.team = Team.Enemy;
