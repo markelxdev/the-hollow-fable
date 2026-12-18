@@ -199,8 +199,8 @@ namespace HollowFable.EditorTools
             brain.sizeScale = 1.25f;
             brain.healthScale = 1.9f;
             brain.damageScale = 1.4f;
-            brain.comboChance = 0.45f;
-            brain.maxCombo = 3;
+            brain.comboChance = 0.3f;
+            brain.maxCombo = 1;
             brain.slamChance = 0.4f;
             brain.volleyChance = 0.45f;
             brain.specialCooldown = 6f;
@@ -253,19 +253,20 @@ namespace HollowFable.EditorTools
             brain.attackRange = 3.2f;
             brain.heavyChance = 0.4f;
             brain.leashRange = 18f;
-            // Jefe B01: más grande y duro. Combos de 3, golpe de campana en el suelo, llamas en abanico y embestida.
-            brain.sizeScale = 1.35f;
+            // Jefe B01: algo más grande y duro. Sin combos: cada golpe es un ataque distinto y legible.
+            brain.sizeScale = 1.15f;
             brain.healthScale = 2.2f;
             brain.damageScale = 1.5f;
-            brain.comboChance = 0.5f;
-            brain.maxCombo = 3;
+            brain.comboChance = 0f;
+            brain.maxCombo = 0;
             brain.lungeChance = 0.35f;
-            brain.slamChance = 0.5f;
-            brain.volleyChance = 0.4f;
-            brain.chargeChance = 0.35f;
+            // Sus dos poderes: barrido de espaldas (aprende si le pegan por detrás) y campanada con onda que hay que saltar.
+            brain.backSweepChance = 0.45f;
+            brain.backSweepCooldown = 3.5f;
+            brain.bellWaveChance = 0.55f;
             brain.specialCooldown = 6f;
-            brain.slamRadius = 5f;
-            brain.slamDamage = 45f;
+            brain.waveRadius = 16f;
+            brain.waveDamage = 35f;
 
             var dmg = root.GetComponent<Damageable>();
             dmg.team = Team.Enemy;

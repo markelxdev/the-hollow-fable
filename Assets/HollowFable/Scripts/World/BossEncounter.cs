@@ -97,13 +97,22 @@ namespace HollowFable.World
             {
                 _brain.chaseSpeed *= 1.3f;
                 _brain.heavyChance = Mathf.Max(_brain.heavyChance, 0.6f);
-                // Poderes más seguidos, combos más largos y más llamas por ráfaga.
-                _brain.comboChance = Mathf.Max(_brain.comboChance, 0.65f);
-                _brain.maxCombo += 1;
+                // Poderes más seguidos (sin alargar combos).
                 _brain.specialCooldown *= 0.6f;
-                _brain.volleyCount += 2;
-                _brain.slamChance = Mathf.Max(_brain.slamChance, 0.5f);
-                _brain.volleyChance = Mathf.Max(_brain.volleyChance, 0.4f);
+                if (_brain.bellWaveChance > 0f)
+                {
+                    // Sacristán: dos ondas por campanada (dos saltos a tiempo) y barre la espalda antes.
+                    _brain.bellWaveCount = 2;
+                    _brain.bellWaveChance = Mathf.Max(_brain.bellWaveChance, 0.7f);
+                    _brain.backSweepCooldown *= 0.6f;
+                }
+                else
+                {
+                    // Resto de jefes: más llamas por ráfaga y más golpes de suelo.
+                    _brain.volleyCount += 2;
+                    _brain.slamChance = Mathf.Max(_brain.slamChance, 0.5f);
+                    _brain.volleyChance = Mathf.Max(_brain.volleyChance, 0.4f);
+                }
             }
             AudioService.Play(Sfx.Bell, transform.position);
             var clips = GetComponent<BossClips>();

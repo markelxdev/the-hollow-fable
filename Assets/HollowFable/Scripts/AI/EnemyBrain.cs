@@ -11,7 +11,8 @@ namespace HollowFable.AI
     /// recupera. Romper su poise o hacerle parry lo deja vulnerable (daño crítico x2).
     /// Al morir suelta Ecos. Reaparece al descansar en un santuario.
     /// Variedad: combos encadenados, estocadas que cierran distancia, amagos (preparación de duración variable) y
-    /// rodeos mientras espera. Los jefes suman poderes: golpe de suelo en área, ráfaga de llamas y embestida.
+    /// rodeos mientras espera. Los jefes suman poderes: golpe de suelo en área, ráfaga de llamas y embestida;
+    /// el Sacristán, barrido de espaldas (castiga al que se queda detrás) y campanada con onda que hay que saltar.
     /// </summary>
     [RequireComponent(typeof(CharacterMotor), typeof(Damageable), typeof(Hitbox))]
     [RequireComponent(typeof(Perception))]
@@ -23,7 +24,11 @@ namespace HollowFable.AI
         static readonly List<EnemyBrain> Spawned = new List<EnemyBrain>();
 
         enum State { Idle, Chase, Attack, Recover, Stagger, Dead, Special }
-        enum Power { Slam, Volley, Charge }
+        enum Power { Slam, Volley, Charge, BackSweep, BellWave }
+
+        // Fases (contrato con los clips del Sacristán, BossClips): rig.Combo 1 = barrido de espaldas, 2 = campanada.
+        const float SweepWindup = 0.55f, SweepStrike = 0.25f, SweepRecover = 0.9f;
+        const float BellWindup = 0.9f, BellStrike = 0.2f, BellRecover = 1f, WaveGap = 1f; // aterrizar y volver a saltar con equipo pesado (vuelo ≈0,53 s)
 
         [Header("Datos")]
         public WeaponData weapon;
@@ -55,7 +60,7 @@ namespace HollowFable.AI
         [Header("Variedad")]
         [Tooltip("Probabilidad de encadenar otro golpe al terminar uno.")]
         [Range(0f, 1f)] public float comboChance = 0.35f;
-        public int maxCombo = 2;
+        public int maxCombo = 1;
         [Tooltip("Probabilidad, en cada decisión, de una estocada que salta a media distancia.")]
         [Range(0f, 1f)] public float lungeChance = 0.3f;
         [Tooltip("Retraso extra aleatorio de la preparación (amago), en fracción de la preparación.")]
@@ -73,6 +78,17 @@ namespace HollowFable.AI
         public int volleyCount = 3;
         public float boltDamage = 18f;
         public float chargeSpeed = 9f;
+
+        [Header("Poderes del Sacristán")]
+        [Tooltip("Barrido de espaldas: si el jugador se queda detrás, gira con la campana y le golpea. Aprende: cada golpe por la espalda la sube.")]
+        [Range(0f, 1f)] public float backSweepChance;
+        public float backSweepCooldown = 4f;
+        [Tooltip("Campanada a distancia: golpea la campana con el palo y lanza una onda baja que hay que saltar. Usa specialCooldown.")]
+        [Range(0f, 1f)] public float bellWaveChance;
+        [Tooltip("Ondas por campanada (separadas 0,6 s).")]
+        public int bellWaveCount = 1;
+        public float waveRadius = 16f;
+        public float waveDamage = 35f;
 
         public Damageable Vitals { get; private set; }
 
@@ -95,13 +111,15 @@ namespace HollowFable.AI
         bool _aware;
         float _holdUntil;
         Vector3? _holdTarget;
-        AttackData _lightData, _heavyData;
+        AttackData _lightData, _heavyData, _sweepData;
         bool _lunge;
         int _combo;
         float _nextRoll, _specialCd, _strafeDir = 1f, _nextStrafeFlip;
         Power _power;
         bool _powerFired;
         Vector3 _chargeDir;
+        float _backCd, _nextBackRoll, _learned, _spinFrom, _spinDelta, _nextWave;
+        int _wavesLeft;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -148,9 +166,15 @@ namespace HollowFable.AI
             transform.localScale *= sizeScale;
             attackRange *= sizeScale;
             slamRadius *= sizeScale;
+            waveRadius *= sizeScale;
             _lightData = Copy(weapon != null ? weapon.light : new AttackData());
             _heavyData = Copy(weapon != null ? weapon.heavy : new AttackData());
             foreach (var a in new[] { _lightData, _heavyData }) { a.reach *= sizeScale; a.radius *= sizeScale; a.lunge *= sizeScale; }
+            // Barrido de espaldas: pesado más ancho y algo más fuerte.
+            _sweepData = Copy(_heavyData);
+            _sweepData.radius *= 1.3f;
+            _sweepData.damage *= 1.15f;
+            _sweepData.active = SweepStrike;
             _specialCd = specialCooldown * 0.5f;
         }
 
@@ -174,6 +198,7 @@ namespace HollowFable.AI
             foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = true;
             _hitbox.End();
             _aware = false;
+            _learned = 0f;
             SetState(State.Idle);
         }
 
@@ -211,6 +236,7 @@ namespace HollowFable.AI
 
         void SetState(State s)
         {
+            if (_state == State.Special && s != State.Special && rig != null) rig.Combo = 0; // sale de un poder: clips normales
             _state = s;
             _stateTime = 0f;
         }
@@ -286,6 +312,16 @@ namespace HollowFable.AI
             Vector3 to = player.transform.position - transform.position;
             to.y = 0f;
             float dist = to.magnitude;
+
+            // Aprende el castigo por la espalda: en vez de girarse despacio, barre hacia atrás con la campana.
+            _backCd -= Time.deltaTime;
+            if (backSweepChance > 0f && _backCd <= 0f && Time.time >= _nextBackRoll && dist < attackRange * 1.4f
+                && Vector3.Angle(transform.forward, to) > 110f)
+            {
+                _nextBackRoll = Time.time + 0.4f;
+                if (Random.value < Mathf.Min(0.95f, backSweepChance + _learned)) { StartBackSweep(to); return; }
+            }
+
             _motor.Face(to, 300f);
 
             _specialCd -= Time.deltaTime;
@@ -329,7 +365,7 @@ namespace HollowFable.AI
             // Combo: preparación corta. Golpe suelto: amago de duración variable para romper el ritmo.
             _attack.windup *= combo ? 0.6f : Random.Range(1f, 1f + feintJitter);
             _struck = false;
-            if (rig != null) { rig.Heavy = _heavy; rig.Mirror = Random.value < 0.5f; }
+            if (rig != null) { rig.Heavy = _heavy; rig.Mirror = Random.value < 0.5f; rig.Combo = 0; }
             SetState(State.Attack);
         }
 
@@ -385,11 +421,12 @@ namespace HollowFable.AI
             if (slamChance > 0f && dist < slamRadius * 0.9f && Random.value < slamChance) pick = Power.Slam;
             else if (volleyChance > 0f && dist > 4f && Random.value < volleyChance) pick = Power.Volley;
             else if (chargeChance > 0f && dist > 5f && Random.value < chargeChance) pick = Power.Charge;
+            else if (bellWaveChance > 0f && dist > 4f && Random.value < bellWaveChance) pick = Power.BellWave;
             if (pick == null) return false;
             _power = pick.Value;
             _powerFired = false;
             _specialCd = specialCooldown * Random.Range(0.8f, 1.2f);
-            if (rig != null) { rig.Heavy = true; rig.Mirror = false; }
+            if (rig != null) { rig.Heavy = true; rig.Mirror = false; rig.Combo = _power == Power.BellWave ? 2 : 0; }
             AudioService.Play(Sfx.EnemyAlert, transform.position);
             SetState(State.Special);
             return true;
@@ -439,7 +476,78 @@ namespace HollowFable.AI
                     Pose(RigPose.Locomotion, 0f, 1f);
                     if (t > 1.8f) { _hitbox.End(); EndPower(1f); }
                     return;
+
+                case Power.BackSweep:
+                    // Gira 180º con la campana (aviso), barre donde estaba el jugador y queda expuesto.
+                    _motor.Move(Vector3.zero);
+                    if (t < SweepWindup)
+                    {
+                        transform.rotation = Quaternion.Euler(0f, _spinFrom + _spinDelta * Mathf.SmoothStep(0f, 1f, t / SweepWindup), 0f);
+                        Pose(RigPose.Windup, t / SweepWindup);
+                        return;
+                    }
+                    if (!_powerFired)
+                    {
+                        _powerFired = true;
+                        transform.rotation = Quaternion.Euler(0f, _spinFrom + _spinDelta, 0f);
+                        _hitbox.Begin(_sweepData, true);
+                        AudioService.Play(Sfx.HeavySwing, transform.position);
+                    }
+                    if (t < SweepWindup + SweepStrike)
+                    {
+                        _hitbox.Tick();
+                        Pose(RigPose.Strike, (t - SweepWindup) / SweepStrike);
+                        return;
+                    }
+                    _hitbox.End();
+                    Pose(RigPose.Recover, Mathf.Clamp01((t - SweepWindup - SweepStrike) / SweepRecover));
+                    if (t >= SweepWindup + SweepStrike + SweepRecover) FinishPower();
+                    return;
+
+                case Power.BellWave:
+                    // Planta el palo, golpea la campana y la onda corre a ras de suelo: hay que saltarla.
+                    _motor.Move(Vector3.zero);
+                    if (t < BellWindup)
+                    {
+                        if (p != null) _motor.Face(p.transform.position - transform.position, 240f);
+                        Pose(RigPose.Windup, t / BellWindup);
+                        return;
+                    }
+                    if (!_powerFired) { _powerFired = true; _wavesLeft = bellWaveCount - 1; _nextWave = t + WaveGap; BellWave(); }
+                    else if (_wavesLeft > 0 && t >= _nextWave) { _wavesLeft--; _nextWave = t + WaveGap; BellWave(); }
+                    if (t < BellWindup + BellStrike) { Pose(RigPose.Strike, (t - BellWindup) / BellStrike); return; }
+                    Pose(RigPose.Recover, Mathf.Clamp01((t - BellWindup - BellStrike) / BellRecover));
+                    if (t >= BellWindup + BellStrike + BellRecover && _wavesLeft <= 0) FinishPower();
+                    return;
             }
+        }
+
+        void StartBackSweep(Vector3 to)
+        {
+            _power = Power.BackSweep;
+            _powerFired = false;
+            _backCd = backSweepCooldown * Random.Range(0.8f, 1.2f);
+            // Gira por el lado del jugador hasta mirar donde estaba al empezar.
+            _spinFrom = transform.eulerAngles.y;
+            _spinDelta = Mathf.DeltaAngle(_spinFrom, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+            if (rig != null) { rig.Combo = 1; rig.Heavy = true; rig.Mirror = false; }
+            AudioService.Play(Sfx.EnemyAlert, transform.position);
+            SetState(State.Special);
+        }
+
+        /// <summary>Fin de un poder que ya tuvo su propia recuperación dentro de Special.</summary>
+        void FinishPower()
+        {
+            _cooldown = Random.Range(0.6f, 1.2f);
+            SetState(State.Chase);
+        }
+
+        void BellWave()
+        {
+            AudioService.Play(Sfx.Bell, transform.position);
+            AudioService.Play(Sfx.HeavySwing, transform.position);
+            if (PlayerCamera.Instance != null) PlayerCamera.Instance.Shake(0.45f);
+            ShockwaveRing.Spawn(Vitals, transform.position, waveRadius, waveDamage * damageScale);
         }
 
         /// <summary>Tras un poder queda una ventana vulnerable para castigarlo.</summary>
@@ -541,6 +649,14 @@ namespace HollowFable.AI
             passive = false; // amenazado: deja de ser neutral
             _holdUntil = 0f;
             if (!_aware) { _aware = true; if (_state == State.Idle) SetState(State.Chase); }
+
+            // Golpe por la espalda: lo recuerda y el barrido hacia atrás sale más a menudo (tope +0,6).
+            if (backSweepChance > 0f)
+            {
+                Vector3 from = info.Attacker != null ? info.Attacker.transform.position - transform.position : -info.Direction;
+                from.y = 0f;
+                if (from.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, from) > 110f) _learned = Mathf.Min(0.6f, _learned + 0.12f);
+            }
 
             // Golpe crítico durante el tambaleo por parry.
             if (_criticalWindow && Vitals.Health > 0f)

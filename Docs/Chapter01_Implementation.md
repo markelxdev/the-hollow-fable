@@ -396,7 +396,13 @@ Fuentes: `Docs/Chapter01/THE_HOLLOW_FABLE_P00_Arquitectura_Layout_v2.json` (`HF_
   - **Golpe de suelo**: 1 s con el arma en alto; luego hace daño en área (`slamRadius`). Se esquiva alejándose o rodando.
   - **Ráfaga**: abanico de `volleyCount` llamas (`SpellBolt`) a distancia.
   - **Embestida**: carga recta con el golpe pesado activo. Frena al conectar.
-- Sacristán Ciego (B01): tamaño ×1,35, vida ×2,2, daño ×1,5, combos de 3 y los tres poderes.
+- Sacristán Ciego (B01): tamaño ×1,15, vida ×2,2, daño ×1,5, sin combos. Ataques propios (con animación en `BossClips`,
+  selector `CharacterRig.Combo`):
+  - **Barrido trasero** (Combo 1, clip Sweep + giro de torso y brazo): si el jugador está a su espalda gira 180° en 0,55 s
+    y golpea detrás. Aprende: cada golpe recibido por la espalda sube la probabilidad (+0,12, hasta +0,6).
+  - **Campanazo** (Combo 2, clip Resonance + brazo del báculo): 0,9 s de preparación, el báculo golpea la campana y sale
+    una onda de suelo (`ShockwaveRing`, 9 m/s hasta ~18 m). Rodar no la evita (`DamageInfo.Unblockable`): hay que saltarla.
+    En la segunda fase lanza dos ondas seguidas (1 s entre ellas).
   Rey de los Peregrinos: tamaño ×1,25, vida ×1,9, ráfaga y golpe de suelo. Bruto: ×1,2, vida ×1,6, golpe de suelo corto.
 - Segunda fase de los jefes (`BossEncounter`): más combos, un golpe más por combo, poderes un 40 % más seguidos
   y dos llamas más por ráfaga.

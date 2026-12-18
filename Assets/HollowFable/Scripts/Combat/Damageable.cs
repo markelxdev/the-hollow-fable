@@ -17,6 +17,7 @@ namespace HollowFable.Combat
         public Damageable Attacker;
         public Vector3 HitPoint;
         public Vector3 Direction;     // del atacante hacia el objetivo
+        public bool Unblockable;      // ni la esquiva ni el parry lo anulan (onda de la campana: hay que saltarla)
     }
 
     public enum HitResult
