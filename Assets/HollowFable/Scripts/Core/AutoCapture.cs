@@ -219,6 +219,14 @@ namespace HollowFable.Core
             PauseMenu.Close();
             Expect(!PauseMenu.IsOpen && Time.timeScale == 1f && InputRouter.GameplayEnabled, "pausa: al cerrar restaura tiempo y control");
 
+            // Pausa → pestaña → volver → cerrar: antes dejaba al caballero sin control.
+            PauseMenu.Open();
+            PauseMenu.OpenTab(CharacterMenu.TabEquip);
+            CharacterMenu.Close(back: true);
+            Expect(PauseMenu.IsOpen, "menú de personaje: Volver regresa a la pausa");
+            PauseMenu.Close();
+            Expect(Time.timeScale == 1f && InputRouter.GameplayEnabled, "pausa tras pestaña: al cerrar restaura tiempo y control");
+
             string lang = GameSettings.Language;
             GameSettings.Language = "en";
             PauseMenu.Open(true);
