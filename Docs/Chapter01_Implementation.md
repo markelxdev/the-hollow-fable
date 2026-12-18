@@ -407,3 +407,11 @@ Fuentes: `Docs/Chapter01/THE_HOLLOW_FABLE_P00_Arquitectura_Layout_v2.json` (`HF_
 - Segunda fase de los jefes (`BossEncounter`): más combos, un golpe más por combo, poderes un 40 % más seguidos
   y dos llamas más por ráfaga.
 - Pausa: volver de una pestaña del menú de personaje y cerrar la pausa ya devuelve el control (`PauseMenu.OpenTab`).
+- Tope de daño: `Damageable.maxHitFraction` (jugador 0,5). Ningún golpe quita más de media vida máxima; caídas (`Kill`) aparte.
+- Animación de ataques del Sacristán (`BossClips.accents`): poses clave anticipación → golpe con sobreimpulso → asentar,
+  cabeza que «escucha». Avisos cortos: `windupScale` 0,5, `recoveryScale` 0,7, `feintJitter` 0,2. Barrido trasero con
+  enroscado de 0,21 s y giro de 0,39 s; campanazo con aviso de 0,7 s.
+- Arma a dos manos (△ / flecha arriba): `TwoHandGrip` (lo añade `PlayerEquipmentVisuals`) lleva la mano izquierda a la
+  empuñadura con IK de dos huesos; suelta durante rodar, curar, recoger, tambaleo y muerte.
+- Más enemigos: cada enemigo común lleva 2 acompañantes (`Companions` en el constructor, comprobando suelo, pared y hueco).
+  Capilla 5 → 15 comunes, Valle 7 → 21. Sin copias de jefes, élites, tutoriales, orantes, centinelas del sigilo ni procesión.

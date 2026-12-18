@@ -413,7 +413,7 @@ namespace HollowFable.EditorTools
             pc.weapon = _sword;
             pc.rig = rig;
             var dmg = root.GetComponent<Damageable>();
-            dmg.team = Team.Player; dmg.maxHealth = 100; dmg.maxPoise = 35; dmg.centerHeight = KnightHeight * 0.62f;
+            dmg.team = Team.Player; dmg.maxHealth = 100; dmg.maxPoise = 35; dmg.maxHitFraction = 0.5f; dmg.centerHeight = KnightHeight * 0.62f;
             root.GetComponent<Hitbox>().height = KnightHeight * 0.6f;
             root.AddComponent<BlobShadow>().material = K.BlobShadow;
             return root;

@@ -262,6 +262,10 @@ namespace HollowFable.EditorTools
             brain.lungeChance = 0.35f;
             // Sus dos poderes: barrido de espaldas (aprende si le pegan por detrás) y campanada con onda que hay que saltar.
             brain.backSweepChance = 0.45f;
+            // Avisos cortos y legibles: preparación a la mitad, recuperación ×0,7, poco amago.
+            brain.windupScale = 0.5f;
+            brain.recoveryScale = 0.7f;
+            brain.feintJitter = 0.2f;
             brain.backSweepCooldown = 3.5f;
             brain.bellWaveChance = 0.55f;
             brain.specialCooldown = 6f;

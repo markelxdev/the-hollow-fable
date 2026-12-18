@@ -27,8 +27,9 @@ namespace HollowFable.AI
         enum Power { Slam, Volley, Charge, BackSweep, BellWave }
 
         // Fases (contrato con los clips del Sacristán, BossClips): rig.Combo 1 = barrido de espaldas, 2 = campanada.
-        const float SweepWindup = 0.55f, SweepStrike = 0.25f, SweepRecover = 0.9f;
-        const float BellWindup = 0.9f, BellStrike = 0.2f, BellRecover = 1f, WaveGap = 1f; // aterrizar y volver a saltar con equipo pesado (vuelo ≈0,53 s)
+        // Avisos cortos pero legibles; tras cada uno queda una ventana de castigo de ~0,75 s.
+        const float SweepWindup = 0.6f, SweepCoil = 0.35f, SweepStrike = 0.25f, SweepRecover = 0.75f; // SweepCoil: igual que en BossClips
+        const float BellWindup = 0.7f, BellStrike = 0.2f, BellRecover = 0.8f, WaveGap = 1f; // aterrizar y volver a saltar con equipo pesado (vuelo ≈0,53 s)
 
         [Header("Datos")]
         public WeaponData weapon;
@@ -65,6 +66,8 @@ namespace HollowFable.AI
         [Range(0f, 1f)] public float lungeChance = 0.3f;
         [Tooltip("Retraso extra aleatorio de la preparación (amago), en fracción de la preparación.")]
         public float feintJitter = 0.45f;
+        [Tooltip("Multiplica la preparación y la recuperación de sus golpes normales (1 = las del arma).")]
+        [Range(0.1f, 3f)] public float windupScale = 1f, recoveryScale = 1f;
         [Tooltip("Rodea al jugador mientras espera para volver a atacar.")]
         public bool strafes = true;
 
@@ -363,7 +366,8 @@ namespace HollowFable.AI
             _heavy = lunge || (weapon != null && Random.value < heavyChance);
             _attack = Copy(_heavy ? _heavyData : _lightData);
             // Combo: preparación corta. Golpe suelto: amago de duración variable para romper el ritmo.
-            _attack.windup *= combo ? 0.6f : Random.Range(1f, 1f + feintJitter);
+            _attack.windup *= windupScale * (combo ? 0.6f : Random.Range(1f, 1f + feintJitter));
+            _attack.recovery *= recoveryScale;
             _struck = false;
             if (rig != null) { rig.Heavy = _heavy; rig.Mirror = Random.value < 0.5f; rig.Combo = 0; }
             SetState(State.Attack);
@@ -427,7 +431,9 @@ namespace HollowFable.AI
             _powerFired = false;
             _specialCd = specialCooldown * Random.Range(0.8f, 1.2f);
             if (rig != null) { rig.Heavy = true; rig.Mirror = false; rig.Combo = _power == Power.BellWave ? 2 : 0; }
-            AudioService.Play(Sfx.EnemyAlert, transform.position);
+            // Campanada: la campana tiembla bajito al alzar el bastón (aviso discreto); el resto, gruñido.
+            if (_power == Power.BellWave) AudioService.Play(Sfx.Bell, transform.position, 0.2f);
+            else AudioService.Play(Sfx.EnemyAlert, transform.position);
             SetState(State.Special);
             return true;
         }
@@ -478,11 +484,15 @@ namespace HollowFable.AI
                     return;
 
                 case Power.BackSweep:
-                    // Gira 180º con la campana (aviso), barre donde estaba el jugador y queda expuesto.
+                    // Se enrosca un poco al revés (aviso), gira 180º con la campana rezagada, barre donde estaba el
+                    // jugador y queda expuesto.
                     _motor.Move(Vector3.zero);
                     if (t < SweepWindup)
                     {
-                        transform.rotation = Quaternion.Euler(0f, _spinFrom + _spinDelta * Mathf.SmoothStep(0f, 1f, t / SweepWindup), 0f);
+                        float x = t / SweepWindup;
+                        float spin = x < SweepCoil ? -0.04f * Mathf.SmoothStep(0f, 1f, x / SweepCoil)
+                                                   : Mathf.Lerp(-0.04f, 1f, Mathf.SmoothStep(0f, 1f, (x - SweepCoil) / (1f - SweepCoil)));
+                        transform.rotation = Quaternion.Euler(0f, _spinFrom + _spinDelta * spin, 0f);
                         Pose(RigPose.Windup, t / SweepWindup);
                         return;
                     }
@@ -530,8 +540,9 @@ namespace HollowFable.AI
             // Gira por el lado del jugador hasta mirar donde estaba al empezar.
             _spinFrom = transform.eulerAngles.y;
             _spinDelta = Mathf.DeltaAngle(_spinFrom, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
-            if (rig != null) { rig.Combo = 1; rig.Heavy = true; rig.Mirror = false; }
-            AudioService.Play(Sfx.EnemyAlert, transform.position);
+            // Mirror = gira a la izquierda (BossClips invierte los giros del torso y la campana).
+            if (rig != null) { rig.Combo = 1; rig.Heavy = true; rig.Mirror = _spinDelta < 0f; }
+            AudioService.Play(Sfx.Whisper, transform.position, 0.6f); // aviso discreto: el ciego te ha oído detrás
             SetState(State.Special);
         }
 

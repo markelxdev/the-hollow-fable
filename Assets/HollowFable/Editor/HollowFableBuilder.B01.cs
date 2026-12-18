@@ -29,6 +29,7 @@ namespace HollowFable.EditorTools
             bc.animator = anim;
             bc.rig = rig;
             bc.body = skin;
+            bc.accents = true; // encogerse, ladear la cabeza y soltar con inercia también en los golpes normales
             bc.phaseTwoMaterial = K.TexturedMaterial("B01_SacristanFase2", B01Dir + "/B01_Fase2.png", 1.15f, 0.1f);
             byName.TryGetValue("Idle", out bc.idle);
             byName.TryGetValue("Walk", out bc.walk);

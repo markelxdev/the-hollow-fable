@@ -37,6 +37,12 @@ namespace HollowFable.Player
         string _usingConsumableId;
         float _visorFactor = 1f;
 
+        // El agarre a dos manos (mano izquierda en la empuñadura) va aparte, tras la animación.
+        void Awake()
+        {
+            if (GetComponent<TwoHandGrip>() == null) gameObject.AddComponent<TwoHandGrip>();
+        }
+
         void OnEnable()
         {
             GearService.Changed += RefreshEquipment;

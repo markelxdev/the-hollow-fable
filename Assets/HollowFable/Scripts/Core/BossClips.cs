@@ -27,6 +27,8 @@ namespace HollowFable.Core
         [Tooltip("Combo 2, campanazo: campana alzada delante; el bastón (brazo izquierdo) la golpea al empezar Strike.")]
         public AnimationClip bellStrike;
         public Vector3 backSweepWindow = new Vector3(0.36f, 0.48f, 0.92f), bellStrikeWindow = new Vector3(0.35f, 0.45f, 0.95f);
+        [Tooltip("Acentos de cuerpo en los golpes normales (encogerse, ladear la cabeza para escuchar, soltar con inercia). Solo B01: los ejes suponen su esqueleto.")]
+        public bool accents;
         [Header("Fase II")]
         public Renderer body;
         public Material phaseTwoMaterial;
@@ -41,9 +43,33 @@ namespace HollowFable.Core
         float _speed, _walkPhase, _idleTime;
         bool _ready;
         // Giros sumados a los huesos tras Evaluate (grados, en ejes del jefe). Sin hueso con ese nombre, no se aplican.
-        Transform _spine, _chest, _armR, _armL, _foreL, _clapper;
-        float _ovW, _ring = -1f, _yaw, _chestYaw, _raiseR, _yawR, _lean, _raiseL, _yawL, _bendL;
+        Transform _spine, _chest, _armR, _armL, _foreL, _clapper, _head;
+        float _ovW, _ring = -1f;
         RigPose _lastPose;
+
+        // Giros del overlay, en este orden: cadera (Spine, arriba), pecho (arriba), brazo der. (alzar de lado, girar),
+        // inclinación (Spine, derecha; + adelante), brazo izq. (alzar, - adelante/arriba; girar), codo izq., cabeza (ladeo).
+        const int Yaw = 0, ChestYaw = 1, RaiseR = 2, YawR = 3, Lean = 4, RaiseL = 5, YawL = 6, BendL = 7, Tilt = 8, N = 9;
+        readonly float[] _o = new float[N];
+        static readonly float[] Zero = new float[N];
+        // Poses clave: cada golpe va de la carga (anticipación) al golpe (seguimiento) con sobrepaso y vuelve a cero.
+        // Golpe ligero (Sweep): se encoge, enrosca el pecho hacia la campana y ladea la cabeza para escuchar.
+        static readonly float[] LightLoad = { 8f, 16f, 0f, 0f, -7f, 0f, 0f, 0f, 14f };
+        static readonly float[] LightHit = { -10f, -18f, 0f, 0f, 9f, 0f, 0f, 0f, 0f };
+        // Golpe pesado (Toll): se echa atrás con la cabeza ladeada y cae con todo el peso hacia delante.
+        static readonly float[] HeavyLoad = { 0f, 6f, 0f, 0f, -12f, 0f, 0f, 0f, 16f };
+        static readonly float[] HeavyHit = { 0f, -4f, 0f, 0f, 14f, 0f, 0f, 0f, -4f };
+        // Barrido trasero, para un giro a la derecha (el izquierdo invierte los giros sobre "arriba"): se enrosca al
+        // revés y agacha, gira con la cadera delante y la campana rezagada, y la campana latiguea en el sentido del giro.
+        static readonly float[] SweepCoil = { -14f, -10f, 40f, -30f, 7f, 0f, 0f, 0f, 12f };
+        static readonly float[] SweepWhirl = { -6f, -14f, 70f, -55f, 2f, 0f, 0f, 0f, 0f };
+        static readonly float[] SweepHit = { 12f, 22f, 62f, 50f, 6f, 0f, 0f, 0f, 0f };
+        // Campanazo: escucha (reverencia y cabeza ladeada), alza el bastón muy atrás, lo deja caer acelerando y toca la
+        // campana justo al acabar la carga (Strike, PoseT = 0); rebota con el impacto.
+        static readonly float[] BellListen = { 0f, 0f, 0f, 0f, 6f, -20f, 0f, -15f, 16f };
+        static readonly float[] BellHigh = { 0f, 0f, 0f, 0f, -9f, -160f, 0f, -55f, 8f };
+        static readonly float[] BellImpact = { 0f, 0f, 0f, 0f, 8f, -80f, 20f, -10f, 0f };
+        static readonly float[] BellFollow = { 0f, 0f, 0f, 0f, 11f, -72f, 20f, -18f, 0f };
 
         void OnEnable()
         {
@@ -70,7 +96,7 @@ namespace HollowFable.Core
             var m = animator.transform;
             _spine = Bone(m, "Spine"); _chest = Bone(m, "Chest");
             _armR = Bone(m, "UpperArm.R"); _armL = Bone(m, "UpperArm.L"); _foreL = Bone(m, "Forearm.L");
-            _clapper = Bone(m, "Clapper");
+            _clapper = Bone(m, "Clapper"); _head = Bone(m, "Head");
         }
 
         static Transform Bone(Transform t, string n)
@@ -129,9 +155,10 @@ namespace HollowFable.Core
                     Vector3 w = rig.Heavy ? heavyWindow : lightWindow;
                     if (rig.Combo == 1 && backSweep != null) { clip = BackSweep; w = backSweepWindow; }
                     else if (rig.Combo == 2 && bellStrike != null) { clip = BellStrike; w = bellStrikeWindow; }
-                    if (rig.Pose == RigPose.Windup) u = Mathf.Lerp(0.02f, w.x, t);
-                    else if (rig.Pose == RigPose.Strike) { u = Mathf.Lerp(w.x, w.y, t); snap = true; }
-                    else u = Mathf.Lerp(w.y, w.z, t);
+                    // Carga rápida que aguanta tensa al final, golpe que sale disparado y recuperación suave.
+                    if (rig.Pose == RigPose.Windup) u = Mathf.Lerp(0.02f, w.x, 1f - (1f - t) * (1f - t));
+                    else if (rig.Pose == RigPose.Strike) { u = Mathf.Lerp(w.x, w.y, 1f - (1f - t) * (1f - t)); snap = true; }
+                    else u = Mathf.Lerp(w.y, w.z, Mathf.SmoothStep(0f, 1f, t));
                     break;
                 }
                 case RigPose.Stagger:
@@ -168,8 +195,9 @@ namespace HollowFable.Core
         }
 
         /// <summary>
-        /// Barrido trasero (Combo 1) y campanazo (Combo 2): giros sobre los huesos ya evaluados. Ejes del jefe
-        /// (right, up, forward), no locales, para no depender de la orientación de cada hueso.
+        /// Giros sobre los huesos ya evaluados, en ejes del jefe (right, up, forward) y no locales, para no depender de
+        /// la orientación de cada hueso. Barrido trasero (Combo 1), campanazo (Combo 2) y, con <see cref="accents"/>,
+        /// los golpes normales: carga corta y legible, golpe con sobrepaso y asentado.
         /// </summary>
         void Overlay(int clip, float t, float dt)
         {
@@ -177,53 +205,40 @@ namespace HollowFable.Core
             // El badajo vibra desde el impacto (inicio de Strike del campanazo) y se apaga solo.
             if (clip == BellStrike && pose == RigPose.Strike && _lastPose != RigPose.Strike) _ring = 0f;
             _lastPose = pose;
-            bool on = clip == BackSweep || clip == BellStrike;
+            bool on = clip == BackSweep || clip == BellStrike || (accents && (clip == Light || clip == Heavy));
             if (on)
             {
-                float yaw, chestYaw, raiseR, yawR, lean, raiseL = 0f, yawL = 0f, bendL = 0f;
+                bool windup = pose == RigPose.Windup, strike = pose == RigPose.Strike;
                 if (clip == BackSweep)
                 {
-                    // Carga: torso enroscado a la derecha y campana fuera; golpe: barrido ancho de derecha a izquierda.
-                    if (pose == RigPose.Windup)
-                    {
-                        float e = Mathf.SmoothStep(0f, 1f, t);
-                        yaw = 20f * e; chestYaw = 25f * e; raiseR = 55f * e; yawR = 30f * e; lean = -6f * e;
-                    }
-                    else
-                    {
-                        float s = pose == RigPose.Strike ? 1f - (1f - t) * (1f - t) : 1f;
-                        float r = pose == RigPose.Recover ? 1f - Mathf.SmoothStep(0f, 1f, t) : 1f;
-                        yaw = Mathf.Lerp(20f, -35f, s) * r; chestYaw = Mathf.Lerp(25f, -30f, s) * r;
-                        raiseR = Mathf.Lerp(55f, 65f, s) * r; yawR = Mathf.Lerp(30f, -70f, s) * r;
-                        lean = Mathf.Lerp(-6f, 10f, s) * r;
-                    }
+                    // Mismo reparto que el giro de EnemyBrain: 35 % de enroscarse al revés, el resto girando.
+                    float s = rig.Mirror ? -1f : 1f;
+                    if (windup && t < 0.35f) Mix(Zero, SweepCoil, Out3(t / 0.35f), s);
+                    else if (windup) Mix(SweepCoil, SweepWhirl, Mathf.SmoothStep(0f, 1f, (t - 0.35f) / 0.65f), s);
+                    else if (strike) Mix(SweepWhirl, SweepHit, Back(t), s);
+                    else Mix(SweepHit, Zero, Mathf.SmoothStep(0f, 1f, t), s);
+                }
+                else if (clip == BellStrike)
+                {
+                    // Escucha 22 %, sube y aguanta arriba hasta el 80 %, cae acelerando y toca la campana en t = 1.
+                    if (windup && t < 0.22f) Mix(Zero, BellListen, Out3(t / 0.22f));
+                    else if (windup && t < 0.8f) Mix(BellListen, BellHigh, Out3((t - 0.22f) / 0.58f));
+                    else if (windup) { float d = (t - 0.8f) / 0.2f; Mix(BellHigh, BellImpact, d * d * d); }
+                    else if (strike) Mix(BellImpact, BellFollow, Back(t));
+                    else Mix(BellFollow, Zero, Mathf.SmoothStep(0f, 1f, t));
                 }
                 else
                 {
-                    // Carga: bastón alto y atrás (0..0.72), luego cae acelerando y toca la campana al acabar la carga.
-                    float hi, d;
-                    if (pose == RigPose.Windup)
-                    {
-                        hi = Mathf.SmoothStep(0f, 1f, t / 0.72f);
-                        d = t > 0.72f ? (t - 0.72f) / 0.28f : 0f;
-                        d *= d;
-                        raiseL = Mathf.Lerp(-165f * hi, -80f, d); bendL = Mathf.Lerp(-55f * hi, -10f, d);
-                        yawL = 20f * d; lean = Mathf.Lerp(-8f * hi, 8f, d);
-                    }
-                    else
-                    {
-                        float s = pose == RigPose.Strike ? t : 1f;
-                        float r = pose == RigPose.Recover ? 1f - Mathf.SmoothStep(0f, 1f, t) : 1f;
-                        raiseL = Mathf.Lerp(-80f, -72f, s) * r; bendL = Mathf.Lerp(-10f, -18f, s) * r;
-                        yawL = 20f * r; lean = Mathf.Lerp(8f, 10f, s) * r;
-                    }
-                    yaw = chestYaw = raiseR = yawR = 0f;
+                    var load = clip == Heavy ? HeavyLoad : LightLoad;
+                    var hit = clip == Heavy ? HeavyHit : LightHit;
+                    // La carga llega al 60 % y aguanta tensa: se ve venir sin alargar el aviso.
+                    if (windup) Mix(Zero, load, Out3(t / 0.6f));
+                    else if (strike) Mix(load, hit, Back(t));
+                    else Mix(hit, Zero, Mathf.SmoothStep(0f, 1f, t));
                 }
-                _yaw = yaw; _chestYaw = chestYaw; _raiseR = raiseR; _yawR = yawR; _lean = lean;
-                _raiseL = raiseL; _yawL = yawL; _bendL = bendL;
             }
             // Si un tambaleo corta el ataque, los últimos giros se desvanecen en vez de saltar.
-            _ovW = Mathf.MoveTowards(_ovW, on ? 1f : 0f, (on ? 10f : 5f) * dt);
+            _ovW = Mathf.MoveTowards(_ovW, on ? 1f : 0f, (on ? 20f : 5f) * dt);
             float ring = 0f;
             if (_ring >= 0f)
             {
@@ -236,15 +251,28 @@ namespace HollowFable.Core
             float k = _ovW;
             // De hijos a padres: al girar el padre arrastra al hijo ya girado.
             Turn(_clapper, right, ring);
-            Turn(_foreL, right, _bendL * k);
-            Turn(_armL, right, _raiseL * k);
-            Turn(_armL, up, _yawL * k);
-            Turn(_armR, fwd, _raiseR * k);
-            Turn(_armR, up, _yawR * k);
-            Turn(_chest, up, _chestYaw * k);
-            Turn(_spine, up, _yaw * k);
-            Turn(_spine, right, _lean * k);
+            Turn(_head, fwd, _o[Tilt] * k);
+            Turn(_foreL, right, _o[BendL] * k);
+            Turn(_armL, right, _o[RaiseL] * k);
+            Turn(_armL, up, _o[YawL] * k);
+            Turn(_armR, fwd, _o[RaiseR] * k);
+            Turn(_armR, up, _o[YawR] * k);
+            Turn(_chest, up, _o[ChestYaw] * k);
+            Turn(_spine, up, _o[Yaw] * k);
+            Turn(_spine, right, _o[Lean] * k);
         }
+
+        /// <summary>Interpola dos poses clave (sin limitar: deja pasar el sobrepaso); <paramref name="s"/> invierte los giros sobre "arriba".</summary>
+        void Mix(float[] a, float[] b, float k, float s = 1f)
+        {
+            for (int i = 0; i < N; i++)
+                _o[i] = Mathf.LerpUnclamped(a[i], b[i], k) * (i == Yaw || i == ChestYaw || i == YawR ? s : 1f);
+        }
+
+        static float Out3(float x) { x = 1f - Mathf.Clamp01(x); return 1f - x * x * x; }
+
+        /// <summary>Llega a 1 pasándose un ~10 % y vuelve (easeOutBack): el golpe sigue de largo y se asienta.</summary>
+        static float Back(float x) { x = Mathf.Clamp01(x) - 1f; return 1f + 2.70158f * x * x * x + 1.70158f * x * x; }
 
         static void Turn(Transform b, Vector3 axis, float deg)
         {

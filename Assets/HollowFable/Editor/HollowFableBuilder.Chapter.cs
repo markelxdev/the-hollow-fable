@@ -99,6 +99,59 @@ namespace HollowFable.EditorTools
             return e;
         }
 
+        // Ángulos (respecto a la mirada del original) que se prueban para colocar acompañantes: primero a los flancos traseros.
+        static readonly float[] CompanionAngles = { 135f, 225f, 90f, 270f, 180f, 45f, 315f };
+
+        /// <summary>
+        /// Triplica a un enemigo común: dos copias (sufijos _b y _c) en un anillo de ~2 m alrededor del original,
+        /// con su misma vida, ecos y alcance. Solo se coloca una copia si hay suelo a menos de 0,5 m de la cota del
+        /// original, nada se interpone entre ambos a 1 m de altura y cabe un cuerpo. Las copias no llevan patrulla
+        /// (vagan en torno a su sitio) y reaparecen como cualquier enemigo. Llamar antes de añadir banderas o patrullas.
+        /// </summary>
+        static List<EnemyBrain> Companions(GameObject original)
+        {
+            var made = new List<EnemyBrain>();
+            Physics.SyncTransforms();
+            var t = original.transform;
+            Vector3 o = t.position;
+            float yaw = t.eulerAngles.y;
+            var spots = new List<Vector3>();
+            foreach (var a in CompanionAngles)
+            {
+                if (spots.Count == 2) break;
+                Vector3 c = o + Quaternion.Euler(0f, yaw + a, 0f) * Vector3.forward * 2f;
+                if (!WorldHit(c + Vector3.up * 1.5f, Vector3.down, 3f, out var floor) || Mathf.Abs(floor.y - o.y) > 0.5f) continue;
+                c.y = floor.y;
+                Vector3 from = o + Vector3.up, to = c + Vector3.up;
+                if (WorldHit(from, to - from, (to - from).magnitude, out _)) continue;
+                if (Physics.CheckCapsule(c + Vector3.up * 0.55f, c + Vector3.up * 1.6f, 0.4f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                spots.Add(c);
+            }
+            if (spots.Count < 2) Debug.LogWarning("[Enemigos] " + original.name + ": solo caben " + spots.Count + " acompañantes.");
+            for (int i = 0; i < spots.Count; i++)
+            {
+                var copy = Object.Instantiate(original, t.parent);
+                copy.name = original.name + (i == 0 ? "_b" : "_c");
+                copy.transform.SetPositionAndRotation(spots[i], Quaternion.Euler(0f, yaw + (i == 0 ? -20f : 20f), 0f));
+                made.Add(copy.GetComponent<EnemyBrain>());
+            }
+            return made;
+        }
+
+        /// <summary>Primer impacto contra el escenario (ignora disparadores y cuerpos de enemigos).</summary>
+        static bool WorldHit(Vector3 from, Vector3 dir, float dist, out Vector3 point)
+        {
+            point = default;
+            float best = float.MaxValue;
+            foreach (var h in Physics.RaycastAll(from, dir, dist, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (h.distance >= best || h.collider.GetComponentInParent<EnemyBrain>() != null) continue;
+                best = h.distance;
+                point = h.point;
+            }
+            return best < float.MaxValue;
+        }
+
         // ================================================== P00: Capilla del Silencio
 
         /// <summary>
@@ -366,8 +419,10 @@ namespace HollowFable.EditorTools
             BuildFindsP01(world);
 
             // V04: campos de bronce. Campanero, peregrino y serpiente por sectores; la campana de campo solo cambia conducta.
-            Foe(foes, _pBrute, "V_E03_CampaneroSinCuello", new Vector3(162, 4, 143), 180f, 130f, 85);
+            // El triple de enemigos comunes (Companions): no la procesión de V03, ni la serpiente, ni orantes ni convocados.
+            Companions(Foe(foes, _pBrute, "V_E03_CampaneroSinCuello", new Vector3(162, 4, 143), 180f, 130f, 85).gameObject);
             var e04 = Foe(foes, _pHollow, "V_E04_Peregrino", new Vector3(180, 4, 137), 270f, 85f, 50);
+            Companions(e04.gameObject); // los acompañantes no acuden a la campana de campo: solo e04 está en fieldBell.movers
             var serpent = Foe(foes, _pBrute, "V_E05_Serpiente", new Vector3(188, 4, 160), 200f, 170f, 110);
             serpent.transform.localScale = new Vector3(1.1f, 0.7f, 1.4f);
             var fieldBell = Bell(world, "V_LOCAL_BELL", null, "Un peregrino acude a la llamada; la serpiente se repliega a su nido.");
@@ -422,13 +477,13 @@ namespace HollowFable.EditorTools
             // V13 y V07.
             Log(world, "P01-L03", "Tablilla de caminante",
                 "«Desde aquí se ven las casas. Mi hermano pasó tres veces por delante de la suya sin detenerse. Cuando le llamé, me pidió que esperara a la campana».");
-            Foe(foes, _pHollow, "V_E06_Viuda", new Vector3(187, 7, 187), 180f, 125f, 90);
-            Foe(foes, _pHollow, "V_E07_Viuda", new Vector3(212, 7, 194), 250f, 125f, 90);
+            Companions(Foe(foes, _pHollow, "V_E06_Viuda", new Vector3(187, 7, 187), 180f, 125f, 90).gameObject);
+            Companions(Foe(foes, _pHollow, "V_E07_Viuda", new Vector3(212, 7, 194), 250f, 125f, 90).gameObject);
 
             // V08 / T0–T3: campanario. T0 cartel y dos enemigos; T1 archivo con P01-L01/L02 y un orante;
             // T2 campana que abre la pasarela (V_TOWER_GATE); T3 palanca del ascensor (V_LIFT_OPEN).
-            Foe(foes, _pHollow, "V_E08_Peregrino", new Vector3(250, 8, 192), 90f, 85f, 50);
-            Foe(foes, _pBrute, "V_E09_Campanero", new Vector3(259, 8, 210), 180f, 130f, 85);
+            Companions(Foe(foes, _pHollow, "V_E08_Peregrino", new Vector3(250, 8, 192), 90f, 85f, 50).gameObject);
+            Companions(Foe(foes, _pBrute, "V_E09_Campanero", new Vector3(259, 8, 210), 180f, 130f, 85).gameObject);
             var sign = Node("Cartel_Ascensor", world, new Vector3(260.5f, 8, 203.5f), new Vector3(0, 90, 0));
             Solid("Tabla", sign.transform, B(0.9f, 0.6f, 0.08f, 2f), "WoodDark", new Vector3(0, 1.4f, 0));
             Solid("Pata", sign.transform, B(0.1f, 1.1f, 0.1f, 1f), "WoodDark", new Vector3(0, 0.55f, 0));
@@ -443,7 +498,7 @@ namespace HollowFable.EditorTools
             Solid("Losa", relief, B(3.2f, 2.2f, 0.3f, 1f), "Stone", new Vector3(0, 1.6f, 0));
             Part("Corona", relief, K.Prism(8, 0.35f, 0.42f, 0.3f, 2f), "Gold", new Vector3(0, 2.2f, -0.2f), new Vector3(90, 0, 0));
             Foe(foes, _pHollow, "V_N07_Orante", new Vector3(244, 14, 209), 90f, 85f, 0).passive = true;
-            Foe(foes, _pBrute, "V_E10_Campanero", new Vector3(260, 20, 206), 270f, 130f, 85);
+            Companions(Foe(foes, _pBrute, "V_E10_Campanero", new Vector3(260, 20, 206), 270f, 130f, 85).gameObject);
             Bell(world, "V_TOWER_BELL", "V_TOWER_GATE", "La pasarela se ha abierto.").cooldown = 8f;
             var liftLever = Lever(world, "V_LIFT_LEVER", "V_LIFT_OPEN", "La plataforma responde: el ascensor une la base y el rellano.");
             liftLever.transform.position = new Vector3(259, 26, 203.5f); // a un lado de la pasarela que sale por z = 200
