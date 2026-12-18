@@ -29,6 +29,7 @@ namespace HollowFable.EditorTools
             bc.animator = anim;
             bc.rig = rig;
             bc.body = skin;
+            bc.accents = true; // encogerse, ladear la cabeza y soltar con inercia también en los golpes normales
             bc.phaseTwoMaterial = K.TexturedMaterial("B01_SacristanFase2", B01Dir + "/B01_Fase2.png", 1.15f, 0.1f);
             byName.TryGetValue("Idle", out bc.idle);
             byName.TryGetValue("Walk", out bc.walk);
@@ -36,6 +37,8 @@ namespace HollowFable.EditorTools
             byName.TryGetValue("Toll", out bc.heavy);
             byName.TryGetValue("Stagger", out bc.stagger);
             byName.TryGetValue("Defeat", out bc.death);
+            byName.TryGetValue("Sweep", out bc.backSweep);     // barrido trasero: Sweep + giros de torso y brazo
+            byName.TryGetValue("Resonance", out bc.bellStrike); // campanazo: campana alzada + bastón superpuesto
             if (bc.idle == null || bc.walk == null || bc.light == null || bc.heavy == null)
                 Debug.LogError("[HollowFable] B01: faltan clips (" + string.Join(", ", byName.Keys) + ")");
             return rig;

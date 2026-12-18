@@ -195,6 +195,15 @@ namespace HollowFable.EditorTools
             brain.attackRange = 3.6f;
             brain.heavyChance = 0.35f;
             brain.leashRange = 26f;
+            // Jefe del atrio: más grande y duro, con ráfaga de llamas y golpe de báculo en el suelo.
+            brain.sizeScale = 1.25f;
+            brain.healthScale = 1.9f;
+            brain.damageScale = 1.4f;
+            brain.comboChance = 0.3f;
+            brain.maxCombo = 1;
+            brain.slamChance = 0.4f;
+            brain.volleyChance = 0.45f;
+            brain.specialCooldown = 6f;
 
             var dmg = root.GetComponent<Damageable>();
             dmg.team = Team.Enemy;
@@ -244,6 +253,24 @@ namespace HollowFable.EditorTools
             brain.attackRange = 3.2f;
             brain.heavyChance = 0.4f;
             brain.leashRange = 18f;
+            // Jefe B01: algo más grande y duro. Sin combos: cada golpe es un ataque distinto y legible.
+            brain.sizeScale = 1.15f;
+            brain.healthScale = 2.2f;
+            brain.damageScale = 1.5f;
+            brain.comboChance = 0f;
+            brain.maxCombo = 0;
+            brain.lungeChance = 0.35f;
+            // Sus dos poderes: barrido de espaldas (aprende si le pegan por detrás) y campanada con onda que hay que saltar.
+            brain.backSweepChance = 0.45f;
+            // Avisos cortos y legibles: preparación a la mitad, recuperación ×0,7, poco amago.
+            brain.windupScale = 0.5f;
+            brain.recoveryScale = 0.7f;
+            brain.feintJitter = 0.2f;
+            brain.backSweepCooldown = 3.5f;
+            brain.bellWaveChance = 0.55f;
+            brain.specialCooldown = 6f;
+            brain.waveRadius = 16f;
+            brain.waveDamage = 35f;
 
             var dmg = root.GetComponent<Damageable>();
             dmg.team = Team.Enemy;

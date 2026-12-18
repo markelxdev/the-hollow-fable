@@ -20,7 +20,7 @@ namespace HollowFable.UI
 
         readonly MenuNavigator _nav = new MenuNavigator();
         readonly OptionsPanel _options = new OptionsPanel();
-        bool _open, _inOptions, _gameplayWas;
+        bool _open, _inOptions, _gameplayWas, _hidden;
         int _openedFrame = -10, _otherMenuFrame = -10;
         GUIStyle _glyphLight, _glyphDark;
         float _glyphScale;
@@ -44,7 +44,9 @@ namespace HollowFable.UI
             i._openedFrame = Time.frameCount;
             i._nav.Index = 0;
             i._options.Reset();
-            i._gameplayWas = InputRouter.GameplayEnabled;
+            // Al volver de una pestaña el control ya está apagado: se conserva el valor de la primera apertura.
+            if (!i._hidden) i._gameplayWas = InputRouter.GameplayEnabled;
+            i._hidden = false;
             InputRouter.SetGameplayEnabled(false);
             HitStop.BaseScale = 0f;
             Time.timeScale = 0f;
@@ -88,8 +90,7 @@ namespace HollowFable.UI
             if (InputRouter.TabNext.WasPressedThisFrame() || InputRouter.TabPrev.WasPressedThisFrame())
             {
                 AudioService.Play(Sfx.UIMove);
-                Hide();
-                CharacterMenu.Open(InputRouter.TabNext.WasPressedThisFrame() ? CharacterMenu.TabEquip : CharacterMenu.TabSettings, true);
+                OpenTab(InputRouter.TabNext.WasPressedThisFrame() ? CharacterMenu.TabEquip : CharacterMenu.TabSettings);
                 return;
             }
             if (InputRouter.Pause.WasPressedThisFrame() || InputRouter.Cancel.WasPressedThisFrame())
@@ -105,8 +106,7 @@ namespace HollowFable.UI
             {
                 case 0: Close(); break;
                 case 1: case 2: case 3: case 4: case 5:
-                    Hide();
-                    CharacterMenu.Open(_nav.Index - 1, true); // mismo orden que las pestañas
+                    OpenTab(_nav.Index - 1); // mismo orden que las pestañas
                     break;
                 default:
                     Close();
@@ -118,13 +118,18 @@ namespace HollowFable.UI
 
         public const string TitleScene = "MainMenu";
 
-        /// <summary>Oculta la pausa sin reanudar: el menú de personaje se queda con el tiempo parado y vuelve aquí.</summary>
-        static void Hide()
+        /// <summary>
+        /// Oculta la pausa sin reanudar y abre una pestaña del menú de personaje, que vuelve aquí al salir.
+        /// Pública para la prueba automática.
+        /// </summary>
+        public static void OpenTab(int tab)
         {
             var i = _instance;
             if (i == null) return;
             i._open = false;
             i._inOptions = false;
+            i._hidden = true;
+            CharacterMenu.Open(tab, true);
         }
 
         void OnDisable()

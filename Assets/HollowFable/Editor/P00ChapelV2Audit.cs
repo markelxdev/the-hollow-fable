@@ -187,8 +187,8 @@ namespace HollowFable.EditorTools
                 .FirstOrDefault(g => g.name == "Gate_Q3_RETURN");
             Check(safeZones.Length == 3 && pilTut != null && Mathf.Approximately(pilTut.aggroRadius, 8f) && Mathf.Approximately(pilTut.stopAtZ, 64f),
                   "3 zonas seguras de santuario (S1..S3) y PIL_TUT calibrado a aggro=8 m y stopAtZ=64 m");
-            Check(c06Lim != null && c06Lim.maxSimultaneousAttackers == 1 && c06Lim.members.Length == 2,
-                  "C06 Gran Corredor Violeta: limitador activo de 1 atacante simultáneo (CHOR_01 + PIL_03)");
+            Check(c06Lim != null && c06Lim.maxSimultaneousAttackers == 1 && c06Lim.members.Length >= 2 && c06Lim.members.Length <= 6,
+                  "C06 Gran Corredor Violeta: limitador activo de 1 atacante simultáneo (CHOR_01 + PIL_03 y sus acompañantes)");
             Check(portal != null && Mathf.Approximately(portal.radius, 1.9f)
                   && q3ReturnGate != null && q3ReturnGate.gateId == "Q3_KEY",
                   "C_PORTAL manual (radio 1,9 m) y postigo L20 (Q3_RETURN) gobernado por Q3_KEY para impedir rodear T2 sin la llave");

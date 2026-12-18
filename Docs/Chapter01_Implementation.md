@@ -383,3 +383,35 @@ Fuentes: `Docs/Chapter01/THE_HOLLOW_FABLE_P00_Arquitectura_Layout_v2.json` (`HF_
 - **Reubicación íntegra de PR #17 y verificaciones headless**:
   - Despertar en `SARC_C00` `(108, -10, 12)` y los 9 `WorldPickup` orgánicos reubicados en `HF_P00_Loot_Despertar_v2.json` conservando Cero Magia en `P00`, los modelos 3D de `CAP06` Corista y de armamento `W01–W03 / G01`, el protagonista de `1,70 m` y el `B01` Sacristán Ciego.
   - Verificado mediante `sh tools/regenerar.sh --build` y las suites batchmode `P00ChapelV2Audit.RunBatch` y `P00AwakeningLootAudit.RunBatch` sin abrir ventana de juego.
+
+## Combate: jefes y enemigos más duros y variados
+
+- `EnemyBrain` aplica al aparecer `healthScale` (vida y poise), `damageScale` (golpes y poderes) y `sizeScale`
+  (cuerpo, alcance, altura del golpe y de los ojos). Por defecto ×1,4 / ×1,3 / ×1,12 para todos los enemigos.
+  Copia los ataques del `WeaponData` para no tocar el recurso compartido.
+- Variedad para todos: combos encadenados (`comboChance`, `maxCombo`, preparación más corta), estocada que salta
+  a media distancia (`lungeChance`), amagos (preparación de duración variable, `feintJitter`) y rodeo lateral
+  mientras espera para volver a golpear (`strafes`).
+- Poderes (estado `Special`, con aviso y ventana vulnerable al terminar):
+  - **Golpe de suelo**: 1 s con el arma en alto; luego hace daño en área (`slamRadius`). Se esquiva alejándose o rodando.
+  - **Ráfaga**: abanico de `volleyCount` llamas (`SpellBolt`) a distancia.
+  - **Embestida**: carga recta con el golpe pesado activo. Frena al conectar.
+- Sacristán Ciego (B01): tamaño ×1,15, vida ×2,2, daño ×1,5, sin combos. Ataques propios (con animación en `BossClips`,
+  selector `CharacterRig.Combo`):
+  - **Barrido trasero** (Combo 1, clip Sweep + giro de torso y brazo): si el jugador está a su espalda gira 180° en 0,55 s
+    y golpea detrás. Aprende: cada golpe recibido por la espalda sube la probabilidad (+0,12, hasta +0,6).
+  - **Campanazo** (Combo 2, clip Resonance + brazo del báculo): 0,9 s de preparación, el báculo golpea la campana y sale
+    una onda de suelo (`ShockwaveRing`, 9 m/s hasta ~18 m). Rodar no la evita (`DamageInfo.Unblockable`): hay que saltarla.
+    En la segunda fase lanza dos ondas seguidas (1 s entre ellas).
+  Rey de los Peregrinos: tamaño ×1,25, vida ×1,9, ráfaga y golpe de suelo. Bruto: ×1,2, vida ×1,6, golpe de suelo corto.
+- Segunda fase de los jefes (`BossEncounter`): más combos, un golpe más por combo, poderes un 40 % más seguidos
+  y dos llamas más por ráfaga.
+- Pausa: volver de una pestaña del menú de personaje y cerrar la pausa ya devuelve el control (`PauseMenu.OpenTab`).
+- Tope de daño: `Damageable.maxHitFraction` (jugador 0,5). Ningún golpe quita más de media vida máxima; caídas (`Kill`) aparte.
+- Animación de ataques del Sacristán (`BossClips.accents`): poses clave anticipación → golpe con sobreimpulso → asentar,
+  cabeza que «escucha». Avisos cortos: `windupScale` 0,5, `recoveryScale` 0,7, `feintJitter` 0,2. Barrido trasero con
+  enroscado de 0,21 s y giro de 0,39 s; campanazo con aviso de 0,7 s.
+- Arma a dos manos (△ / flecha arriba): `TwoHandGrip` (lo añade `PlayerEquipmentVisuals`) lleva la mano izquierda a la
+  empuñadura con IK de dos huesos; suelta durante rodar, curar, recoger, tambaleo y muerte.
+- Más enemigos: cada enemigo común lleva 2 acompañantes (`Companions` en el constructor, comprobando suelo, pared y hueco).
+  Capilla 5 → 15 comunes, Valle 7 → 21. Sin copias de jefes, élites, tutoriales, orantes, centinelas del sigilo ni procesión.

@@ -17,6 +17,7 @@ namespace HollowFable.Combat
         public Damageable Attacker;
         public Vector3 HitPoint;
         public Vector3 Direction;     // del atacante hacia el objetivo
+        public bool Unblockable;      // ni la esquiva ni el parry lo anulan (onda de la campana: hay que saltarla)
     }
 
     public enum HitResult
@@ -37,6 +38,8 @@ namespace HollowFable.Combat
         public float maxPoise = 40f;
         /// <summary>Factor del daño recibido (Piel de Hierro en el jugador).</summary>
         public float damageTakenMultiplier = 1f;
+        [Tooltip("Tope de un solo golpe, en fracción de la vida máxima (el jugador: 0,5; nunca muere de un golpe con la vida llena).")]
+        [Range(0.05f, 1f)] public float maxHitFraction = 1f;
         [Tooltip("Segundos sin recibir golpes antes de recuperar la poise.")]
         public float poiseRegenDelay = 2f;
         public float poiseRegenPerSecond = 30f;
@@ -109,7 +112,7 @@ namespace HollowFable.Combat
             }
 
             LastHitTime = Time.time;
-            Health = Mathf.Max(0f, Health - info.Amount * damageTakenMultiplier);
+            Health = Mathf.Max(0f, Health - Mathf.Min(info.Amount * damageTakenMultiplier, maxHealth * maxHitFraction));
             Poise -= info.PoiseDamage;
 
             Damaged?.Invoke(info);

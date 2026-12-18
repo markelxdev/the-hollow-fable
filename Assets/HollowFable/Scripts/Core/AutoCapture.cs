@@ -219,6 +219,14 @@ namespace HollowFable.Core
             PauseMenu.Close();
             Expect(!PauseMenu.IsOpen && Time.timeScale == 1f && InputRouter.GameplayEnabled, "pausa: al cerrar restaura tiempo y control");
 
+            // Pausa → pestaña → volver → cerrar: antes dejaba al caballero sin control.
+            PauseMenu.Open();
+            PauseMenu.OpenTab(CharacterMenu.TabEquip);
+            CharacterMenu.Close(back: true);
+            Expect(PauseMenu.IsOpen, "menú de personaje: Volver regresa a la pausa");
+            PauseMenu.Close();
+            Expect(Time.timeScale == 1f && InputRouter.GameplayEnabled, "pausa tras pestaña: al cerrar restaura tiempo y control");
+
             string lang = GameSettings.Language;
             GameSettings.Language = "en";
             PauseMenu.Open(true);
@@ -1138,6 +1146,9 @@ namespace HollowFable.Core
             if (boss == null || bossGate == null || riteGate == null) yield break;
             Face(player, Marker("C07") + new Vector3(0f, 0f, -12f), boss.transform.position);
             // B01 con su modelo: la base de la corona a 3,66 m (punta a 4,2 m), hombros a 1,59 m y clips propios.
+            // EnemyBrain escala el cuerpo por sizeScale al aparecer: las medidas esperadas se escalan igual.
+            var bossBrain = boss.GetComponent<AI.EnemyBrain>();
+            float bossK = bossBrain != null ? bossBrain.sizeScale : 1f;
             var b01 = boss.GetComponent<BossClips>();
             var bones = boss.GetComponentsInChildren<Transform>(true);
             var crown = Array.Find(bones, t => t.name == "Crown");
@@ -1147,8 +1158,8 @@ namespace HollowFable.Core
             float shoulders = shL != null && shR != null ? Vector3.Distance(shL.position, shR.position) : 0f;
             _log.AppendLine("  B01: corona " + crownY.ToString("0.00") + " m, hombros " + shoulders.ToString("0.00") + " m");
             Expect(b01 != null && b01.idle != null && b01.light != null && b01.heavy != null && b01.death != null
-                   && Mathf.Abs(crownY - 3.66f) < 0.2f && Mathf.Abs(shoulders - 1.59f) < 0.1f,
-                   "Sacristán con el modelo B01: escala original (corona y hombros) y sus clips");
+                   && Mathf.Abs(crownY - 3.66f * bossK) < 0.2f * bossK && Mathf.Abs(shoulders - 1.59f * bossK) < 0.1f * bossK,
+                   "Sacristán con el modelo B01: escala original × sizeScale (corona y hombros) y sus clips");
             yield return Shot("14_sacristan_ciego", 1.4f);
             Expect(b01 != null && (b01.Dominant == b01.idle || b01.Dominant == b01.walk), "B01 en reposo o andando con sus propios clips");
             var b01Skin = b01 != null ? b01.body : null;

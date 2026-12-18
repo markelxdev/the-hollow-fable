@@ -683,6 +683,15 @@ namespace HollowFable.EditorTools
                     }
                 }
 
+                // El triple de enemigos comunes: dos acompañantes por hostil. Fuera quedan el tutorial, el orante,
+                // la fauna, las mechas, la élite única, el jefe y los centinelas de T2 (el sigilo de Q3 cuenta con ellos).
+                bool common = act.role == "hostile" && (act.species == "CAP01" || act.species == "CAP03" || act.species == "CAP06");
+                if (spawned != null && common)
+                {
+                    var extras = Companions(spawned);
+                    if (act.zone == "C06") c06Members.AddRange(extras);
+                }
+
                 // Vincular patrulla XZ si el actor define waypoints en el JSON
                 if (spawned != null && act.patrolXZ != null && act.patrolXZ.Length >= 2)
                 {

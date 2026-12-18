@@ -384,6 +384,7 @@ namespace HollowFable.Player
 
         HitResult Intercept(DamageInfo info)
         {
+            if (info.Unblockable) return HitResult.Hit;
             if (Machine.Current is DodgeState d && d.Invulnerable) return HitResult.Ignored;
             if (Machine.Current is ParryState p && p.InWindow)
             {
